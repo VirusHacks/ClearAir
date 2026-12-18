@@ -36,6 +36,12 @@ describe("card lines", () => {
     expect(evidenceText("high", 3, 20, false)).toBe("3 stations on your route, read 20 min ago");
   });
 
+  it("says when the whole trip is in the open", () => {
+    expect(reasons.open(33, 33)).toBe("All 33 min are in the open air.");
+    expect(reasons.open(11, 33)).toBe("11 min of the 33 min are in the open air.");
+    expect(reasons.open(0, 33)).toBe("The whole trip is enclosed.");
+  });
+
   it("labels a forecast as a forecast", () => {
     expect(headline({ aqi: 342, category: "Very Poor" }, new Date("2026-12-19T05:00:00Z"))).toBe("Very Poor on your trip (forecast for 10:30 am)");
   });

@@ -96,7 +96,9 @@ export const reasons = {
     return `Worst on your route: AQI ${worst.aqi} (${worst.category}); average ${average.aqi} over ${duration(minutes)}, from ${basis}${when}.`;
   },
   open(openMinutes: number, totalMinutes: number): string {
-    return openMinutes >= 1 ? `${duration(openMinutes)} of the ${duration(totalMinutes)} are in the open air.` : "The whole trip is enclosed.";
+    if (openMinutes < 1) return "The whole trip is enclosed.";
+    if (Math.round(openMinutes) >= Math.round(totalMinutes)) return `All ${duration(totalMinutes)} are in the open air.`;
+    return `${duration(openMinutes)} of the ${duration(totalMinutes)} are in the open air.`;
   },
   maskGiven: "N95 mask: the air is Poor or worse and part of the trip is in the open.",
   maskEnclosed: "No mask advice: the whole trip is enclosed.",
