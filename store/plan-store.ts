@@ -18,6 +18,7 @@ import type { FogLevel, TimelineHour, TripAnswer } from "../lib/plan/types";
 import type { GeoPoint } from "../types/api";
 
 import { publicPlaces, roundPoint, same } from "../lib/plan/places";
+import { nextDeparture } from "../lib/plan/copy";
 export { roundPoint } from "../lib/plan/places";
 
 export type Place = "office" | "school" | "home" | `custom-${string}`;
@@ -153,7 +154,10 @@ interface PlanState extends PlaceBook {
   setFixture(name: string | null): void;
   setSlider(s: SliderPosition): void;
   load(): Promise<void>;
+  /** While open: a departure that passes becomes "leave now", with a notice. */
   expireDeparture():void;
+  /** On reopening: a remembered departure moves to the next occurrence of the same IST time. */
+  rollDeparture():void;
 }
 
 const emptyTrip: TripInput = { from: null, to: null, mode: "metro", leaveAt: null };
@@ -245,6 +249,12 @@ export const usePlanStore = create<PlanState>()(
         if(trip.leaveAt && !(Date.parse(trip.leaveAt)>Date.now())) {
           set({trip:{...trip,leaveAt:null},expiredDeparture:true});
         }
+      },
+      rollDeparture:()=>{
+        const {trip}=get();
+        if(!trip.leaveAt || Date.parse(trip.leaveAt)>Date.now()) return;
+        const ist=new Date(Date.parse(trip.leaveAt)+19_800_000).toISOString().slice(11,16);
+        set({trip:{...trip,leaveAt:nextDeparture(ist,new Date())}});
       },
       load: async () => {
         inflight?.abort();

@@ -111,3 +111,25 @@ it("only remembers selected catalogue IDs, with individual removal, clear, undo 
   s.undoRemoval();
   expect(store.getState()).toMatchObject({recent:[],labels:{},places:{}});
 });
+
+it("rolls a remembered departure that has passed to the same IST time next, without a notice", async () => {
+  const store = await readyStore();
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-19T04:00:00.000Z")); // 9:30 am IST
+  try {
+    // Yesterday's 9:00 am IST commute becomes tomorrow's: 9:00 has already passed today.
+    store.setState({ trip: { ...trip, leaveAt: "2026-12-18T03:30:00.000Z" } });
+    store.getState().rollDeparture();
+    expect(store.getState().trip.leaveAt).toBe("2026-12-20T03:30:00.000Z");
+    expect(store.getState().expiredDeparture).toBe(false);
+    // Yesterday's 6:00 pm IST commute is still ahead today.
+    store.setState({ trip: { ...trip, leaveAt: "2026-12-18T12:30:00.000Z" } });
+    store.getState().rollDeparture();
+    expect(store.getState().trip.leaveAt).toBe("2026-12-19T12:30:00.000Z");
+    store.setState({ trip: { ...trip, leaveAt: null } });
+    store.getState().rollDeparture();
+    expect(store.getState().trip.leaveAt).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
