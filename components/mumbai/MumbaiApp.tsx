@@ -10,7 +10,7 @@ import { MumbaiTopBar } from "./MumbaiTopBar";
 import { MumbaiBottom, MumbaiDetailPanel, MumbaiHelp, MumbaiKpis, MumbaiLegend, MumbaiLoading } from "./panels";
 
 // The WebGL world is client-only and code-split away from the dashboard.
-const MumbaiCanvas = dynamic(() => import("../world/mumbai/MumbaiCanvas"), { ssr: false });
+const MumbaiCanvas = dynamic(() => import("./MumbaiCanvas"), { ssr: false });
 
 const LIVE_REFRESH_MS = 10 * 60_000;
 

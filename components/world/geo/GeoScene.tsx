@@ -2,41 +2,41 @@
 
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
-import { mumbaiToWorld } from "@/lib/cities/mumbai-bounds";
-import { useMumbaiStore } from "@/store/mumbai-store";
-import { setGeoIndex } from "../../mumbai/navigation";
-import type { MumbaiAssets } from "./assets";
+import type { GeoAssets } from "./assets";
 import { Clouds, Lighting, Rain, Wind } from "./Atmosphere";
 import { Buildings } from "./Buildings";
-import { Interaction, LabelProjector, MumbaiCamera } from "./Controls";
+import { Interaction, LabelProjector, GeoCamera } from "./Controls";
 import { cameraState } from "./camera-state";
+import { useGeoCity, useGeoStore } from "./context";
 import { groundY } from "./geo";
 import { setAnchors } from "./labels";
 import { Land } from "./Land";
 import { Landmarks } from "./Landmarks";
 import { Life } from "./Life";
-import { FireMarkers, SelectionRing, StationPins } from "./Markers";
+import { FireMarkers, MetroStations, SelectionRing, StationPins } from "./Markers";
 import { Networks } from "./Networks";
 import { bindAssets, shared, writeZoneData } from "./shaders";
 
-export interface MumbaiQuality {
+export interface GeoQuality {
   mobile: boolean;
   traffic: number;
 }
 
-/** Keeps the heatmap texture and label anchors in step with the store. */
-function DataBridge({ assets }: { assets: MumbaiAssets }) {
-  const zones = useMumbaiStore((s) => s.zones);
-  const metric = useMumbaiStore((s) => s.metric);
-  const selection = useMumbaiStore((s) => s.selection);
-  const hover = useMumbaiStore((s) => s.hoverZone);
-  const layers = useMumbaiStore((s) => s.layers);
-  const live = useMumbaiStore((s) => s.live);
+/** Keeps the heatmap texture and label anchors in step with the store (cities with air zones). */
+function DataBridge({ assets, onIndex }: { assets: GeoAssets; onIndex?: (assets: GeoAssets) => void }) {
+  const store = useGeoStore();
+  const { toWorld } = useGeoCity();
+  const zones = store((s) => s.zones);
+  const metric = store((s) => s.metric);
+  const selection = store((s) => s.selection);
+  const hover = store((s) => s.hoverZone);
+  const layers = store((s) => s.layers);
+  const live = store((s) => s.live);
   const order = useMemo(() => assets.zones.zones.map((z) => z.id), [assets]);
 
   useEffect(() => {
-    setGeoIndex({ zones: assets.zones.zones, landmarks: assets.landmarks.landmarks, world: assets.meta.world, groundAt: (x, z) => groundY(assets.terrain, x, z) });
-  }, [assets]);
+    onIndex?.(assets);
+  }, [assets, onIndex]);
 
   useEffect(() => {
     writeZoneData(order, zones, metric, selection?.kind === "zone" ? selection.id : null, hover);
@@ -75,11 +75,11 @@ function DataBridge({ assets }: { assets: MumbaiAssets }) {
     setAnchors(
       "station",
       stations.map((s) => {
-        const [x, z] = mumbaiToWorld(s.lat, s.lon);
+        const [x, z] = toWorld(s.lat, s.lon);
         return { id: s.id, kind: "station" as const, x, y: groundY(assets.terrain, x, z) + 6, z, priority: 60, minDist: 20, maxDist: 2600 };
       }),
     );
-  }, [assets, live, layers.stations]);
+  }, [assets, live, layers.stations, toWorld]);
   return null;
 }
 
@@ -90,30 +90,43 @@ function Clock() {
   return null;
 }
 
-export function MumbaiScene({ assets, quality }: { assets: MumbaiAssets; quality: MumbaiQuality }) {
-  bindAssets(assets);
-  const layers = useMumbaiStore((s) => s.layers);
-  const weather = useMumbaiStore((s) => (s.mode === "live" ? (s.live?.weather ?? null) : null));
-  const avgAqi = useMumbaiStore((s) => s.kpis.avgAqi);
+/** No air zones: the ground shows land cover only. */
+function NoZones() {
+  useEffect(() => {
+    shared.uHeat.value = 0;
+    shared.uBounds.value = 0;
+  }, []);
+  return null;
+}
+
+export function GeoScene({ assets, quality, onIndex }: { assets: GeoAssets; quality: GeoQuality; onIndex?: (assets: GeoAssets) => void }) {
+  const city = useGeoCity();
+  const store = useGeoStore();
+  bindAssets(assets, city);
+  const f = city.features;
+  const layers = store((s) => s.layers);
+  const weather = store((s) => (s.mode === "live" ? (s.live?.weather ?? null) : null));
+  const avgAqi = store((s) => s.kpis.avgAqi);
   return (
     <>
       <Clock />
-      <DataBridge assets={assets} />
-      <Lighting hazeAqi={avgAqi} />
-      <MumbaiCamera assets={assets} />
+      {f.airZones ? <DataBridge assets={assets} onIndex={onIndex} /> : <NoZones />}
+      <Lighting hazeAqi={f.airZones ? avgAqi : null} />
+      <GeoCamera assets={assets} />
       <Interaction assets={assets} />
       <LabelProjector />
       <Land assets={assets} />
       <Networks assets={assets} />
       <Buildings assets={assets} />
-      <Landmarks assets={assets} />
-      <Life assets={assets} trafficCount={quality.traffic} />
-      {layers.stations && <StationPins assets={assets} />}
-      {layers.fires && <FireMarkers assets={assets} />}
+      {f.metroStations && <MetroStations assets={assets} />}
+      {f.landmarks && <Landmarks assets={assets} />}
+      {f.life && <Life assets={assets} trafficCount={quality.traffic} />}
+      {f.airZones && layers.stations && <StationPins assets={assets} />}
+      {f.airZones && layers.fires && <FireMarkers assets={assets} />}
       <SelectionRing assets={assets} />
-      {layers.wind && weather && <Wind windFrom={weather.windFrom} speed={weather.windSpeed} />}
-      {layers.weather && weather && (weather.precipitation ?? 0) > 0.05 && <Rain intensity={weather.precipitation ?? 0} />}
-      {layers.weather && <Clouds assets={assets} cover={weather?.cloudCover ?? 25} />}
+      {f.airZones && layers.wind && weather && <Wind windFrom={weather.windFrom} speed={weather.windSpeed} />}
+      {f.weather && layers.weather && weather && (weather.precipitation ?? 0) > 0.05 && <Rain intensity={weather.precipitation ?? 0} />}
+      {f.weather && layers.weather && <Clouds assets={assets} cover={weather?.cloudCover ?? 25} />}
     </>
   );
 }

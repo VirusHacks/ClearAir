@@ -8,7 +8,7 @@
 import { create } from "zustand";
 import { MUMBAI_ZONES, type MumbaiRegionId } from "@/data/mumbai-zones";
 import { useMumbaiStore } from "@/store/mumbai-store";
-import type { LandmarkGeo, ZoneGeo } from "../world/mumbai/assets";
+import type { LandmarkGeo, ZoneGeo } from "../world/geo/assets";
 
 export interface GeoIndex {
   zones: ZoneGeo[];

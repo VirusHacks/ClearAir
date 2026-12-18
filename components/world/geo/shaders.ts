@@ -1,5 +1,5 @@
 /**
- * Materials for the Mumbai world. Built-in Lambert materials (so shadows, fog
+ * Materials for the geography worlds (Mumbai, Delhi). Built-in Lambert materials (so shadows, fog
  * and tone mapping stay consistent) extended with small shader patches:
  * ground = land-cover texture + coastline cut + zone heatmap; buildings =
  * clay palette + windows that light up at night; roads and rail = markings
@@ -7,7 +7,8 @@
  */
 import * as THREE from "three";
 import { metricIndex, type AirMetric, type ZoneAir } from "@/lib/cities/mumbai-air";
-import type { MumbaiAssets } from "./assets";
+import type { GeoAssets } from "./assets";
+import type { GeoCityView } from "./city";
 
 export const MAX_ZONES = 64;
 
@@ -33,7 +34,7 @@ export function writeZoneData(order: readonly string[], zones: Record<string, Zo
   zoneDataTexture.needsUpdate = true;
 }
 
-/** Uniforms shared by every Mumbai material, updated once per frame by the scene. */
+/** Uniforms shared by every geography material, updated once per frame by the scene. */
 export const shared = {
   uTime: { value: 0 },
   /** 0 = day, 1 = full night. */
@@ -52,9 +53,12 @@ export const shared = {
   uShoreScale: { value: 60 },
   uSunDir: { value: new THREE.Vector3(0.4, 0.8, 0.3) },
   uSunColor: { value: new THREE.Color("#fff3df") },
+  /** Building colours mixed toward grey by (1 − this); exactly 1 leaves them unchanged. */
+  uSaturation: { value: 1 },
 };
 
-export function bindAssets(a: MumbaiAssets) {
+export function bindAssets(a: GeoAssets, city: Pick<GeoCityView, "buildingSaturation">) {
+  shared.uSaturation.value = city.buildingSaturation;
   shared.uZoneIds.value = a.zoneIds;
   shared.uZoneGrid.value.set(a.zones.x0, a.zones.z0, a.zones.cell, 0);
   shared.uGround.value.set(a.meta.world.minX, a.meta.world.minZ, a.meta.ground.width * a.meta.ground.cell, a.meta.ground.height * a.meta.ground.cell);
@@ -154,7 +158,7 @@ function withWorldPos(shader: THREE.WebGLProgramParametersWithUniforms) {
   shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vMbWorld;");
 }
 
-export function makeGroundMaterial(a: MumbaiAssets) {
+export function makeGroundMaterial(a: GeoAssets) {
   const m = new THREE.MeshLambertMaterial({ map: a.ground });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uShore: shared.uShore, uGround: shared.uGround, uZoneData: shared.uZoneData, uZoneIds: shared.uZoneIds, uZoneGrid: shared.uZoneGrid, uHeat: shared.uHeat, uBounds: shared.uBounds, uNight: shared.uNight });
@@ -256,12 +260,14 @@ export function makeWaterMaterial() {
 /**
  * Buildings: per-vertex (style, shade) bytes choose a clay palette; walls of
  * mid-rise and tower styles get window bands that light up at night.
- * Styles: 0 low residential, 1 mid-rise, 2 glass tower, 3 shed, 4 heritage, 5 dense low-rise.
+ * Styles: 0 low residential, 1 mid-rise, 2 glass tower, 3 shed, 4 heritage, 5 dense low-rise,
+ * 6 school, 7 office. Schools and offices are told apart by tone and pattern, never by
+ * hue: colour on the map is reserved for air quality (docs/DESIGN_SYSTEM.md).
  */
 export function makeBuildingMaterial(opts: { far?: boolean } = {}) {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uNight: shared.uNight, uDusk: shared.uDusk });
+    Object.assign(shader.uniforms, { uNight: shared.uNight, uDusk: shared.uDusk, uSaturation: shared.uSaturation });
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec2 aAttr;\nvarying vec2 vAttr;\nvarying vec3 vMbWorld;")
       .replace("#include <project_vertex>", "#include <project_vertex>\nvAttr = aAttr;\nvMbWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
@@ -273,6 +279,7 @@ varying vec2 vAttr;
 varying vec3 vMbWorld;
 uniform float uNight;
 uniform float uDusk;
+uniform float uSaturation;
 ${RAMP}
 vec3 mbPick(float r, vec3 a, vec3 b, vec3 c, vec3 d) { return r < 0.25 ? a : r < 0.5 ? b : r < 0.75 ? c : d; }`,
       )
@@ -299,15 +306,21 @@ if (style < 0.5) { // low residential: Mumbai pastels
 } else if (style < 4.5) { // heritage basalt and sandstone
   wall = mbPick(shade, vec3(0.86, 0.78, 0.62), vec3(0.80, 0.72, 0.58), vec3(0.74, 0.70, 0.64), vec3(0.88, 0.82, 0.68));
   top = vec3(0.66, 0.44, 0.34);
-} else { // dense low-rise: tarpaulin and tin roofs
+} else if (style < 5.5) { // dense low-rise: tarpaulin and tin roofs
   wall = mbPick(shade, vec3(0.86, 0.80, 0.72), vec3(0.78, 0.82, 0.84), vec3(0.88, 0.76, 0.70), vec3(0.80, 0.78, 0.70));
   top = mbPick(fract(shade * 7.31), vec3(0.30, 0.48, 0.72), vec3(0.62, 0.62, 0.60), vec3(0.62, 0.42, 0.34), vec3(0.72, 0.72, 0.70));
+} else if (style < 6.5) { // school: light walls, white roof
+  wall = vec3(0.96, 0.95, 0.92);
+  top = vec3(0.99, 0.99, 0.98);
+} else { // office: deeper slate with window bands
+  wall = vec3(0.56, 0.58, 0.60);
+  top = vec3(0.50, 0.51, 0.53);
 }
 vec3 base = roof ? top : wall;
 float win = 0.0;
 float lit = 0.0;
 ${opts.far ? "" : `
-if (!roof && style > 0.5 && style < 2.5) {
+if (!roof && ((style > 0.5 && style < 2.5) || style > 6.5)) {
   float floorH = style > 1.5 ? 0.36 : 0.31;
   float fy = fract(vMbWorld.y / floorH);
   float along = dot(vMbWorld.xz, normalize(vec2(-wn.z, wn.x)));
@@ -320,6 +333,8 @@ if (!roof && style > 0.5 && style < 2.5) {
 }`}
 // Gentle variation so large districts do not look flat.
 base *= 0.94 + 0.08 * shade;
+// Quieter cities: everyday buildings toward grey; schools and offices keep their tone.
+if (style < 5.5) base = mix(vec3(dot(base, vec3(0.299, 0.587, 0.114))), base, uSaturation);
 diffuseColor.rgb *= mbSrgb(base);`,
       )
       .replace(
@@ -371,7 +386,7 @@ diffuseColor.rgb = mbSrgb(col);`,
   return m;
 }
 
-/** Rail ribbons: aTag = kind (0 suburban, 1 metro, 2 monorail) + 8 when elevated. */
+/** Rail ribbons: aTag = kind (0 suburban, 1 metro, 2 monorail) + 8 when elevated, + 16 when underground (drawn at street level, dashed). */
 export function makeRailMaterial() {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide, flatShading: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   m.onBeforeCompile = (shader) => {
@@ -384,7 +399,8 @@ export function makeRailMaterial() {
         "#include <color_fragment>",
         `#include <color_fragment>
 float kind = mod(vTag, 8.0);
-bool elevated = vTag >= 7.5;
+bool underground = vTag >= 15.5;
+bool elevated = vTag >= 7.5 && !underground;
 float across = abs(vRoad.y);
 vec3 bed = elevated ? vec3(0.80, 0.79, 0.76) : vec3(0.58, 0.53, 0.48);
 float sleeper = step(0.55, fract(vRoad.x / 0.07));
@@ -394,6 +410,11 @@ float rails = (1.0 - smoothstep(0.06, 0.06 + aa, abs(across - 0.42)));
 col = mix(col, vec3(0.36, 0.36, 0.38), rails);
 if (elevated) col = mix(col, vec3(0.88, 0.87, 0.84), smoothstep(0.82, 0.9, across));
 if (kind > 0.5 && kind < 1.5 && elevated) col = mix(col, vec3(0.86, 0.85, 0.82), 0.25);
+// Underground line: a neutral dashed band where the tunnel runs below the street.
+if (underground) {
+  if (fract(vRoad.x / 1.6) > 0.62) discard;
+  col = mix(vec3(0.30, 0.31, 0.34), vec3(0.42, 0.43, 0.46), smoothstep(0.55, 0.95, across));
+}
 diffuseColor.rgb = mbSrgb(col);`,
       );
   };

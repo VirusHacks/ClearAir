@@ -1,19 +1,18 @@
 /**
- * Loads the pre-built Mumbai geography (public/geo/mumbai, made offline by
- * scripts/mumbai/build-assets.ts). Nothing is downloaded from map providers at
+ * Loads a city's pre-built geography (public/geo/<city>, made offline by
+ * scripts/geo/build-assets.ts). Nothing is downloaded from map providers at
  * runtime: the browser only fetches these static files, once, and building
  * tiles on demand as the camera moves.
  */
 import * as THREE from "three";
 import { unpackGeoBin, type BinArray } from "@/lib/cities/geo-bin";
-import type { TerrainGrid } from "@/lib/cities/mumbai-bounds";
-import { useMumbaiStore } from "@/store/mumbai-store";
-
-export const GEO_BASE = "/geo/mumbai";
+import type { TerrainGrid } from "@/lib/cities/projection";
+import type { GeoAssetsProgress } from "@/store/geo-scene";
 
 export type V2 = [number, number];
 
-export interface MumbaiMeta {
+export interface GeoMeta {
+  city?: string;
   world: { minX: number; maxX: number; minZ: number; maxZ: number; width: number; depth: number };
   ground: { width: number; height: number; cell: number; shoreScale: number };
   tile: { size: number; cols: number; rows: number; index: { id: string; c: number; r: number; centre: V2; buildings: number; bytes: number }[] };
@@ -91,8 +90,12 @@ export interface GeoBin {
   arrays: Record<string, BinArray>;
 }
 
-export interface MumbaiAssets {
-  meta: MumbaiMeta;
+export interface GeoAssets {
+  /** URL folder the assets came from (building tiles stream from here). */
+  base: string;
+  /** ".gz" when the city's binaries are gzip-compressed, else "". */
+  binSuffix: string;
+  meta: GeoMeta;
   zones: ZonesFile;
   transit: TransitFile;
   landmarks: LandmarksFile;
@@ -109,22 +112,26 @@ export interface MumbaiAssets {
   treesFar: GeoBin;
 }
 
-let pending: Promise<MumbaiAssets> | null = null;
+/** One load per city and screen size, shared by remounts. */
+const pending = new Map<string, Promise<GeoAssets>>();
 
-async function getJson<T>(name: string): Promise<T> {
-  const res = await fetch(`${GEO_BASE}/${name}`);
+async function getJson<T>(base: string, name: string): Promise<T> {
+  const res = await fetch(`${base}/${name}`);
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   return (await res.json()) as T;
 }
 
-export async function getBin(name: string, signal?: AbortSignal): Promise<GeoBin> {
-  const res = await fetch(`${GEO_BASE}/${name}`, { signal });
+/** A packed binary; names ending in .gz are gzip files, unpacked here (not by HTTP). */
+export async function getBin(base: string, name: string, signal?: AbortSignal): Promise<GeoBin> {
+  const res = await fetch(`${base}/${name}`, { signal });
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
-  return unpackGeoBin(await res.arrayBuffer());
+  if (!name.endsWith(".gz")) return unpackGeoBin(await res.arrayBuffer());
+  if (!res.body || typeof DecompressionStream === "undefined") throw new Error("This browser cannot unpack the map data (no DecompressionStream)");
+  return unpackGeoBin(await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 }
 
-async function getImage(name: string): Promise<ImageBitmap | HTMLImageElement> {
-  const res = await fetch(`${GEO_BASE}/${name}`);
+async function getImage(base: string, name: string): Promise<ImageBitmap | HTMLImageElement> {
+  const res = await fetch(`${base}/${name}`);
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   const blob = await res.blob();
   if (typeof createImageBitmap === "function") return createImageBitmap(blob, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
@@ -135,8 +142,8 @@ async function getImage(name: string): Promise<ImageBitmap | HTMLImageElement> {
 }
 
 /** Decodes a greyscale PNG into bytes (for the zone-id raster, which must not be filtered). */
-async function getGreyBytes(name: string): Promise<{ data: Uint8Array; width: number; height: number }> {
-  const res = await fetch(`${GEO_BASE}/${name}`);
+async function getGreyBytes(base: string, name: string): Promise<{ data: Uint8Array; width: number; height: number }> {
+  const res = await fetch(`${base}/${name}`);
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   const bmp = await createImageBitmap(await res.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
   const canvas = document.createElement("canvas");
@@ -163,10 +170,15 @@ function texture(img: ImageBitmap | HTMLImageElement, srgb: boolean, maxAniso = 
   return t;
 }
 
-/** Loads every always-on asset once (shared by remounts), reporting progress to the store. */
-export function loadMumbaiAssets(opts: { smallScreen: boolean }): Promise<MumbaiAssets> {
-  if (pending) return pending;
-  const setAssets = useMumbaiStore.getState().setAssets;
+/** Loads every always-on asset of a city once (shared by remounts), reporting progress. */
+export function loadGeoAssets(opts: { base: string; smallGround: boolean; gzipBinaries: boolean; onProgress?: (p: Partial<GeoAssetsProgress>) => void }): Promise<GeoAssets> {
+  const { base } = opts;
+  const z = opts.gzipBinaries ? ".gz" : "";
+  const groundFile = opts.smallGround ? "ground-2k.png" : "ground.png";
+  const key = `${base}/${groundFile}`;
+  const existing = pending.get(key);
+  if (existing) return existing;
+  const setAssets = opts.onProgress ?? (() => undefined);
   const jobs = 15;
   let done = 0;
   setAssets({ loaded: 0, total: jobs, ready: false, error: null });
@@ -176,23 +188,23 @@ export function loadMumbaiAssets(opts: { smallScreen: boolean }): Promise<Mumbai
       setAssets({ loaded: done });
       return v;
     });
-  pending = (async () => {
+  const job = (async () => {
     const [meta, zones, transit, landmarks, maritime, terrainBin, ground, shore, zoneIds, roads, rail, coast, lakes, buildingsFar, treesFar] = await Promise.all([
-      step(getJson<MumbaiMeta>("meta.json")),
-      step(getJson<ZonesFile>("zones.json")),
-      step(getJson<TransitFile>("transit.json")),
-      step(getJson<LandmarksFile>("landmarks.json")),
-      step(getJson<MaritimeFile>("maritime.json")),
-      step(getBin("terrain.bin")),
-      step(getImage(opts.smallScreen ? "ground-2k.png" : "ground.png")),
-      step(getImage("shore.png")),
-      step(getGreyBytes("zones.png")),
-      step(getBin("roads.bin")),
-      step(getBin("rail.bin")),
-      step(getBin("coast.bin")),
-      step(getBin("lakes.bin")),
-      step(getBin("buildings-far.bin")),
-      step(getBin("trees-far.bin")),
+      step(getJson<GeoMeta>(base, "meta.json")),
+      step(getJson<ZonesFile>(base, "zones.json")),
+      step(getJson<TransitFile>(base, "transit.json")),
+      step(getJson<LandmarksFile>(base, "landmarks.json")),
+      step(getJson<MaritimeFile>(base, "maritime.json")),
+      step(getBin(base, `terrain.bin${z}`)),
+      step(getImage(base, groundFile)),
+      step(getImage(base, "shore.png")),
+      step(getGreyBytes(base, "zones.png")),
+      step(getBin(base, `roads.bin${z}`)),
+      step(getBin(base, `rail.bin${z}`)),
+      step(getBin(base, `coast.bin${z}`)),
+      step(getBin(base, `lakes.bin${z}`)),
+      step(getBin(base, `buildings-far.bin${z}`)),
+      step(getBin(base, `trees-far.bin${z}`)),
     ]);
     const h = terrainBin.header as { cols: number; rows: number; x0: number; z0: number; cell: number };
     const terrain: TerrainGrid = { cols: h.cols, rows: h.rows, x0: h.x0, z0: h.z0, cell: h.cell, heights: terrainBin.arrays.heights as Int16Array };
@@ -203,6 +215,8 @@ export function loadMumbaiAssets(opts: { smallScreen: boolean }): Promise<Mumbai
     zt.needsUpdate = true;
     setAssets({ ready: true });
     return {
+      base,
+      binSuffix: z,
       meta,
       zones,
       transit,
@@ -220,9 +234,10 @@ export function loadMumbaiAssets(opts: { smallScreen: boolean }): Promise<Mumbai
       treesFar,
     };
   })().catch((err: unknown) => {
-    pending = null;
+    pending.delete(key);
     setAssets({ error: err instanceof Error ? err.message : String(err) });
     throw err;
   });
-  return pending;
+  pending.set(key, job);
+  return job;
 }

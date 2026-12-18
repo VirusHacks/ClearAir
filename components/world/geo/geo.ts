@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { terrainHeight, type TerrainGrid } from "@/lib/cities/mumbai-bounds";
+import { terrainHeight, type TerrainGrid } from "@/lib/cities/projection";
 
 /** Ground height in world units; never below the land surface floor used by the renderer. */
 export function groundY(t: TerrainGrid, x: number, z: number): number {

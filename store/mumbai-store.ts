@@ -9,22 +9,11 @@ import { create } from "zustand";
 import { MUMBAI_ZONES } from "@/data/mumbai-zones";
 import { cityKpis, demoZones, zonesFromHistory, zonesFromSnapshot, type AirMetric, type CityKpis, type ZoneAir } from "@/lib/cities/mumbai-air";
 import type { LiveHistoryPoint, LiveSnapshot } from "@/types/live";
+import { resolveLighting, type CameraView, type GeoLayer, type GeoLighting, type GeoSceneState, type GeoSelection, type ZoomLevel } from "./geo-scene";
 
 export type MumbaiMode = "live" | "history" | "demo";
-export type MumbaiLighting = "auto" | "day" | "sunset" | "night";
-export type MumbaiLayer =
-  | "heatmap"
-  | "boundaries"
-  | "labels"
-  | "stations"
-  | "fires"
-  | "wind"
-  | "traffic"
-  | "rail"
-  | "maritime"
-  | "green"
-  | "buildings"
-  | "weather";
+export type MumbaiLighting = GeoLighting;
+export type MumbaiLayer = GeoLayer;
 
 export const LAYER_INFO: Record<MumbaiLayer, { label: string; note?: string }> = {
   heatmap: { label: "Pollution heatmap" },
@@ -41,25 +30,12 @@ export const LAYER_INFO: Record<MumbaiLayer, { label: string; note?: string }> =
   weather: { label: "Weather effects" },
 };
 
-export type MumbaiSelection =
-  | { kind: "zone"; id: string }
-  | { kind: "landmark"; id: string }
-  | { kind: "station"; id: string }
-  | { kind: "building"; tile: string; index: number; name: string; heightM: number; levels: number; estimated: boolean; type: string; at: [number, number, number] }
-  | null;
-
-export interface CameraView {
-  target: [number, number, number];
-  distance: number;
-  polar?: number;
-  azimuth?: number;
-}
-
-export type ZoomLevel = "city" | "district" | "neighbourhood" | "street";
+export type MumbaiSelection = GeoSelection;
+export type { CameraView, ZoomLevel };
 
 const ZONE_IDS = MUMBAI_ZONES.map((z) => z.id);
 
-interface MumbaiState {
+export interface MumbaiState extends GeoSceneState {
   mode: MumbaiMode;
   metric: AirMetric;
   lighting: MumbaiLighting;
@@ -194,11 +170,4 @@ export const useMumbaiStore = create<MumbaiState>()((set, get) => {
 });
 
 /** Lighting actually shown: "auto" follows Mumbai time (IST). */
-export function resolveMumbaiLighting(mode: MumbaiLighting, clock: number): Exclude<MumbaiLighting, "auto"> {
-  if (mode !== "auto") return mode;
-  const h = (new Date(clock).getUTCHours() + 5.5 + new Date(clock).getUTCMinutes() / 60) % 24;
-  if (h >= 6.5 && h < 17.5) return "day";
-  if (h >= 17.5 && h < 19.2) return "sunset";
-  if (h >= 5.6 && h < 6.5) return "sunset";
-  return "night";
-}
+export const resolveMumbaiLighting = resolveLighting;

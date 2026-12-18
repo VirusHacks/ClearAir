@@ -3,7 +3,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import type { GeoBin, MumbaiAssets } from "./assets";
+import type { GeoBin, GeoAssets } from "./assets";
 import { makeGlowMaterial, makeRailMaterial, makeRoadMaterial, shared } from "./shaders";
 
 function ribbonGeometry(bin: GeoBin) {
@@ -73,7 +73,7 @@ function NightLights({ data, size, color }: { data: Float32Array; size: number; 
   return <points ref={ref} geometry={geo} material={mat} renderOrder={5} frustumCulled={false} />;
 }
 
-export function Networks({ assets }: { assets: MumbaiAssets }) {
+export function Networks({ assets }: { assets: GeoAssets }) {
   const roads = useMemo(() => ribbonGeometry(assets.roads), [assets]);
   const rail = useMemo(() => ribbonGeometry(assets.rail), [assets]);
   const roadMat = useMemo(() => makeRoadMaterial(), []);

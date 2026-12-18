@@ -3,11 +3,12 @@
 import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import type { MumbaiAssets } from "./assets";
+import type { GeoAssets } from "./assets";
+import { useGeoCity } from "./context";
 import { makeGroundMaterial, makeWaterMaterial, shared } from "./shaders";
 
-/** Terrain surface (land only: the sea is cut away by the shore field in the shader). */
-function terrainGeometry(a: MumbaiAssets) {
+/** Terrain surface (land only: in coastal cities the sea is cut away by the shore field in the shader). */
+function terrainGeometry(a: GeoAssets) {
   const t = a.terrain;
   const pos = new Float32Array(t.cols * t.rows * 3);
   const uv = new Float32Array(t.cols * t.rows * 2);
@@ -53,14 +54,15 @@ function terrainGeometry(a: MumbaiAssets) {
  * The diorama base: a slab under the sea, plus walls along the frame edges
  * from the terrain surface down, so the map reads as a model city on a table.
  */
-function baseGeometry(a: MumbaiAssets, depth: number) {
+function baseGeometry(a: GeoAssets, depth: number, sea: boolean) {
   const t = a.terrain;
   const w = a.meta.world;
   const pos: number[] = [];
   const col: number[] = [];
   const idx: number[] = [];
-  const top = new THREE.Color("#5c9aa6").convertSRGBToLinear();
   const earth = new THREE.Color("#d8c7aa").convertSRGBToLinear();
+  // The waterline band is drawn only where there is a sea.
+  const top = sea ? new THREE.Color("#5c9aa6").convertSRGBToLinear() : earth;
   const bottom = new THREE.Color("#a88f70").convertSRGBToLinear();
   const h = (c: number, r: number) => Math.max(0.1, (t.heights[Math.min(t.rows - 1, r) * t.cols + Math.min(t.cols - 1, c)] / 100) * 1.5);
   const edge = (pts: [number, number, number][]) => {
@@ -123,11 +125,12 @@ function binGeometry(pos: Float32Array, idx: Uint32Array) {
   return g;
 }
 
-export function Land({ assets }: { assets: MumbaiAssets }) {
+export function Land({ assets }: { assets: GeoAssets }) {
   const w = assets.meta.world;
+  const { sea } = useGeoCity().features;
   const terrain = useMemo(() => terrainGeometry(assets), [assets]);
   const ground = useMemo(() => makeGroundMaterial(assets), [assets]);
-  const base = useMemo(() => baseGeometry(assets, 26), [assets]);
+  const base = useMemo(() => baseGeometry(assets, 26, sea), [assets, sea]);
   const water = useMemo(() => {
     const m = makeWaterMaterial();
     m.uniforms.uShore.value = assets.shore;
@@ -151,9 +154,11 @@ export function Land({ assets }: { assets: MumbaiAssets }) {
   return (
     <group>
       <mesh geometry={terrain} material={ground} receiveShadow />
-      <mesh position={[(w.minX + w.maxX) / 2, 0, (w.minZ + w.maxZ) / 2]} rotation-x={-Math.PI / 2} material={water} renderOrder={-1}>
-        <planeGeometry args={[w.width, w.depth]} />
-      </mesh>
+      {sea && (
+        <mesh position={[(w.minX + w.maxX) / 2, 0, (w.minZ + w.maxZ) / 2]} rotation-x={-Math.PI / 2} material={water} renderOrder={-1}>
+          <planeGeometry args={[w.width, w.depth]} />
+        </mesh>
+      )}
       <mesh geometry={base}>
         <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
       </mesh>
@@ -162,9 +167,11 @@ export function Land({ assets }: { assets: MumbaiAssets }) {
         <planeGeometry args={[w.width, w.depth]} />
         <meshLambertMaterial color="#a88f70" />
       </mesh>
-      <mesh geometry={coast}>
-        <meshLambertMaterial color="#cdbb9d" side={THREE.DoubleSide} />
-      </mesh>
+      {sea && (
+        <mesh geometry={coast}>
+          <meshLambertMaterial color="#cdbb9d" side={THREE.DoubleSide} />
+        </mesh>
+      )}
       <mesh geometry={lakes} material={lakeMat} receiveShadow />
     </group>
   );

@@ -4,22 +4,15 @@ import { useEffect, useRef } from "react";
 import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { mumbaiToWorld } from "@/lib/cities/mumbai-bounds";
-import { useMumbaiStore, type CameraView, type ZoomLevel } from "@/store/mumbai-store";
-import type { MumbaiAssets } from "./assets";
+import type { CameraView, ZoomLevel } from "@/store/geo-scene";
+import type { GeoAssets } from "./assets";
 import { buildingOfTriangle, tileRegistry } from "./Buildings";
 import { cameraState, pickables } from "./camera-state";
+import { useGeoCity, useGeoStore } from "./context";
 import { groundY, zoneIndexAt } from "./geo";
 import { labelBus } from "./labels";
 
 const { ACTION } = CameraControlsImpl;
-
-// Seen from over the Arabian Sea looking east: the long north–south city runs
-// across a wide screen, with the western seafront in the foreground.
-export const OVERVIEW: CameraView = (() => {
-  const [x, z] = mumbaiToWorld(19.075, 72.875);
-  return { target: [x, 0, z], distance: 4700, polar: 0.74, azimuth: -1.42 };
-})();
 
 function apply(c: CameraControls, v: CameraView, smooth: boolean) {
   const polar = v.polar ?? c.polarAngle;
@@ -32,9 +25,12 @@ function apply(c: CameraControls, v: CameraView, smooth: boolean) {
 const zoomFor = (d: number): ZoomLevel => (d > 2200 ? "city" : d > 700 ? "district" : d > 160 ? "neighbourhood" : "street");
 
 /** Strategy-game camera: drag to pan, right-drag to rotate, wheel zooms toward the cursor. */
-export function MumbaiCamera({ assets }: { assets: MumbaiAssets }) {
+export function GeoCamera({ assets }: { assets: GeoAssets }) {
   const ref = useRef<CameraControls>(null);
-  const request = useMumbaiStore((s) => s.cameraRequest);
+  const city = useGeoCity();
+  const store = useGeoStore();
+  const OVERVIEW = city.home;
+  const request = store((s) => s.cameraRequest);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
 
   useEffect(() => {
@@ -48,7 +44,7 @@ export function MumbaiCamera({ assets }: { assets: MumbaiAssets }) {
     c.touches.two = ACTION.TOUCH_DOLLY_ROTATE;
     c.touches.three = ACTION.TOUCH_DOLLY_ROTATE;
     c.minDistance = 6;
-    c.maxDistance = 6000;
+    c.maxDistance = city.maxDistance;
     c.minPolarAngle = 0.08;
     c.maxPolarAngle = 1.38;
     c.dollyToCursor = true;
@@ -60,15 +56,15 @@ export function MumbaiCamera({ assets }: { assets: MumbaiAssets }) {
     c.setBoundary(new THREE.Box3(new THREE.Vector3(w.minX - 200, -10, w.minZ - 200), new THREE.Vector3(w.maxX + 200, 400, w.maxZ + 200)));
     c.boundaryFriction = 0.2;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) void apply(c, OVERVIEW, false);
+    if (reduce || !city.introFlight) void apply(c, OVERVIEW, false);
     else {
       void apply(c, { ...OVERVIEW, distance: 5600, polar: 0.35 }, false);
       requestAnimationFrame(() => void apply(c, OVERVIEW, true));
     }
-  }, [assets]);
+  }, [assets, city, OVERVIEW]);
 
   useEffect(() => {
-    if (request && ref.current) void apply(ref.current, request.view, true);
+    if (request && ref.current) void apply(ref.current, request.view, !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, [request]);
 
   // Keyboard: WASD/arrows pan, Q/E rotate, +/- zoom, R resets the view.
@@ -118,7 +114,7 @@ export function MumbaiCamera({ assets }: { assets: MumbaiAssets }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [OVERVIEW]);
 
   const level = useRef<ZoomLevel>("city");
   useFrame(() => {
@@ -140,7 +136,7 @@ export function MumbaiCamera({ assets }: { assets: MumbaiAssets }) {
     const z = zoomFor(c.distance);
     if (z !== level.current) {
       level.current = z;
-      useMumbaiStore.getState().setZoomLevel(z);
+      store.getState().setZoomLevel(z);
     }
   });
 
@@ -148,7 +144,7 @@ export function MumbaiCamera({ assets }: { assets: MumbaiAssets }) {
 }
 
 /** Ground point under a ray (iterates on the terrain height), or null when looking at the sky. */
-function groundHit(ray: THREE.Ray, assets: MumbaiAssets): THREE.Vector3 | null {
+function groundHit(ray: THREE.Ray, assets: GeoAssets): THREE.Vector3 | null {
   if (ray.direction.y >= -1e-4) return null;
   let h = 1;
   const p = new THREE.Vector3();
@@ -162,8 +158,9 @@ function groundHit(ray: THREE.Ray, assets: MumbaiAssets): THREE.Vector3 | null {
 }
 
 /** Click to select (building, landmark, station or zone), hover to highlight a zone. */
-export function Interaction({ assets }: { assets: MumbaiAssets }) {
+export function Interaction({ assets }: { assets: GeoAssets }) {
   const { gl, camera } = useThree();
+  const store = useGeoStore();
   const raster = useRef({ data: assets.zoneIds.image.data as Uint8Array, cols: assets.zones.cols, rows: assets.zones.rows, x0: assets.zones.x0, z0: assets.zones.z0, cell: assets.zones.cell });
 
   useEffect(() => {
@@ -189,19 +186,19 @@ export function Interaction({ assets }: { assets: MumbaiAssets }) {
       const ground = groundHit(r.ray, assets);
       const groundDist = ground ? ground.distanceTo(r.ray.origin) : Infinity;
       const hits = r.intersectObjects([...pickables], true);
-      const store = useMumbaiStore.getState();
+      const sel = store.getState();
       for (const h of hits) {
         if (h.distance > groundDist + 2) break;
         let o: THREE.Object3D | null = h.object;
         while (o && !o.userData.landmark && !o.userData.station && !o.userData.tile) o = o.parent;
         if (!o) continue;
-        if (o.userData.landmark) return store.select({ kind: "landmark", id: o.userData.landmark as string });
-        if (o.userData.station) return store.select({ kind: "station", id: o.userData.station as string });
+        if (o.userData.landmark) return sel.select({ kind: "landmark", id: o.userData.landmark as string });
+        if (o.userData.station) return sel.select({ kind: "station", id: o.userData.station as string });
         const tile = tileRegistry.get(o.userData.tile as string);
         if (tile && h.faceIndex !== undefined && h.faceIndex !== null) {
           const i = buildingOfTriangle(tile.triStart, h.faceIndex);
           const info = tile.info.subarray(i * 4, i * 4 + 4);
-          return store.select({
+          return sel.select({
             kind: "building",
             tile: tile.id,
             index: i,
@@ -215,7 +212,7 @@ export function Interaction({ assets }: { assets: MumbaiAssets }) {
         }
       }
       const zone = zoneAt(ground);
-      store.select(zone ? { kind: "zone", id: zone } : null);
+      sel.select(zone ? { kind: "zone", id: zone } : null);
     };
     const onDown = (e: PointerEvent) => {
       down = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -232,7 +229,7 @@ export function Interaction({ assets }: { assets: MumbaiAssets }) {
       const e = pendingMove;
       pendingMove = null;
       const z = zoneAt(groundHit(toRay(e).ray, assets));
-      const s = useMumbaiStore.getState();
+      const s = store.getState();
       if (z !== s.hoverZone) s.setHoverZone(z);
       el.style.cursor = z ? "pointer" : "";
     };
@@ -241,7 +238,7 @@ export function Interaction({ assets }: { assets: MumbaiAssets }) {
       pendingMove = e;
       if (!raf) raf = requestAnimationFrame(hover);
     };
-    const onLeave = () => useMumbaiStore.getState().setHoverZone(null);
+    const onLeave = () => store.getState().setHoverZone(null);
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointermove", onMove);
@@ -253,7 +250,7 @@ export function Interaction({ assets }: { assets: MumbaiAssets }) {
       el.removeEventListener("pointerleave", onLeave);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [gl, camera, assets]);
+  }, [gl, camera, assets, store]);
   return null;
 }
 

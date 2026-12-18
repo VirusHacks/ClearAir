@@ -6,7 +6,7 @@ import { MUMBAI_ZONES } from "@/data/mumbai-zones";
 import { getAqiBand } from "@/lib/aqi";
 import { metricIndex, metricValue, stationAqi } from "@/lib/cities/mumbai-air";
 import { useMumbaiStore } from "@/store/mumbai-store";
-import { labelBus } from "../world/mumbai/labels";
+import { labelBus } from "../world/geo/labels";
 import { flyToLandmark, flyToZone, useGeoIndex } from "./navigation";
 
 /** DOM labels pinned to 3D anchors; positions come from the scene each frame. */

@@ -8,8 +8,8 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { useMumbaiStore } from "@/store/mumbai-store";
-import type { MumbaiAssets, TransitRoute } from "./assets";
+import { useGeoStore } from "./context";
+import type { GeoAssets, TransitRoute } from "./assets";
 import { cameraState } from "./camera-state";
 import { Polyline, rand } from "./geo";
 
@@ -88,7 +88,7 @@ function sAt(l: TrainLine, t: number): number {
   return l.line.length;
 }
 
-function Trains({ assets }: { assets: MumbaiAssets }) {
+function Trains({ assets }: { assets: GeoAssets }) {
   const lines = useMemo(() => assets.transit.routes.filter((r) => r.path.length >= 6).map(makeLine), [assets]);
   const total = useMemo(() => lines.reduce((a, l) => a + Math.ceil(l.runTime / l.headway) * 2 * l.cars, 0), [lines]);
   const body = useRef<THREE.InstancedMesh>(null);
@@ -160,7 +160,7 @@ interface Vehicle {
   kind: 0 | 1 | 2 | 3; // car, taxi, bus, auto-rickshaw
 }
 
-function Traffic({ assets, count }: { assets: MumbaiAssets; count: number }) {
+function Traffic({ assets, count }: { assets: GeoAssets; count: number }) {
   const { lanes, vehicles } = useMemo(() => {
     const lanes = assets.transit.lanes
       .filter((l) => l.cls !== "minor" && l.pts.length >= 6)
@@ -269,7 +269,7 @@ function Traffic({ assets, count }: { assets: MumbaiAssets; count: number }) {
 }
 
 // ── Ships, ferries and fishing boats ────────────────────────────────────────
-function Boats({ assets }: { assets: MumbaiAssets }) {
+function Boats({ assets }: { assets: GeoAssets }) {
   const routes = useMemo(
     () =>
       assets.maritime.routes.map((r) => {
@@ -359,7 +359,7 @@ function Boats({ assets }: { assets: MumbaiAssets }) {
 }
 
 // ── Aircraft on runway 09/27 ────────────────────────────────────────────────
-function Aircraft({ assets }: { assets: MumbaiAssets }) {
+function Aircraft({ assets }: { assets: GeoAssets }) {
   const runway = useMemo(() => {
     const rws = assets.landmarks.runways
       .map((r) => {
@@ -445,8 +445,8 @@ function Aircraft({ assets }: { assets: MumbaiAssets }) {
   );
 }
 
-export function Life({ assets, trafficCount }: { assets: MumbaiAssets; trafficCount: number }) {
-  const layers = useMumbaiStore((s) => s.layers);
+export function Life({ assets, trafficCount }: { assets: GeoAssets; trafficCount: number }) {
+  const layers = useGeoStore()((s) => s.layers);
   return (
     <group>
       {layers.rail && <Trains assets={assets} />}

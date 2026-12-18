@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mumbaiToWorld } from "@/lib/cities/mumbai-bounds";
-import type { LandmarkGeo, MumbaiAssets, V2 } from "./assets";
+import type { LandmarkGeo, GeoAssets, V2 } from "./assets";
 import { pickables } from "./camera-state";
 import { groundY } from "./geo";
 import { shared } from "./shaders";
@@ -243,7 +243,7 @@ function RefineryTanks() {
 }
 
 /** Bandra–Worli Sea Link: cable-stayed pylons with fanned cables over the deck from OSM. */
-function SeaLinkPylons({ assets }: { assets: MumbaiAssets }) {
+function SeaLinkPylons({ assets }: { assets: GeoAssets }) {
   const geo = useMemo(() => {
     const lines = assets.landmarks.seaLink.map((flat) => {
       const pts: V2[] = [];
@@ -321,7 +321,7 @@ function SeaLinkPylons({ assets }: { assets: MumbaiAssets }) {
   );
 }
 
-function modelFor(l: LandmarkGeo, assets: MumbaiAssets) {
+function modelFor(l: LandmarkGeo, assets: GeoAssets) {
   switch (l.id) {
     case "gateway":
       return <Gateway />;
@@ -348,7 +348,7 @@ function modelFor(l: LandmarkGeo, assets: MumbaiAssets) {
   }
 }
 
-export function Landmarks({ assets }: { assets: MumbaiAssets }) {
+export function Landmarks({ assets }: { assets: GeoAssets }) {
   const groups = useRef<(THREE.Group | null)[]>([]);
   const items = assets.landmarks.landmarks;
   const tanksAt = useMemo(() => {

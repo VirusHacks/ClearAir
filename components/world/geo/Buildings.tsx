@@ -1,17 +1,16 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { useMumbaiStore } from "@/store/mumbai-store";
-import { getBin, type GeoBin, type MumbaiAssets } from "./assets";
+import { useGeoCity, useGeoStore } from "./context";
+import { getBin, type GeoBin, type GeoAssets } from "./assets";
 import { cameraState, pickables } from "./camera-state";
 import { makeBuildingMaterial, makeRoadMaterial } from "./shaders";
 
 /** Camera distance below which full-detail tiles stream in. */
-export const NEAR_DISTANCE = 1000;
-const MAX_TILES = 24;
+// Per city (city.ts): full tiles stream in below `nearDistance`, at most `maxTiles` at once.
 const CACHE_TILES = 40;
 
 const buildingMat = makeBuildingMaterial();
@@ -195,7 +194,7 @@ function TileView({ tile, showTrees, showBuildings }: { tile: TileData; showTree
   );
 }
 
-function FarBuildings({ assets, nearIds, show }: { assets: MumbaiAssets; nearIds: Set<string>; show: boolean }) {
+function FarBuildings({ assets, nearIds, show }: { assets: GeoAssets; nearIds: Set<string>; show: boolean }) {
   const meshes = useMemo(() => {
     const h = assets.buildingsFar.header as { ranges: { id: string; vertexStart: number; vertexCount: number; indexStart: number; indexCount: number }[] };
     const pos = assets.buildingsFar.arrays.pos as Int16Array;
@@ -222,14 +221,14 @@ function FarBuildings({ assets, nearIds, show }: { assets: MumbaiAssets; nearIds
   );
 }
 
-function FarTrees({ assets, visible }: { assets: MumbaiAssets; visible: boolean }) {
+function FarTrees({ assets, visible }: { assets: GeoAssets; visible: boolean }) {
   const meshes = useMemo(() => buildTrees(assets.treesFar.arrays.trees as Float32Array, [0, 0], 1, true), [assets]);
   return <group visible={visible}>{meshes.map((m, i) => <primitive key={i} object={m} />)}</group>;
 }
 
 /** Highlights the selected building by re-drawing its triangles over the tile mesh. */
 function BuildingHighlight() {
-  const sel = useMumbaiStore((s) => s.selection);
+  const sel = useGeoStore()((s) => s.selection);
   const mesh = useMemo(() => {
     if (!sel || sel.kind !== "building") return null;
     const tile = tileRegistry.get(sel.tile);
@@ -250,8 +249,11 @@ function BuildingHighlight() {
   return mesh ? <primitive object={mesh} /> : null;
 }
 
-export function Buildings({ assets }: { assets: MumbaiAssets }) {
-  const layers = useMumbaiStore((s) => s.layers);
+export function Buildings({ assets }: { assets: GeoAssets }) {
+  const layers = useGeoStore()((s) => s.layers);
+  // On-demand rendering: a finished download must ask for the next frame.
+  const invalidate = useThree((s) => s.invalidate);
+  const { nearDistance: NEAR_DISTANCE, maxTiles: MAX_TILES } = useGeoCity();
   const [loaded, setLoaded] = useState<TileData[]>([]);
   const cache = useRef(new Map<string, { tile: TileData; used: number }>());
   const inflight = useRef(new Set<string>());
@@ -270,9 +272,18 @@ export function Buildings({ assets }: { assets: MumbaiAssets }) {
     };
   }, []);
 
+  // On-demand rendering has no next frame unless asked: a skipped check asks for one.
+  const recheck = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (recheck.current && clearTimeout(recheck.current)), []);
   useFrame(({ clock }) => {
     const now = clock.elapsedTime;
-    if (now - lastCheck.current < 0.3) return;
+    if (now - lastCheck.current < 0.3) {
+      recheck.current ??= setTimeout(() => {
+        recheck.current = null;
+        invalidate();
+      }, 320);
+      return;
+    }
     lastCheck.current = now;
     const d = cameraState.distance;
     const t = cameraState.target;
@@ -293,7 +304,7 @@ export function Buildings({ assets }: { assets: MumbaiAssets }) {
     for (const id of want) {
       if (cache.current.has(id) || inflight.current.has(id) || inflight.current.size >= 2) continue;
       inflight.current.add(id);
-      getBin(`tiles/${id}.bin`)
+      getBin(assets.base, `tiles/${id}.bin${assets.binSuffix}`)
         .then((bin) => {
           const tile = buildTile(bin);
           cache.current.set(id, { tile, used: performance.now() });
@@ -303,6 +314,7 @@ export function Buildings({ assets }: { assets: MumbaiAssets }) {
         .finally(() => {
           inflight.current.delete(id);
           lastCheck.current = 0;
+          invalidate();
         });
     }
     // Evict least recently wanted tiles beyond the cache budget.

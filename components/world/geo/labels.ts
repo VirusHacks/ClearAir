@@ -1,6 +1,6 @@
 /**
  * Screen positions of 3D-anchored labels, computed in the render loop and
- * applied to plain DOM elements (components/mumbai/MumbaiLabels.tsx) without
+ * applied to plain DOM elements (e.g. components/mumbai/MumbaiLabels.tsx) without
  * React re-renders.
  */
 export type LabelKind = "zone" | "landmark" | "station" | "region";

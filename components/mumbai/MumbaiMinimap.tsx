@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { getAqiBand } from "@/lib/aqi";
 import { metricIndex } from "@/lib/cities/mumbai-air";
 import { useMumbaiStore } from "@/store/mumbai-store";
-import { cameraState } from "../world/mumbai/camera-state";
+import { cameraState } from "../world/geo/camera-state";
 import { flyToPoint, useGeoIndex } from "./navigation";
 
 const W = 150;

@@ -4,8 +4,9 @@ import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { resolveMumbaiLighting, useMumbaiStore } from "@/store/mumbai-store";
-import type { MumbaiAssets } from "./assets";
+import { resolveLighting } from "@/store/geo-scene";
+import { useGeoStore } from "./context";
+import type { GeoAssets } from "./assets";
 import { cameraState } from "./camera-state";
 import { rand } from "./geo";
 import { shared } from "./shaders";
@@ -38,10 +39,11 @@ export function Lighting({ hazeAqi }: { hazeAqi: number | null }) {
   const tgt = useMemo(() => new THREE.Object3D(), []);
   const cur = useRef({ sky: new THREE.Color(), ground: new THREE.Color(), sun: new THREE.Color(), fog: new THREE.Color(), dir: new THREE.Vector3(0.4, 0.8, 0.4), hemi: 1.3, sunI: 2.3, night: 0, dusk: 0, init: false });
   const haze = new THREE.Color("#b9a789");
+  const store = useGeoStore();
 
   useFrame((_, dt) => {
-    const s = useMumbaiStore.getState();
-    const p = PRESETS[resolveMumbaiLighting(s.lighting, s.clock || Date.now())];
+    const s = store.getState();
+    const p = PRESETS[resolveLighting(s.lighting, s.clock || Date.now())];
     const c = cur.current;
     const k = c.init ? 1 - Math.exp(-dt * 2.5) : 1;
     c.init = true;
@@ -176,7 +178,7 @@ export function Rain({ intensity }: { intensity: number }) {
 }
 
 /** Soft clay clouds drifting high over the city. */
-export function Clouds({ assets, cover }: { assets: MumbaiAssets; cover: number }) {
+export function Clouds({ assets, cover }: { assets: GeoAssets; cover: number }) {
   const w = assets.meta.world;
   const n = Math.round(4 + (cover / 100) * 18);
   const geo = useMemo(() => {
