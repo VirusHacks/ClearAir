@@ -1,0 +1,41 @@
+{
+  "app": "npx tsx bin/aeroscope.ts",
+  "output": "cdk.out",
+  "watch": {
+    "include": [
+      "bin/**",
+      "lib/**",
+      "functions/**",
+      "appsync/**"
+    ]
+  },
+  "context": {
+    "stage": "prod",
+    "stages": {
+      "prod": {
+        "region": "ap-south-1",
+        "webUrl": "https://bmad7lp4cp7i3yxud5igrpmmlm0oosbf.lambda-url.ap-south-1.on.aws",
+        "devOrigins": [
+          "http://localhost:3000"
+        ],
+        "zonesTableName": "",
+        "scenariosTableName": "",
+        "baselineProvenance": "demo",
+        "routing": "amazon-location",
+        "apnsPlatformArnSandbox": "",
+        "apnsPlatformArnProduction": "",
+        "fcmPlatformArn": "",
+        "alarmEmail": "",
+        "assetsBucket": "aeroscope-assets-{account}-ap-south-1",
+        "logRetentionDays": 14,
+        "locationRetentionDays": 30,
+        "webCdn": false
+      }
+    },
+    "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/core:validateSnapshotRemovalPolicy": true,
+    "@aws-cdk/aws-lambda-nodejs:useLatestRuntimeVersion": true
+  }
+}
