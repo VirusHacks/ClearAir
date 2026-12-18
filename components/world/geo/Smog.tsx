@@ -143,9 +143,9 @@ export function Smog({ assets }: { assets: GeoAssets }) {
     };
   }, [scene, fog, invalidate]);
 
-  useEffect(() => invalidate(), [h, invalidate]);
-
   const animate = count > 0 && visible && !reduce;
+  // Wake the demand loop when the tab returns or reduced motion is switched off.
+  useEffect(() => invalidate(), [h, animate, invalidate]);
   useFrame((_, delta) => {
     // Distance haze: browner and closer as PM2.5 rises. With no smog it is the plain day haze.
     const d = cameraState.distance;
