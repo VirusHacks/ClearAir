@@ -1,4 +1,4 @@
-import { ArrowRight, Clock3, CloudFog, GraduationCap, Shield, TrainFront } from "lucide-react";
+import { ArrowRight, Clock3, CloudFog, GraduationCap, Route, Shield, TrainFront } from "lucide-react";
 import { AqiValue } from "@/components/ui/Aqi";
 import { getAqiCategory } from "@/lib/aqi";
 import {
@@ -12,62 +12,98 @@ import {
   stationDistance,
   schoolWindow,
   MAP_TEXT,
+  SCHOOL_CARD,
 } from "@/lib/plan/copy";
 import type { TripAnswer } from "@/lib/plan/types";
 
+function Actions({ answer: a }: { answer: TripAnswer }) {
+  return (
+    <>
+      {a.actions.slice(0, 2).map((action) => {
+        const Icon = action.kind === "mask" ? Shield : action.kind === "enclosed" ? TrainFront : Clock3;
+        return (
+          <p className="ca-detail ca-action" key={action.kind}>
+            <Icon />
+            {action.text}
+          </p>
+        );
+      })}
+    </>
+  );
+}
+
+function Badge({ aqi }: { aqi: number | null | undefined }) {
+  if (aqi == null) return null;
+  return (
+    <span className="flex shrink-0 items-center gap-1 rounded-lg bg-[var(--hover)] px-2 py-1 text-[13px]">
+      {PHONE.aq} <AqiValue aqi={aqi} />
+    </span>
+  );
+}
+
 export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => void }) {
   const { evidence, school, air } = a;
-  const worst = school ? school.aqi : air.worst?.aqi;
   const level = evidence.level;
   const { title } = a.glance ?? glanceText(a);
+  const fog = (
+    <div className="ca-detail">
+      <CloudFog />
+      <div>
+        {a.fog.text}
+        {a.fog.minVisibilityM !== null && (
+          <p className="ca-note">
+            {fogValue(a.fog.minVisibilityM)} ·{" "}
+            {forecastSource(a.test ? PHONE.test : MAP_TEXT.fogSource, a.fog.issuedAt, a.generatedAt)}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+  const forecast = (show: boolean) =>
+    show && (
+      <p className="ca-note mt-1">
+        {PHONE.airForecast} · {forecastSource(a.test ? PHONE.test : MAP_TEXT.airSource, air.forecastIssuedAt, a.generatedAt)}
+      </p>
+    );
   return (
     <>
       <div aria-live="polite">
-        <div className="flex items-start justify-between gap-2">
-          <h1 className="text-[22px] font-semibold leading-[1.18] tracking-[-0.035em]">{title}</h1>
-          {worst != null && (
-            <span className="flex shrink-0 items-center gap-1 rounded-lg bg-[var(--hover)] px-2 py-1 text-[13px]">
-              {PHONE.aq} <AqiValue aqi={worst} />
-            </span>
-          )}
-        </div>
-        {school && (
-          <div className="ca-detail">
-            <GraduationCap />
-            <span>
-              {schoolWindow(a.generatedAt)}
-              {worst != null && ` · ${getAqiCategory(worst)}`}
-            </span>
-          </div>
+        {school ? (
+          <>
+            <p className="ca-eyebrow">
+              <GraduationCap size={15} />
+              {SCHOOL_CARD.at} · {schoolWindow(a.generatedAt)}
+            </p>
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="text-[22px] font-semibold leading-[1.18] tracking-[-0.035em]">{title}</h1>
+              <Badge aqi={school.aqi} />
+            </div>
+            {school.aqi != null && <p className="ca-note mt-1">{getAqiCategory(school.aqi)} · {SCHOOL_CARD.worst}</p>}
+            {forecast(school.aqi != null)}
+            <p className="ca-note mt-1">{school.note} {SCHOOL_CARD.official}</p>
+            <div className="ca-split" />
+            <p className="ca-eyebrow">
+              <Route size={15} />
+              {SCHOOL_CARD.way}
+            </p>
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="text-[17px] font-semibold leading-snug tracking-[-0.02em]">{a.headline}</h2>
+              <Badge aqi={air.worst?.aqi} />
+            </div>
+            <Actions answer={a} />
+            {fog}
+          </>
+        ) : (
+          <>
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="text-[22px] font-semibold leading-[1.18] tracking-[-0.035em]">{title}</h1>
+              <Badge aqi={air.worst?.aqi} />
+            </div>
+            <Actions answer={a} />
+            {fog}
+            {forecast(air.basis === "forecast" && air.worst != null)}
+          </>
         )}
-        {!school &&
-          a.actions.slice(0, 2).map((action) => {
-            const Icon = action.kind === "mask" ? Shield : action.kind === "enclosed" ? TrainFront : Clock3;
-            return (
-              <p className="ca-detail ca-action" key={action.kind}>
-                <Icon />
-                {action.text}
-              </p>
-            );
-          })}
-        <div className="ca-detail">
-          <CloudFog />
-          <div>
-            {a.fog.text}
-            {a.fog.minVisibilityM !== null && (
-              <p className="ca-note">
-                {fogValue(a.fog.minVisibilityM)} ·{" "}
-                {forecastSource(a.test ? PHONE.test : MAP_TEXT.fogSource, a.fog.issuedAt, a.generatedAt)}
-              </p>
-            )}
-          </div>
-        </div>
-        {(school || air.basis === "forecast") && worst != null && (
-          <p className="ca-note mt-1">
-            {PHONE.airForecast} · {forecastSource(a.test ? PHONE.test : MAP_TEXT.airSource, air.forecastIssuedAt, a.generatedAt)}
-          </p>
-        )}
-        {school && <p className="ca-note mt-2">{school.note}</p>}
       </div>
       <button
         id="ca-why"

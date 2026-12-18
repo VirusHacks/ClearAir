@@ -17,7 +17,7 @@ import {
   Plus,
   TrainFront,
 } from "lucide-react";
-import { COMPARE, HOME, MODE_NAMES, PHONE, PLACES, WATCH, leaveLabel, nextDeparture } from "@/lib/plan/copy";
+import { COMPARE, SHARE, HOME, MODE_NAMES, PHONE, PLACES, WATCH, leaveLabel, nextDeparture } from "@/lib/plan/copy";
 import { TRIP_MODES } from "@/lib/plan/config";
 import type { Place } from "@/store/plan-store";
 import type { GeoPoint } from "@/types/api";
@@ -31,6 +31,7 @@ import {pinName} from "@/lib/plan/places";
 import {TripEditor,PlaceSearch} from "./TripEditor";
 import {SavedPlaces} from "./SavedPlaces";
 import {CompareTrips} from "./CompareTrips";
+import { SharePreview } from "./Share";
 
 export const placeIcon = (place: Place) =>
   place === "home" ? House : place === "school" ? GraduationCap : place === "office" ? BriefcaseBusiness : Star;
@@ -150,7 +151,7 @@ export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavail
     time: PHONE.time,
     why: PHONE.details,
     remove: HOME.remove,
-    manage:PHONE.saved,compare:COMPARE.title,
+    manage:PHONE.saved,compare:COMPARE.title,share:SHARE.title,
   };
   const title = titles[panel];
   const complete = trip.from && trip.to;
@@ -192,6 +193,7 @@ export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavail
       )}
       {panel==="manage" && <SavedPlaces p={p} nav={nav}/>}
       {panel==="compare" && <CompareTrips p={p} nav={nav}/>}
+      {panel==="share" && <SharePreview p={p} nav={nav}/>}
       {panel === "mode" && (
         <div className="grid grid-cols-2 gap-2">
           {TRIP_MODES.map((mode) => {

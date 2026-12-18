@@ -8,6 +8,7 @@ import {
   Pencil,
   Play,
   RefreshCw,
+  Share2,
   ShieldCheck,
   Trash2,
   Watch,
@@ -19,6 +20,7 @@ import {
   HISTORY,
   HOME,
   PLACES,
+  SHARE,
   MAP_TEXT,
   MODE_NAMES,
   PHONE,
@@ -189,11 +191,19 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
             )}
           </section>
           {answer && <Outlook answer={answer} compare={compare} />}
-          {answer && !unavailable && (
-            <button id="ca-preview" className="ca-primary mt-4" onClick={() => nav.go({ tab: "home", view: "journey" })}>
-              <Play size={16} fill="currentColor" />
-              {HOME.preview}
-            </button>
+          {answer && (
+            <div className="ca-actions mt-4">
+              {!unavailable && (
+                <button id="ca-preview" className="ca-primary" onClick={() => nav.go({ tab: "home", view: "journey" })}>
+                  <Play size={16} fill="currentColor" />
+                  {HOME.preview}
+                </button>
+              )}
+              <button id="ca-share" className="ca-chip" onClick={() => nav.open("share")}>
+                <Share2 size={16} />
+                {SHARE.button}
+              </button>
+            </div>
           )}
         </>
       )}

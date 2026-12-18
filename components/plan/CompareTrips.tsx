@@ -144,7 +144,7 @@ export function CompareTrips({ p, nav }: Controls) {
         <VerdictIcon size={18} className={v.kind === "pending" ? "motion-safe:animate-spin" : ""} />
         <span>{whatIfVerdictText(v, names, saved)}</span>
       </p>
-      <div className="ca-options" role="radiogroup" aria-label={axis === "time" ? W.time : W.mode}>
+      <div className="ca-optlist" role="radiogroup" aria-label={axis === "time" ? W.time : W.mode}>
         {w.axis === axis && w.options.map((o, i) => (
           <OptionRow key={`${o.mode}${o.leaveAt}`} axis={axis} option={o} index={i} now={now} selected={w.selected === i} best={suggested.includes(i)} onSelect={() => w.select(i)} />
         ))}

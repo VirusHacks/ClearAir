@@ -94,7 +94,7 @@
 .ca-explore .ca-link{padding-inline:8px;margin-right:-8px}
 .ca-verdict{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:13px;background:var(--hover);font-size:14px;line-height:1.35;font-weight:560;margin-bottom:10px}
 .ca-verdict svg{flex-shrink:0;color:var(--ice);margin-top:1px}
-.ca-options{display:grid;gap:7px}
+.ca-optlist{display:grid;gap:7px}
 .ca-option{display:grid;gap:4px;text-align:left;border:1px solid var(--line-strong);border-radius:14px;padding:10px 12px;min-height:56px;width:100%}
 .ca-option[aria-checked=true]{border-color:var(--ice);box-shadow:inset 0 0 0 1px var(--ice);background:var(--hover)}
 .ca-map .ca-option:disabled{opacity:1}
@@ -115,3 +115,11 @@
 .ca-journey .jr-legend span{flex-basis:100%}
 .ca-journey .jr-layers button{min-height:36px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:650}
 .ca-journey .jr-layers button[aria-pressed=true]{background:#284650;color:var(--glow)}
+.ca-eyebrow{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:650;letter-spacing:.01em;color:var(--ink-2);margin-bottom:6px;text-transform:none}
+.ca-eyebrow svg{color:var(--ice);flex-shrink:0}
+.ca-split{height:1px;background:var(--line);margin:14px 0 12px}
+.ca-share-text{white-space:pre-wrap;font:inherit;font-size:13.5px;line-height:1.45;background:var(--hover);border:1px solid var(--line);border-radius:13px;padding:12px;margin:10px 0;max-height:46dvh;overflow:auto;user-select:text}
+.ca-share-text:focus-visible{outline:2px solid var(--ice)}
+.ca-share .ca-confirm .ca-chip{gap:6px}
+.ca-actions{display:flex;gap:8px}.ca-actions .ca-primary{flex:1}.ca-actions .ca-chip{min-height:48px;border-radius:13px;padding:0 16px;gap:6px}
+.ca-steps{list-style:decimal;padding-left:20px;display:grid;gap:4px;font-size:15px}

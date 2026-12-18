@@ -342,8 +342,10 @@ export function glanceText(a: TripAnswer) {
 
 export const WATCH = {
   connect: "Connect your watch", code: "Pairing code", send: "Approve and send trip",
-  help: "Open ClearAir on your watch and enter its code here. Approve only your own watch.",
-  privacy: "Your watch saves these rounded pins and travel mode. Pair again to change them.",
+  help: "Open ClearAir on your watch and enter the code it shows. Approve only your own watch.",
+  privacy: "Your watch saves this trip’s rounded pins and travel mode, nothing else.",
+  steps: ["Open ClearAir on your Apple Watch.", "If it already has a trip: Settings → Replace trip.", "Enter the code your watch shows below."],
+  manage: "Reminders, the weekly summary and Disconnect are in the watch’s Settings. Disconnecting removes the trip and its history from the watch.",
   gps: "Choose a starting pin first. Your device location can’t be sent to the watch.",
   choose: "Choose starting pin", email: "Email", password: "Password",
   done: "Approved. Check your watch for the trip.", working: "Connecting…",
@@ -453,4 +455,25 @@ export const HISTORY = {
   title: "Completed trips",
   empty: "No completed trips on this phone. Planning a trip doesn’t count as making it.",
   where: "Trips are recorded only when you start and finish them on Apple Watch. Your 7-day summary stays on the watch: Trip → This week.",
+};
+
+export const SHARE = {
+  title: "Share trip air", button: "Share", copy: "Copy", copied: "Copied. Paste it wherever you like.",
+  failed: "Couldn’t copy. Select the text and copy it instead.",
+  intro: "Check what will be shared. Nothing is sent until you choose Share or Copy.",
+  privacy: "Not included: your location, your saved places or where they are, map pins, coordinates or links.",
+  start: "A start in central Delhi", end: "A place in central Delhi",
+  heading: (when: string) => `ClearAir · ${when}`,
+  trip: (from: string, to: string, mode: string, leave: string) => `${from} → ${to} · ${mode} · ${leave}`,
+  onTheWay: "On the way:", atSchool: "At school",
+  evidence: (level: string, text: string) => `${level} evidence · ${text}`,
+  schoolNote: "School-hours guidance from public forecasts; not an official closure notice. Follow your school.",
+  footer: "From public monitoring stations and forecasts. Readings describe the area, not individual streets.",
+};
+
+export const SCHOOL_CARD = {
+  at: "At school",
+  way: "On the way",
+  worst: "worst over school hours at the school",
+  official: "This is guidance from forecasts, not an official closure notice.",
 };

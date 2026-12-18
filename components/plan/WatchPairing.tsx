@@ -63,7 +63,12 @@ export function WatchPairing({ trip, fixture, choose }: { trip: TripInput; fixtu
         }
       }}
     >
-      <p>{W.help}</p>
+      <ol className="ca-steps">
+        {W.steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+      <p className="ca-note">{W.help}</p>
       {credentials && (
         <>
           <label>
@@ -89,6 +94,7 @@ export function WatchPairing({ trip, fixture, choose }: { trip: TripInput; fixtu
         />
       </label>
       <p className="ca-note">{W.privacy}</p>
+      <p className="ca-note">{W.manage}</p>
       {state === "failed" && <p role="alert">{W.failed}</p>}
       <button className="ca-primary" disabled={state === "sending"}>
         {state === "sending" ? W.working : W.send}
