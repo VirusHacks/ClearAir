@@ -9,6 +9,7 @@ import { DENSE_FOG_VISIBILITY_M, FOG_VISIBILITY_M, FORECAST_MAX_AGE_H, HIGH_EVID
 import type { PlannedAction } from "./actions";
 import type { FogResult } from "./fog";
 import type { TripAnswer, AqiSummary, EvidenceLevel, RouteProvider, SchoolActivity } from "./types";
+import type { WhatIfVerdict } from "./whatif";
 
 const IST_OFFSET_MS = 5.5 * 3600_000;
 
@@ -391,7 +392,7 @@ export const PLACES = {
   expired:"That departure has passed. Showing the trip for leaving now.",
 };
 export const COMPARE = {
-  title:"Compare trips", current:"Current", option:"Alternative", mode:"Travel mode", time:"Departure",
+  title:"Compare options", or:" or ", current:"Current", option:"Alternative", mode:"Travel mode", time:"Departure",
   modeHint:"Choose another mode for the same departure.", timeHint:"Keep the same travel mode and change when you leave.",
   check:"Check time", loading:"Checking this option…", apply:"Apply", retry:"Try again",
   error:"We couldn’t check this option. Your current plan is unchanged.",
@@ -401,4 +402,47 @@ export const COMPARE = {
   visibility:(metres:number)=>metres>=1000?`${Number((metres/1000).toFixed(1))} km`:`${metres} m`, noForecast:"No visibility forecast", minutes:(value:number)=>`${value} min`,
   checked:(time:string)=>`Checked ${clock(new Date(time))} IST`,
   change:"Choose an option", locked:"Current trip unavailable. Refresh it and try again.",
+};
+
+export const WHATIF = {
+  title: "What if",
+  intro: "Same places. Change one thing and see what happens to your trip.",
+  mode: "Travel mode", time: "Departure",
+  modeHint: "Every way to travel, leaving at the same time.",
+  timeHint: "The same way to travel, leaving now or in the next few hours.",
+  current: "Your plan", option: "Option", outdoors: "outdoors", total: "total",
+  visibility: "Visibility (forecast)", noVisibility: "Not forecast",
+  unreliable: "No reliable reading", failed: "Couldn’t check", checking: "Checking…",
+  expired: "Departure passed",
+  other: "Other time", add: "Check",
+  apply: "Use this option", suggested: "Suggested",
+  basis: "Trip AQI is the worst on the route. Times are estimates. Visibility is a separate forecast and never changes AQI.",
+  retry: "Check again",
+  laterBy: (h: number) => (h === 0 ? "Now" : `In ${h} h`),
+};
+
+/** One sentence for the what-if verdict. Never a percentage, never a health claim. */
+export function whatIfVerdictText(v: WhatIfVerdict, label: string, savedMinutes: number): string {
+  switch (v.kind) {
+    case "better":
+      return v.reason === "open"
+        ? `${label} keeps you outdoors ${savedMinutes} min less, with the same air.`
+        : `${label}: the air on your trip is one AQI category better or more (forecast).`;
+    case "tie":
+      return `${label} each keep you outdoors ${savedMinutes} min less, with the same air. Pick the one that suits you.`;
+    case "current":
+      return "None of these is clearly better than your plan.";
+    case "partial":
+      return "None of the options we could check is better. Some had no reliable reading, so we can’t be sure.";
+    case "unreliable":
+      return "There’s no reliable reading for your current plan, so we can’t suggest a better option.";
+    default:
+      return "Checking each option…";
+  }
+}
+
+export const HISTORY = {
+  title: "Completed trips",
+  empty: "No completed trips on this phone. Planning a trip doesn’t count as making it.",
+  where: "Trips are recorded only when you start and finish them on Apple Watch. Your 7-day summary stays on the watch: Trip → This week.",
 };

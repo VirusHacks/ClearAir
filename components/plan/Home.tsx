@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  CalendarDays,
   ArrowUpRight,
   ChevronRight,
   CloudOff,
@@ -15,7 +16,9 @@ import {
 } from "lucide-react";
 import { AqiValue } from "@/components/ui/Aqi";
 import {
-  HOME,PLACES,
+  HISTORY,
+  HOME,
+  PLACES,
   MAP_TEXT,
   MODE_NAMES,
   PHONE,
@@ -232,6 +235,16 @@ export function Trips({ p, nav }: Controls) {
       <Shortcuts p={p} nav={nav} />
       {!p.trip.to && <p className="ca-note mt-3">{HOME.savedHint}</p>}
       <RecentPlaces p={p} nav={nav}/>
+      <section className="ca-surface mt-6" aria-labelledby="ca-history">
+        <h2 id="ca-history" className="flex items-center gap-2"><CalendarDays size={18} />{HISTORY.title}</h2>
+        <p className="mt-2">{HISTORY.empty}</p>
+        <p className="ca-note mt-2">{HISTORY.where}</p>
+        <button id="ca-history-watch" className="ca-row mt-2" onClick={() => nav.open("watch")}>
+          <Watch size={18} />
+          {WATCH.connect}
+          <ChevronRight className="ml-auto" size={17} />
+        </button>
+      </section>
     </>
   );
 }
