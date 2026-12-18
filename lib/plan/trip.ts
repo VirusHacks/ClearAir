@@ -1,0 +1,195 @@
+/**
+ * One trip in, one answer out: the air on the trip, at most two actions, fog
+ * safety, how sure, and the reasons (docs/EXPERIENCE.md). Pure: the snapshot,
+ * the metro stations and any road route are passed in, so /api/trip
+ * (Next.js) and /v1/trip (AWS) give the same answer for the same inputs.
+ */
+import { getAqiCategory } from "../aqi";
+import { distanceKm } from "../geo";
+import type { GeoPoint } from "../../types/api";
+import type { LiveSnapshot } from "../../types/live";
+import { chooseActions, findLeaveLater, metroBothEnds, type LeaveLater } from "./actions";
+import { ENCLOSED_MIN_AQI, FORECAST_FROM_MIN, FORECAST_MAX_AGE_H, LEAVE_LATER_HOURS, MASK_MIN_AQI, OPEN_MODES, SCHOOL_HOURS_IST, type TripMode } from "./config";
+import { NO_RELIABLE_READING, SCHOOL_NOTE, SOURCE_TEXT, actionText, evidenceText, fogText, headline, reasons as R, schoolText } from "./copy";
+import { fogOnTrip } from "./fog";
+import { forecastFactor, pointAir, scaleAir } from "./point";
+import { buildLegs } from "./route";
+import { schoolActivity, schoolHours } from "./school";
+import { openMinutes, sampleLegs, summarize, type TimedPoint } from "./trip-air";
+import { ADVICE_LEVELS, type AqiSummary, type MetroStation, type PointAir, type RoutedPath, type SchoolAnswer, type TripAnswer, type UsedStation } from "./types";
+
+export interface PlanInput {
+  from: GeoPoint;
+  to: GeoPoint;
+  mode: TripMode;
+  /** Null: leave now. */
+  leaveAt: Date | null;
+  now: Date;
+  /** Null when no live data could be loaded. */
+  snapshot: LiveSnapshot | null;
+  metro: readonly MetroStation[];
+  /** A road route for road modes (Amazon Location); straight line without it. */
+  road?: RoutedPath | null;
+  /** "school": also answer outdoor PE for the destination. */
+  purpose?: "school";
+}
+
+const HOUR = 3600_000;
+const round1 = (v: number) => Math.round(v * 10) / 10;
+const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
+const summary = (aqi: number): AqiSummary => ({ aqi, category: getAqiCategory(aqi) });
+
+function forecastIsFresh(snapshot: LiveSnapshot | null, now: Date): boolean {
+  if (!snapshot) return false;
+  const age = now.getTime() - Date.parse(snapshot.generatedAt);
+  return Number.isFinite(age) && age <= FORECAST_MAX_AGE_H * HOUR;
+}
+
+/** The air at each point at `time` (null: the latest readings). No usable forecast makes a point Unavailable. */
+function airAt(points: readonly TimedPoint[], base: readonly PointAir[], snapshot: LiveSnapshot | null, time: Date | null, fresh: boolean): PointAir[] {
+  if (time === null) return [...base];
+  return base.map((b, i) => {
+    if (b.aqi === null) return b;
+    const f = fresh ? forecastFactor(points[i].at, snapshot, time) : null;
+    return f === null ? { ...b, evidence: "unavailable", aqi: null, pm25: null, pm10: null } : scaleAir(b, f);
+  });
+}
+
+function usedStations(air: readonly PointAir[]): UsedStation[] {
+  const byId = new Map<string, UsedStation>();
+  air.forEach((a) => {
+    for (const s of a.stations) {
+      const seen = byId.get(s.id);
+      if (!seen || s.distanceKm < seen.distanceKm) byId.set(s.id, s);
+    }
+  });
+  return [...byId.values()].sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
+function school(input: PlanInput, fresh: boolean): SchoolAnswer {
+  const base = pointAir(input.to, input.snapshot, input.now);
+  const hours = schoolHours(input.now);
+  let worst: number | null = base.aqi === null ? null : 0;
+  for (const h of hours) {
+    if (worst === null) break;
+    const current = h.getTime() <= input.now.getTime() && input.now.getTime() < h.getTime() + HOUR;
+    const f = current ? 1 : fresh ? forecastFactor(input.to, input.snapshot, h) : null;
+    const v = f === null ? null : scaleAir(base, f).aqi;
+    worst = v === null ? null : Math.max(worst, v);
+  }
+  const activity = worst === null ? null : schoolActivity(worst);
+  return { activity, text: schoolText(activity), aqi: worst, hoursIst: { ...SCHOOL_HOURS_IST }, note: SCHOOL_NOTE };
+}
+
+export function planTrip(input: PlanInput): TripAnswer {
+  const { now, snapshot, mode, from, to } = input;
+  const requested = input.leaveAt ?? now;
+  const leaveAdjusted = requested.getTime() < now.getTime() - 60_000;
+  const leave = requested.getTime() < now.getTime() ? now : requested;
+  const forecastFor = leave.getTime() - now.getTime() > FORECAST_FROM_MIN * 60_000 ? leave : null;
+  const fresh = forecastIsFresh(snapshot, now);
+
+  // Route and air.
+  const { legs, route } = buildLegs({ from, to, mode, metro: input.metro, road: input.road });
+  const points = sampleLegs(legs);
+  const base = points.map((p) => pointAir(p.at, snapshot, now));
+  const atLeave = airAt(points, base, snapshot, forecastFor, fresh);
+  const trip = summarize(points.map((p, i) => ({ ...p, air: atLeave[i] })));
+  const totalMinutes = legs.reduce((a, l) => a + l.minutes, 0);
+  const open = openMinutes(legs);
+  const advice = ADVICE_LEVELS.includes(trip.evidence) && trip.worst !== null;
+
+  // Actions.
+  let leaveLater: LeaveLater | null = null;
+  if (advice) {
+    const later = LEAVE_LATER_HOURS.map((hours) => {
+      const at = new Date(leave.getTime() + hours * HOUR);
+      const air = airAt(points, base, snapshot, at, fresh);
+      return { hours, at, worst: summarize(points.map((p, i) => ({ ...p, air: air[i] }))).worst };
+    });
+    leaveLater = findLeaveLater({ nowWorst: trip.worst!, later, forecastIssuedAt: snapshot?.generatedAt ?? null, now });
+  }
+  const metroEnds = metroBothEnds(from, to, input.metro);
+  const planned = chooseActions({ advice, worst: trip.worst, openMinutes: open, mode, metroEnds, leaveLater });
+  const metroRide = legs.some((l) => l.mode === "metro");
+
+  // Fog: the forecast over the trip window, never mixed into the air.
+  const fogResult = fogOnTrip(snapshot?.fog, leave, new Date(leave.getTime() + totalMinutes * 60_000), now);
+
+  // Evidence.
+  const stations = usedStations(base);
+  const oldest = stations.length ? Math.max(...stations.map((s) => s.ageMin)) : null;
+
+  // Reasons.
+  const reasons: string[] = [];
+  if (leaveAdjusted) reasons.push(R.leaveAdjusted);
+  if (distanceKm(from, to) === 0) reasons.push(R.samePlace);
+  if (mode === "metro" && !metroRide) reasons.push(R.metroWalkOnly);
+  if (!snapshot) reasons.push(R.dataUnavailable);
+  if (advice) {
+    const worst = summary(trip.worst!);
+    reasons.push(R.air(worst, summary(trip.average!), totalMinutes, trip.evidence, forecastFor), R.open(open, totalMinutes));
+    const has = (k: string) => planned.some((a) => a.kind === k);
+    if (has("mask")) reasons.push(R.maskGiven);
+    else if (Math.round(open) < 1) reasons.push(R.maskEnclosed);
+    else if (worst.aqi < MASK_MIN_AQI) reasons.push(R.maskBelowPoor);
+    if (worst.aqi >= ENCLOSED_MIN_AQI) {
+      if (has("enclosed")) reasons.push(R.enclosedGiven);
+      else if (!OPEN_MODES.includes(mode)) reasons.push(R.enclosedAlready);
+      else if (!metroEnds) reasons.push(R.enclosedNoStations);
+    }
+    if (!fresh) reasons.push(R.leaveLaterOldForecast);
+    else if (leaveLater) reasons.push(R.leaveLaterGiven(leaveLater.hoursLater, leaveLater.aqi, getAqiCategory(leaveLater.aqi)));
+    else reasons.push(R.leaveLaterNone);
+  } else if (snapshot) {
+    reasons.push(R.noAdvice(trip.evidence));
+  }
+  if (trip.estimate) reasons.push(R.estimate(trip.estimate.aqi, getAqiCategory(trip.estimate.aqi), trip.estimate.basis));
+  reasons.push(R.fog(fogResult), R.fogSeparate, R.route(route));
+
+  // Sources.
+  const sources = (snapshot?.sources ?? []).filter((s) => s.ok).map((s) => ({ label: s.label, attribution: s.attribution }));
+  sources.push({ label: SOURCE_TEXT.metro, attribution: SOURCE_TEXT.osm });
+  if (route === "amazon-location") sources.push({ label: SOURCE_TEXT.route, attribution: SOURCE_TEXT.routeAttribution });
+
+  const worst = trip.worst === null ? null : summary(trip.worst);
+  return {
+    version: 1,
+    generatedAt: now.toISOString(),
+    trip: {
+      from,
+      to,
+      mode,
+      leaveAt: leave.toISOString(),
+      leaveAdjusted,
+      distanceKm: round1(legs.reduce((a, l) => a + l.distanceKm, 0)),
+      minutes: Math.round(totalMinutes),
+      openMinutes: Math.round(open),
+      route,
+      legs: legs.map((l) => ({
+        mode: l.mode,
+        open: l.open,
+        distanceKm: round1(l.distanceKm),
+        minutes: Math.round(l.minutes),
+        ...(l.fromStation ? { fromStation: l.fromStation } : {}),
+        ...(l.toStation ? { toStation: l.toStation } : {}),
+      })),
+    },
+    headline: worst ? headline(worst, forecastFor) : NO_RELIABLE_READING,
+    air: {
+      basis: forecastFor ? "forecast" : "now",
+      forecastFor: forecastFor?.toISOString() ?? null,
+      worst,
+      average: trip.average === null ? null : summary(trip.average),
+      estimate: trip.estimate ? { ...summary(trip.estimate.aqi), basis: trip.estimate.basis } : null,
+    },
+    actions: planned.map((a) => ({ kind: a.kind, text: actionText(a, { metroRide }) })),
+    fog: { ...fogResult, text: fogText(fogResult) },
+    evidence: { level: trip.evidence, text: evidenceText(trip.evidence, stations.length, oldest, !snapshot), stationCount: stations.length, oldestReadingMin: oldest },
+    school: input.purpose === "school" ? school(input, fresh) : null,
+    reasons,
+    samples: points.map((p, i) => ({ lat: round4(p.at.lat), lon: round4(p.at.lon), aqi: atLeave[i].aqi, evidence: atLeave[i].evidence })),
+    stations,
+    sources,
+  };
+}

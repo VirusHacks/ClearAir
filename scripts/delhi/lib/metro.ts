@@ -37,13 +37,13 @@ export function metroQuery(): string {
 out center tags;`;
 }
 
-interface OsmElement {
+export interface OsmElement {
   type: string;
   id: number;
   lat?: number;
   lon?: number;
   center?: { lat: number; lon: number };
-  tags?: Record<string, string>;
+  tags?: Record<string, string | undefined>;
 }
 
 function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {

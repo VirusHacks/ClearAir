@@ -49,7 +49,7 @@ export const ROUTE_STATIONS = {
   lajpat: () => station("Sri Aurobindo Marg", 28.567, 77.236, 200),
   lodhi: () => station("Lodhi Road", 28.5918, 77.2273, 230),
   indiaGate: () => station("Major Dhyan Chand Stadium", 28.6116, 77.2373, 210),
-  cp: () => station("Mandir Marg", 28.6364, 77.2011, 240),
+  cp: () => station("Janpath", 28.628, 77.215, 240),
 };
 
 export function snapshot(overrides: Partial<LiveSnapshot> = {}): LiveSnapshot {
