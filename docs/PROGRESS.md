@@ -185,3 +185,25 @@ Each stage appends one entry when it finishes: what was done, what changed from 
 - Stages 6.5–6.9 are proposed work before the existing Stage 7 deployment. Stage 8 covers usability and release checks. The first priorities are Home and navigation, then search, saves and comparison. The existing planner, winter scene and watch are the starting point.
 - Local development can proxy trips to a separate API. Synthetic fixtures and live station coverage are different. Check data provenance before diagnosing an outage. The last local development ports were 3001 for the web app and 8787 for the API. These are machine-specific observations, not deployment settings.
 - Documentation only. No application changes, service restarts or AWS actions. The new screens and proposed device checks have not been implemented or run.
+
+## Stage 6.5 — Home and navigation (2026-12-19)
+
+Home now opens with a central Delhi trip picker or a refreshed trip brief. The brief leads with the destination, mode and departure, then the planner’s answer, actions, visibility forecast, evidence and Why. Reading ages are relative to the displayed IST check time. The three outlook cells use the first three timeline entries, including gaps. Each opens the original slider at that index. The decorative skyline on first visit conveys no air or weather data.
+
+Explore uses the existing Delhi scene, station evidence, recenter control and landmark list. WebGL failure puts the list directly on screen. Trips shows a plan and Office and School shortcuts. Me explains storage, confirms local removal and opens the existing watch sheet. The planner owns navigation and mounts one scene only for map interactions, comparison or journey preview. Browser history holds view choices without trip inputs. Direct links import manual pins once and remove trip parameters from the current address so edits and removal survive reload.
+
+### Evidence
+
+Local captures are in `.cache/screenshots/stage65/` (ignored). Checked in Chrome at 390 × 844 in light and dark themes.
+
+- **First visit and keyboard** — Zero location calls on entry, one on explicit request. After denial, Tab and Enter selected India Gate and Connaught Place. Simulated timeout and out-of-area results kept the list available. A delayed fix did not replace a manual choice. See `first.png`, `denied.png`, `outside.png` and `answer.png`.
+- **Return and privacy** — Reload made a new trip request and restored the manual route and mode. A granted device fix left the stored origin null. Reload offered both choices with zero permission requests. Confirmed removal deleted the planner storage key. See `restored.png`, `gps-return.png` and `me.png`.
+- **Decision at phone size** — The existing service returned HTTP 200 for India Gate to Connaught Place by Metro, with current station basis, Medium evidence, three stations and an oldest reading of about two hours at the check. See `service.png`. The labelled development fixture in `answer.png` shows the headline, mask action, dense fog forecast and station age together without scrolling or a camera. See also `why.png`, `light.png` and `comparison.png`.
+- **Navigation and continuity** — Checked zero canvases on Home, one in Explore, Recenter, browser Back across tabs, focus restoration after Why, comparison and journey exit, Office reuse after changing destination, saved School after reload, and the pairing code sheet. With WebGL disabled, selected a different destination from Explore. See `explore.png`, `fallback.png`, `empty.png`, `trips.png`, `school.png`, `journey.png` and `pairing.png`.
+- **Recovery** — Held and aborted a request in Chrome, retried successfully, toggled offline and retried after reconnect. A development fixture trip beyond fresh station coverage gave Low evidence, no air advice and hatched gaps. See `loading.png`, `failed.png`, `offline.png`, `retry.png` and `missing.png`.
+- **Direct entry** — Both `/` and `/app` opened the linked walking trip with the same labelled fixture answer. See `root-link.png` and `app-link.png`. Store tests also cover linked school purpose and departure, clearing during a request and retry after disconnect.
+- **Checks** — Web lint, TypeScript, 301 tests across 33 files and the Webpack production build passed. Cloud TypeScript and 128 tests across seven files passed. No service restart, deployment or AWS change.
+
+### Handoff
+
+Stage 6.6 can extend `TripControls.tsx` and the existing picker in `usePlanner.ts`. Preserve version 1 manual saves, the GPS exclusion in `rememberedPlan`, and request cancellation on removal, disconnect and trip changes. The current comparison only changes the view. There is no alternative-trip engine or new API. Device checks used desktop Chrome phone emulation, including simulated GPS and network failures. Physical phone testing, participant timing and a fresh watch pairing were outside this check. Live provider availability and reading ages vary.
