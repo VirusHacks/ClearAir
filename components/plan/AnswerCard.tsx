@@ -1,14 +1,14 @@
 import { ArrowRight, Clock3, CloudFog, GraduationCap, Shield, TrainFront } from "lucide-react";
 import { AqiValue } from "@/components/ui/Aqi";
 import { getAqiCategory } from "@/lib/aqi";
-import { JOURNEY, PHONE, TRUST, forecastSource, readingAge, stationDistance, schoolWindow, MAP_TEXT } from "@/lib/plan/copy";
+import { glanceText, JOURNEY, PHONE, TRUST, forecastSource, readingAge, stationDistance, schoolWindow, MAP_TEXT } from "@/lib/plan/copy";
 import type { TripAnswer } from "@/lib/plan/types";
 
 export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => void }) {
   const { evidence, school, air } = a;
   const worst = school ? school.aqi : air.worst?.aqi;
   const level = evidence.level;
-  const title = !a.air.forecastIssuedAt && level === "unavailable" ? PHONE.offline : school ? school.text : a.headline;
+  const {title} = a.glance ?? glanceText(a);
   return (
     <>
       <div aria-live="polite">

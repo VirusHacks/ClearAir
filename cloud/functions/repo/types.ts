@@ -82,6 +82,7 @@ export interface IdempotencyRepo {
 }
 
 export interface PairingRecord {
+  trip?: import("../../../types/api").WatchTrip;
   pairingId: string;
   code: string;
   secretHash: string;
@@ -100,7 +101,7 @@ export interface PairingRepo {
   get(pairingId: string): Promise<PairingRecord | null>;
   getByCode(code: string): Promise<PairingRecord | null>;
   /** pending → approved, only if unexpired; false otherwise. */
-  approve(pairingId: string, user: { userId: string; username: string; email?: string }, nowEpoch: number): Promise<boolean>;
+  approve(pairingId: string, user: { userId: string; username: string; email?: string; trip?: PairingRecord["trip"] }, nowEpoch: number): Promise<boolean>;
   /** approved → consumed (one sign-in per pairing); false otherwise. */
   consume(pairingId: string, nowEpoch: number): Promise<boolean>;
 }

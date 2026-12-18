@@ -14,6 +14,8 @@
  * from the repo's .env.local when present, like the website; variables already
  * set in the shell win.
  */
+import { devFixture } from "../../lib/plan/dev-fixture";
+import { tripResponse } from "../../lib/plan/handler";
 import { existsSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { resolve } from "node:path";
@@ -175,6 +177,14 @@ createServer(async (req, res) => {
     correlationId,
   };
   if (body === "__invalid__") return send(res, 400, { error: "Body must be JSON", code: "validation" });
+  res.setHeader("cache-control", "no-store");
+  if (apiReq.path === "/v1/trip" && apiReq.method === "GET" && apiReq.query.fixture) {
+    const now = ctx.clock();
+    const demo = devFixture(apiReq.query, "development", now);
+    if (!demo || "error" in demo) return send(res, 400, { error: "Unknown fixture" });
+    const result = await tripResponse(apiReq.query, { now, test: demo.test, snapshot: async () => demo.snapshot });
+    return send(res, result.status, result.body);
+  }
   const out = await dispatch(routes, apiReq, ctx);
   res.setHeader("x-correlation-id", correlationId);
   send(res, out.status, out.body);

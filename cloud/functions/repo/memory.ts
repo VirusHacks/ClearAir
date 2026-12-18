@@ -169,15 +169,16 @@ export class MemoryPairingRepo implements PairingRepo {
     const id = this.byCode.get(code);
     return id ? this.get(id) : null;
   }
-  async approve(pairingId: string, user: { userId: string; username: string; email?: string }, nowEpoch: number) {
+  async approve(pairingId: string, user: { userId: string; username: string; email?: string; trip?: PairingRecord["trip"] }, nowEpoch: number) {
     const r = this.byId.get(pairingId);
     if (!r || r.status !== "pending" || r.expiresAt <= nowEpoch) return false;
-    this.byId.set(pairingId, { ...r, status: "approved", userId: user.userId, username: user.username, email: user.email, approvedAt: new Date(nowEpoch * 1000).toISOString() });
+    this.byId.set(pairingId, { ...r, status: "approved", trip: user.trip, userId: user.userId, username: user.username, email: user.email, approvedAt: new Date(nowEpoch * 1000).toISOString() });
     return true;
   }
   async consume(pairingId: string, nowEpoch: number) {
     const r = this.byId.get(pairingId);
     if (!r || r.status !== "approved" || r.expiresAt <= nowEpoch) return false;
+    delete r.trip;
     this.byId.set(pairingId, { ...r, status: "consumed" });
     return true;
   }

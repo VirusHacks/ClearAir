@@ -388,7 +388,17 @@ export interface PairingStartResponse {
   expiresAt: string;
 }
 
+export interface WatchTrip {
+  from: string;
+  to: string;
+  mode: string;
+  leave?: string;
+  purpose?: "school";
+  fixture?: string;
+}
+
 export interface PairingStatusResponse {
+  trip?: WatchTrip;
   status: "pending" | "approved" | "consumed" | "expired";
   /** Cognito username to sign in with once approved. */
   username?: string;

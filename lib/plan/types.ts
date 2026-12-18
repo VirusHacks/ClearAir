@@ -125,6 +125,7 @@ export interface TimelineHour {
 
 /** Everything the card, the "Why?" sheet and the watch need for one trip. */
 export interface TripAnswer {
+  glance?: { title: string; actions: string[]; fog: string; source: string };
   version: 1;
   generatedAt: string;
   trip: {

@@ -59,3 +59,18 @@ it("passes school purpose to the planner and rejects unknown purposes", async ()
   expect(res.body).toMatchObject({ school: { activity: "all-indoors" } });
   expect((await tripResponse({ ...query, purpose: "park" }, deps)).status).toBe(400);
 });
+
+it("serializes the same glance as the phone including school and unavailable data", async () => {
+  for (const purpose of [undefined,"school"]) {
+    const r = await tripResponse({...query,purpose}, { now: NOW, snapshot: async () => snapshot() });
+    if (r.status !== 200) throw new Error("Expected trip");
+    const a=r.body;
+    expect(a.glance).toMatchObject({title: a.school?.text ?? a.headline, actions:a.school?[]:a.actions.map(action=>action.text),fog:a.fog.text});
+  }
+});
+
+it("forwards only valid planner fields to the same backend used by the watch", async () => {
+  const { backendTripQuery } = await import("./handler");
+  expect(backendTripQuery({...query, from:"28.5671,77.243"}, NOW)).toBeNull();
+  expect(backendTripQuery({...query, privateField:"omit"}, NOW)?.toString()).toBe(new URLSearchParams(query).toString());
+});

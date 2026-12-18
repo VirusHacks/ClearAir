@@ -8,6 +8,7 @@
 import type { GeoPoint } from "../../types/api";
 import type { LiveSnapshot } from "../../types/live";
 import type { TripMode } from "./config";
+import { glanceText } from "./copy";
 import { DELHI_METRO } from "./metro";
 import { parseTripQuery } from "./request";
 import { planTrip } from "./trip";
@@ -47,5 +48,17 @@ export async function tripResponse(
   ]);
 
   const answer = planTrip({ ...parsed.value, now: deps.now, snapshot, metro: DELHI_METRO, road });
-  return { status: 200, body: deps.test ? { ...answer, test: deps.test } : answer };
+  if (deps.test) answer.test = deps.test;
+  answer.glance = glanceText(answer);
+  return { status: 200, body: answer };
+}
+
+/** Validate before crossing the API boundary and drop unrelated URL parameters. */
+export function backendTripQuery(query: Record<string, string>, now: Date): URLSearchParams | null {
+  if (!parseTripQuery(query, now).ok) return null;
+  const result = new URLSearchParams();
+  for (const key of ["from", "to", "mode", "leave", "purpose"]) {
+    if (query[key]) result.set(key, query[key]);
+  }
+  return result;
 }

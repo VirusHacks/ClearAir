@@ -371,19 +371,20 @@ export class DynamoPairingRepo implements PairingRepo {
     return res.Item ? this.get(res.Item.pairingId as string) : null;
   }
 
-  async approve(pairingId: string, user: { userId: string; username: string; email?: string }, nowEpoch: number) {
+  async approve(pairingId: string, user: { userId: string; username: string; email?: string; trip?: PairingRecord["trip"] }, nowEpoch: number) {
     try {
       await this.db.send(
         new UpdateCommand({
           TableName: this.table,
           Key: { id: `PAIR#${pairingId}` },
-          UpdateExpression: "SET #s = :approved, userId = :uid, username = :un, email = :em, approvedAt = :at",
+          UpdateExpression: "SET #s = :approved, userId = :uid, username = :un, email = :em, approvedAt = :at, #plan = :plan",
           ConditionExpression: "#s = :pending AND expiresAt > :now",
-          ExpressionAttributeNames: { "#s": "status" },
+          ExpressionAttributeNames: { "#s": "status", "#plan": "trip" },
           ExpressionAttributeValues: {
             ":approved": "approved",
             ":pending": "pending",
             ":uid": user.userId,
+            ":plan": user.trip ?? null,
             ":un": user.username,
             ":em": user.email ?? null,
             ":at": new Date(nowEpoch * 1000).toISOString(),
@@ -404,9 +405,9 @@ export class DynamoPairingRepo implements PairingRepo {
         new UpdateCommand({
           TableName: this.table,
           Key: { id: `PAIR#${pairingId}` },
-          UpdateExpression: "SET #s = :consumed",
+          UpdateExpression: "SET #s = :consumed REMOVE #plan",
           ConditionExpression: "#s = :approved AND expiresAt > :now",
-          ExpressionAttributeNames: { "#s": "status" },
+          ExpressionAttributeNames: { "#s": "status", "#plan": "trip" },
           ExpressionAttributeValues: { ":consumed": "consumed", ":approved": "approved", ":now": nowEpoch },
         }),
       );

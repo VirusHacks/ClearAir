@@ -1,8 +1,7 @@
 import { connection } from "next/server";
 import { localSnapshot } from "@/lib/live-data/local-pipeline";
 import { devFixture } from "@/lib/plan/dev-fixture";
-import { tripResponse } from "@/lib/plan/handler";
-import type { LiveSnapshot } from "@/types/live";
+import { backendTripQuery, tripResponse } from "@/lib/plan/handler";
 
 /**
  * The trip answer for local development, with the same contract as the AWS
@@ -11,9 +10,8 @@ import type { LiveSnapshot } from "@/types/live";
  *   /api/trip?from=lat,lon&to=lat,lon&mode=walk|metro|bus|auto|twowheeler|car&leave=ISO
  *
  * Coordinates arrive already rounded to 3 decimals and are never stored or
- * logged. The snapshot comes from the AWS API when AEROSCOPE_API_URL is set,
- * else from the local pipeline. The route is a straight line here; Amazon
- * Location routing runs only in AWS.
+ * logged. With a configured API the watch and web use the same route and
+ * answer. An unconfigured development server uses the local pipeline.
  *
  * Development only: `&fixture=clean|poor|very-poor|very-poor-fog` answers from
  * a fixture (lib/plan/fixtures.ts), labelled as test data. Refused in a
@@ -26,16 +24,22 @@ export async function GET(request: Request) {
   const now = new Date();
   const fixture = devFixture(query, process.env.NODE_ENV, now);
   if (fixture && "error" in fixture) return Response.json({ error: fixture.error }, { status: 400, headers: { "cache-control": "no-store" } });
+  const headers = { "cache-control": "no-store" };
+  if (apiUrl && !fixture) {
+    const params = backendTripQuery(query, now);
+    if (!params) return Response.json({ error: "Invalid trip" }, { status: 400, headers });
+    try {
+      const result = await fetch(`${apiUrl}/v1/trip?${params}`, {
+        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+      });
+      if (result.ok) return Response.json(await result.json(), { headers });
+    } catch {
+      // Avoid logging fetch errors, which can contain the full trip URL.
+    }
+    return Response.json({ error: "Trip API unavailable" }, { status: 503, headers });
+  }
   const { status, body } = await tripResponse(query, {
-    now,
-    test: fixture?.test,
-    snapshot: async () => {
-      if (fixture) return fixture.snapshot;
-      if (!apiUrl) return localSnapshot("delhi");
-      const res = await fetch(`${apiUrl}/v1/air/live?city=delhi`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
-      if (!res.ok) throw new Error(`AWS live endpoint responded ${res.status}`);
-      return (await res.json()) as LiveSnapshot;
-    },
+    now, test: fixture?.test, snapshot: async () => fixture?.snapshot ?? localSnapshot("delhi"),
   });
-  return Response.json(body, { status, headers: { "cache-control": "no-store" } });
+  return Response.json(body, { status, headers });
 }

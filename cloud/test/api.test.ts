@@ -239,6 +239,20 @@ describe("alerts and routes", () => {
 });
 
 describe("pairing a watch", () => {
+  it("only gives a validated manual trip to the approved watch holding the secret", async () => {
+    const w = makeWorld();
+    const start = (await w.call("POST", "/v1/pairing", { user: null })).body as { pairingId: string; code: string; secret: string };
+    const trip = { from: "28.613,77.229", to: "28.632,77.219", mode: "car" };
+    const claim = (payload: unknown) => w.call("POST", "/v1/pairing/claim", { body: { code: start.code, trip: payload } });
+    const status = (secret: string) => w.call("GET", "/v1/pairing/"+start.pairingId, { user: null, headers: { "x-pairing-secret": secret } });
+    expect((await claim({ ...trip, from: "28.6137,77.229" })).status).toBe(400);
+    expect((await claim({ ...trip, gps: true })).status).toBe(400);
+    expect((await claim(trip)).status).toBe(200);
+    expect((await status("wrong")).status).toBe(404);
+    expect((await status(start.secret)).body).toMatchObject({status:"approved", trip});
+    w.advance(601);
+    expect((await status(start.secret)).body).toEqual({status:"expired"});
+  });
   it("approves a code for the signed-in user and reveals nothing without the secret", async () => {
     const w = makeWorld();
     const start = (await w.call("POST", "/v1/pairing", { user: null })).body as { pairingId: string; code: string; secret: string };

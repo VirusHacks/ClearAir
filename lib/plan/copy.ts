@@ -8,7 +8,7 @@ import type { AqiCategory } from "../../types/air-quality";
 import { DENSE_FOG_VISIBILITY_M, FOG_VISIBILITY_M, FORECAST_MAX_AGE_H, HIGH_EVIDENCE, LEAVE_LATER_HOURS, MEDIUM_EVIDENCE, METRO_NEAR_KM, SCHOOL_HOURS_IST, type TripMode } from "./config";
 import type { PlannedAction } from "./actions";
 import type { FogResult } from "./fog";
-import type { AqiSummary, EvidenceLevel, RouteProvider, SchoolActivity } from "./types";
+import type { TripAnswer, AqiSummary, EvidenceLevel, RouteProvider, SchoolActivity } from "./types";
 
 const IST_OFFSET_MS = 5.5 * 3600_000;
 
@@ -317,4 +317,27 @@ export const JOURNEY = {
   estimate: "Estimated streets · illustrative scenery", road: "Central Delhi", view: "Camera view",
   air: "Compare air", airLabel: "Air", back: "Playback", sample: "Nearest trip sample", worst: "Trip worst",
   note: "This preview follows nearby mapped streets. The trip planner estimates its route separately. Air comes from the nearest trip sample or the trip’s worst reading where the paths diverge. Use a navigation app for directions.",
+};
+
+export function glanceText(a: TripAnswer) {
+  const forecast = !!a.school || a.air.basis === "forecast";
+  const air = forecast ? PHONE.airForecast + " · " + forecastSource(a.test ? PHONE.test : MAP_TEXT.airSource, a.air.forecastIssuedAt, a.generatedAt) : a.evidence.text;
+  const fog = a.fog.minVisibilityM == null ? "" : PHONE.fogForecast + " · " + forecastSource(a.test ? PHONE.test : MAP_TEXT.fogSource, a.fog.issuedAt, a.generatedAt);
+  return {
+    title: !a.air.forecastIssuedAt && a.evidence.level === "unavailable" ? PHONE.offline : a.school?.text ?? a.headline,
+    actions: a.school ? [] : a.actions.slice(0, 2).map(action => action.text),
+    fog: a.fog.text,
+    source: [a.test?.label, air, fog].filter(Boolean).join(" · "),
+  };
+}
+
+export const WATCH = {
+  connect: "Connect your watch", code: "Pairing code", send: "Approve and send trip",
+  help: "Open ClearAir on your watch and enter its code here. Approve only your own watch.",
+  privacy: "Your watch saves these rounded pins and travel mode. Pair again to change them.",
+  gps: "Choose a starting pin first. Your current GPS location stays on this device.",
+  choose: "Choose starting pin", email: "Email", password: "Password",
+  done: "Approved. Check your watch for the trip.", working: "Connecting…",
+  failed: "Check your sign-in and watch code, then try again.",
+  offline: "Watch pairing needs the ClearAir API. Check the server connection.",
 };

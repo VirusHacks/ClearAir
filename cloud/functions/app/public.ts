@@ -209,10 +209,13 @@ async function pairingStatus(req: ApiRequest, ctx: AppContext) {
   const expired = record!.expiresAt <= Math.floor(ctx.clock().getTime() / 1000);
   const body: PairingStatusResponse & { devToken?: string } = {
     status: expired && record!.status !== "consumed" ? "expired" : record!.status,
-    ...(record!.status === "approved" && !expired ? { username: record!.username, email: record!.email } : {}),
+    ...(record!.status === "approved" && !expired ? { username: record!.username, email: record!.email, ...(record!.trip && {trip: record!.trip}) } : {}),
   };
   // Local dev server only: there is no Cognito to sign in to, so hand out a dev token.
-  if (ctx.config.devMode && body.status === "approved" && record!.userId) body.devToken = `dev.${record!.userId}`;
+  if (ctx.config.devMode && body.status === "approved" && record!.userId) {
+    if (record!.trip && !await need(ctx.pairing, "pairing").consume(pairingId, Math.floor(ctx.clock().getTime()/1000))) return ok({status:"consumed"});
+    body.devToken = `dev.${record!.userId}`;
+  }
   return ok(body);
 }
 

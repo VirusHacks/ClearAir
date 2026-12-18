@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Play, ArrowLeft, ArrowRight, ArrowUpRight, Bike, BriefcaseBusiness, BusFront, Car, ChartNoAxesCombined, Check, ChevronDown, Clock3, CloudOff, Footprints, GraduationCap, LocateFixed, MapPin, MapPinned, Plus, TrainFront, Wind, X } from "lucide-react";
+import { WatchPairing } from "./WatchPairing";
+import { Watch, Play, ArrowLeft, ArrowRight, ArrowUpRight, Bike, BriefcaseBusiness, BusFront, Car, ChartNoAxesCombined, Check, ChevronDown, Clock3, CloudOff, Footprints, GraduationCap, LocateFixed, MapPin, MapPinned, Plus, TrainFront, Wind, X } from "lucide-react";
 import { JourneyPanel } from "@/components/journey/JourneyPanel";
 import { useJourney } from "@/store/journey";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
 import { AirLegend } from "@/components/app/AirLegend";
 import { AirSlider } from "@/components/app/AirSlider";
 import { Popover } from "@/components/ui/Popover";
-import { JOURNEY, MAP_TEXT, MODE_NAMES, PHONE, leaveLabel, nextDeparture } from "@/lib/plan/copy";
+import { WATCH, JOURNEY, MAP_TEXT, MODE_NAMES, PHONE, leaveLabel, nextDeparture } from "@/lib/plan/copy";
 import { TRIP_MODES } from "@/lib/plan/config";
 import { DELHI_VIEW } from "@/components/world/geo/city";
 import { AnswerCard, WhyContent } from "./AnswerCard";
@@ -16,7 +17,7 @@ import { Sheet } from "./Sheet";
 import { landmarks, pinName, placeKeys, same, updateTrip, usePlanner, type End } from "./usePlanner";
 
 const modes = { metro: TrainFront, car: Car, walk: Footprints, bus: BusFront, auto: Car, twowheeler: Bike };
-type Panel = End | "mode" | "time" | "why";
+type Panel = End | "watch" | "mode" | "time" | "why";
 
 export function Planner({ unavailable }: { unavailable: boolean }) {
   const p = usePlanner();
@@ -43,7 +44,7 @@ export function Planner({ unavailable }: { unavailable: boolean }) {
   const from = trip.gps && trip.from ? PHONE.gps : trip.from ? pinName(trip.from) : PHONE.from;
   const to = trip.purpose === "school" ? PHONE.school : same(places.office, trip.to) ? PHONE.office : trip.to ? pinName(trip.to) : PHONE.to;
   const end = picking ?? (!trip.from ? "from" : "to");
-  const title = { from: PHONE.from, to: PHONE.to, mode: PHONE.mode, time: PHONE.time, why: PHONE.details };
+  const title = { watch: WATCH.connect, from: PHONE.from, to: PHONE.to, mode: PHONE.mode, time: PHONE.time, why: PHONE.details };
   const prompt = p.notice || (p.locating ? PHONE.locating : unavailable ? PHONE.fallback : end === "from" ? PHONE.chooseFrom : PHONE.chooseTo);
   const failed = status === "error";
   const loading = status === "loading";
@@ -92,7 +93,9 @@ export function Planner({ unavailable }: { unavailable: boolean }) {
             </button>
           </div>
         </div>
-        {trip.to && !picking && <div className="mt-2 flex justify-center gap-2">{savedPlaces}</div>}
+        {trip.to && !picking && <div className="mt-2 flex justify-center gap-2">{savedPlaces}
+          {answer && <button className="ca-icon aq-panel" aria-label={WATCH.connect} title={WATCH.connect} onClick={()=>setPanel("watch")}><Watch size={18}/></button>}
+        </div>}
       </header>
       <div ref={bottom} className="ca-bottom">
         <Credit />
@@ -131,6 +134,7 @@ export function Planner({ unavailable }: { unavailable: boolean }) {
         </section>
       </div>
       {panel && <Sheet title={saving ? saving === "office" ? PHONE.saveOffice : PHONE.saveSchool : title[panel]} close={close}>
+        {panel === "watch" && answer && <WatchPairing trip={trip} fixture={answer.test?.fixture} choose={()=>setPanel("from")} />}
         {panel === "why" && answer && <WhyContent answer={answer} />}
         {panel === "mode" && <div className="grid grid-cols-2 gap-2">
           {TRIP_MODES.map((mode) => {

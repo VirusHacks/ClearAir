@@ -2,7 +2,8 @@
  * Per-user settings: alert preferences and consent, push device registration,
  * and approving a watch pairing code.
  */
-import type { AlertPreferences, DeviceRegistration, PairingClaimResponse } from "../../../types/api";
+import { parseTripQuery } from "../../../lib/plan/request";
+import type { WatchTrip, AlertPreferences, DeviceRegistration, PairingClaimResponse } from "../../../types/api";
 import { DEFAULT_PREFERENCES, categoryRank } from "../domain/alerts";
 import { normalizeCode } from "../domain/pairing";
 import type { DeviceRecord } from "../repo/types";
@@ -101,6 +102,23 @@ async function claimPairing(req: ApiRequest & { user: AuthUser }, ctx: AppContex
   const now = ctx.clock();
   // Guessing codes is pointless at this rate, and each code lives 10 minutes.
   if (!(await need(ctx.users, "users").allow(req.user.userId, "pair-claim", 10, 600, now))) rateLimited();
+  let trip: WatchTrip | undefined;
+  if (body.trip !== undefined) {
+    const fields = v.object(body.trip, "trip");
+    const allowed = ["from", "to", "mode", "leave", "purpose"];
+    if (ctx.config.devMode) allowed.push("fixture");
+    if (Object.entries(fields).some(([key, value]) => !allowed.includes(key) || typeof value !== "string") ||
+        !fields.mode || (fields.fixture && !["clean","poor","very-poor","very-poor-fog"].includes(String(fields.fixture)))) {
+      badRequest("Invalid saved trip");
+    }
+    const query = fields as Record<string, string>;
+    const checked = parseTripQuery(query, now);
+    if (!checked.ok) return badRequest(checked.error);
+    trip = { from: query.from, to: query.to, mode: checked.value.mode,
+      ...(checked.value.purpose && {purpose: checked.value.purpose}),
+      ...(checked.value.leaveAt && {leave: checked.value.leaveAt.toISOString()}),
+      ...(query.fixture && {fixture: query.fixture}) };
+  }
   const pairing = need(ctx.pairing, "pairing");
   const record = await pairing.getByCode(code);
   const nowEpoch = Math.floor(now.getTime() / 1000);
@@ -108,7 +126,7 @@ async function claimPairing(req: ApiRequest & { user: AuthUser }, ctx: AppContex
     metric("PairingClaims", 1, { Outcome: "not-found" });
     notFound("Code not found or expired. Ask the watch for a new code.");
   }
-  if (!(await pairing.approve(record!.pairingId, { userId: req.user.userId, username: req.user.username, email: req.user.email }, nowEpoch))) {
+  if (!(await pairing.approve(record!.pairingId, { userId: req.user.userId, username: req.user.username, email: req.user.email, trip }, nowEpoch))) {
     notFound("Code not found or expired. Ask the watch for a new code.");
   }
   metric("PairingClaims", 1, { Outcome: "approved" });
