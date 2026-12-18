@@ -5,7 +5,7 @@
  */
 import { CLEAN_DAY_AQI } from "../design/tokens";
 import type { AqiCategory } from "../../types/air-quality";
-import { DENSE_FOG_VISIBILITY_M, FOG_VISIBILITY_M, FORECAST_MAX_AGE_H, HIGH_EVIDENCE, LEAVE_LATER_HOURS, MEDIUM_EVIDENCE, METRO_NEAR_KM, type TripMode } from "./config";
+import { DENSE_FOG_VISIBILITY_M, FOG_VISIBILITY_M, FORECAST_MAX_AGE_H, HIGH_EVIDENCE, LEAVE_LATER_HOURS, MEDIUM_EVIDENCE, METRO_NEAR_KM, SCHOOL_HOURS_IST, type TripMode } from "./config";
 import type { PlannedAction } from "./actions";
 import type { FogResult } from "./fog";
 import type { AqiSummary, EvidenceLevel, RouteProvider, SchoolActivity } from "./types";
@@ -241,3 +241,69 @@ export function stationPinText(aqi: number, category: string, ageMin: number): s
 
 /** Shown with any answer built from a development fixture. */
 export const TEST_DATA_LABEL = "Test data, not a real reading";
+
+// ---------------------------------------------------------------- Phone
+export const PHONE = {
+  title: "ClearAir — Delhi trip planner",
+  description: "See air quality and forecast visibility on your trip across central Delhi.",
+  brand: "ClearAir", city: "Central Delhi", compare: "Compare", back: "Back to trip",
+  office: "Office", school: "School", saveOffice: "Save Office", saveSchool: "Save School",
+  saveAs: "Save this destination", saved: "Saved places", change: "Replace saved place",
+  from: "Starting point", to: "Destination", gps: "My location", pin: "Map pin",
+  choose: "Choose a place", pick: "Choose on the map", locate: "Use my location",
+  origin: "Where are you starting?", destination: "Where are you going?",
+  locating: "Finding your location…", chooseFrom: "Tap the map or choose a starting point.",
+  chooseTo: "Tap the map or choose a destination.",
+  outside: "This map covers central Delhi. Choose a point inside the map.",
+  unknown: "No reliable reading", offline: "Air data unavailable", retry: "Try again",
+  noMap: "3D view unavailable. Choose places from the list.",
+  why: "Why?", details: "Why this answer?", close: "Close", stations: "Stations used",
+  reasons: "How we worked it out", sources: "Sources and credits", forecast: "Forecast",
+  area: "These readings describe the surrounding area. They can’t distinguish individual streets.",
+  none: "No recent station readings cover this trip.",
+  mode: "Travel mode", time: "Leave at", now: "Leave now", set: "Set time", india: "India time",
+  aq: "AQI", schoolHours: "School hours", tomorrow: "Tomorrow", today: "Today",
+  test: "Test data", locationDenied: "Location unavailable. Tap the map to set your starting point.",
+  fallback: "Choose from the list to plan your trip.", trip: "Your trip",
+  fogForecast: "Visibility forecast", airForecast: "Air forecast", route: "Route estimate",
+  mask: "Mask", enclosed: "Enclosed travel", later: "Leave later",
+  help: "Choose a destination first, then save it as Office or School.",
+  changeFrom: "Change starting point", changeTo: "Change destination", cancel: "Cancel",
+  estimate: "Straight-line estimate", routeService: "Amazon Location",
+};
+
+export const MODE_NAMES: Record<TripMode, string> = {
+  walk: "Walk", metro: "Metro", bus: "Bus", auto: "Auto", twowheeler: "Two-wheeler", car: "Car",
+};
+export const TRUST = { high: "High", medium: "Medium", low: "Low", unavailable: "Unavailable" };
+export const LANDMARK_NAMES = ["Connaught Place", "India Gate", "ITO", "Mandi House", "Khan Market", "Lodhi Garden", "Karol Bagh", "Chandni Chowk"];
+
+/** A time-only selection means its next occurrence in Delhi. */
+export function nextDeparture(value: string, now: Date): string {
+  const [hour, minute] = value.split(":").map(Number);
+  const day = 86_400_000;
+  const midnight = Math.floor((now.getTime() + IST_OFFSET_MS) / day) * day - IST_OFFSET_MS;
+  const time = midnight + (hour * 60 + minute) * 60_000;
+  return new Date(time <= now.getTime() ? time + day : time).toISOString();
+}
+
+export function leaveLabel(iso: string | null, now: string): string {
+  return iso ? forecastClock(iso, now) : PHONE.now;
+}
+
+export function stationDistance(km: number) {
+  return `${km.toFixed(1)} km`;
+}
+
+function nextSchoolDay(now: string) {
+  return new Date(Date.parse(now) + IST_OFFSET_MS).getUTCHours() >= SCHOOL_HOURS_IST.end;
+}
+
+export function schoolHeading(text: string, now: string) {
+  return nextSchoolDay(now) ? text.replace("today", "tomorrow") : text;
+}
+
+export function schoolWindow(now: string) {
+  const { start, end } = SCHOOL_HOURS_IST;
+  return `${nextSchoolDay(now) ? PHONE.tomorrow : PHONE.today} · ${start} am–${end - 12} pm IST · forecast`;
+}

@@ -67,3 +67,7 @@ it("never substitutes a green comparison route for missing readings", () => {
   expect(view.worst).toBeNull();
   expect(view.samples.every((s) => s.aqi === null)).toBe(true);
 });
+
+it("sends school purpose only for a school destination", () => {
+  expect(tripQuery({ from: LAJPAT, to: CP, mode: "walk", leaveAt: null, purpose: "school" })).toContain("purpose=school");
+});

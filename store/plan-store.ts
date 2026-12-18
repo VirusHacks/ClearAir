@@ -5,7 +5,7 @@
  *
  * - The trip (from, to, mode, leave time) is remembered on the device
  *   (localStorage), with coordinates rounded to 3 decimals (about 100 m)
- *   before they are kept or sent. Nothing else is persisted.
+ *   before they are kept or sent. GPS origins are never persisted.
  * - The answer comes from /api/trip.
  * - The slider picks "now ↔ later today" (a forecast hour) or "today ↔ a
  *   clean day" (the same view at AQI 50).
@@ -17,7 +17,11 @@ import { TRIP_MODES, type TripMode } from "../lib/plan/config";
 import type { FogLevel, TimelineHour, TripAnswer } from "../lib/plan/types";
 import type { GeoPoint } from "../types/api";
 
+export type Place = "office" | "school";
 export interface TripInput {
+  /** A device fix is usable only in memory. Manual pins may be remembered. */
+  gps?: boolean;
+  purpose?: "school";
   from: GeoPoint | null;
   to: GeoPoint | null;
   mode: TripMode;
@@ -54,6 +58,7 @@ export function tripQuery(t: TripInput, fixture?: string | null): string | null 
   const to = roundPoint(t.to);
   const q = new URLSearchParams({ from: `${f.lat},${f.lon}`, to: `${to.lat},${to.lon}`, mode: t.mode });
   if (t.leaveAt) q.set("leave", t.leaveAt);
+  if (t.purpose) q.set("purpose", t.purpose);
   if (fixture) q.set("fixture", fixture);
   return q.toString();
 }
@@ -92,7 +97,18 @@ export function airView(answer: TripAnswer | null, slider: SliderPosition): AirV
   return view(answer.timeline[Math.max(0, Math.min(answer.timeline.length - 1, Math.round(slider.index)))]);
 }
 
+/** Match the UTC hourly forecast used by pointAir, including departures after midnight. */
+export function departureSlider(answer: TripAnswer | null): SliderPosition {
+  const time = answer?.air.forecastFor;
+  if (!answer || !time) return { kind: "later", index: 0 };
+  const hour = Math.floor(Date.parse(time) / 3600000);
+  const index = answer.timeline.findIndex((h) => h.basis === "forecast" && Math.floor(Date.parse(h.time) / 3600000) === hour);
+  return { kind: "later", index: Math.max(0, index) };
+}
+
 interface PlanState {
+  places: Partial<Record<Place, GeoPoint>>;
+  savePlace(place: Place): void;
   trip: TripInput;
   answer: TripAnswer | null;
   /** "empty": there is no trip to load yet. */
@@ -112,6 +128,12 @@ let inflight: AbortController | null = null;
 export const usePlanStore = create<PlanState>()(
   persist(
     (set, get) => ({
+      places: {},
+      savePlace: (place) => {
+        const { trip, places } = get();
+        if (!trip.to) return;
+        set({ places: { ...places, [place]: roundPoint(trip.to) }, trip: { ...trip, purpose: place === "school" ? "school" : undefined } });
+      },
       trip: { from: null, to: null, mode: "metro", leaveAt: null },
       answer: null,
       status: "idle",
@@ -122,6 +144,8 @@ export const usePlanStore = create<PlanState>()(
         set((s) => ({
           trip: {
             ...s.trip,
+            ...("from" in patch ? { gps: false } : {}),
+            ...("to" in patch ? { purpose: undefined } : {}),
             ...patch,
             ...(patch.from ? { from: roundPoint(patch.from) } : {}),
             ...(patch.to ? { to: roundPoint(patch.to) } : {}),
@@ -144,7 +168,7 @@ export const usePlanStore = create<PlanState>()(
           const body = (await res.json()) as TripAnswer | { error: string };
           if (ctrl.signal.aborted) return;
           if (!res.ok || "error" in body) throw new Error("error" in body ? body.error : `HTTP ${res.status}`);
-          set({ answer: body, status: "ready", slider: { kind: "later", index: 0 } });
+          set({ answer: body, status: "ready", slider: departureSlider(body) });
         } catch (err) {
           if (ctrl.signal.aborted) return;
           set({ status: "error", error: err instanceof Error ? err.message : String(err) });
@@ -156,8 +180,8 @@ export const usePlanStore = create<PlanState>()(
       version: 1,
       // window.localStorage: on the server there is none (Node 26 has its own localStorage global; not that).
       storage: createJSONStorage(() => window.localStorage),
-      // Only the trip is remembered, with coordinates already rounded.
-      partialize: (s) => ({ trip: { ...s.trip, from: s.trip.from && roundPoint(s.trip.from), to: s.trip.to && roundPoint(s.trip.to) } }),
+      // Remember manual pins and saved destinations, never a GPS fix or an answer.
+      partialize: (s) => ({ places: s.places, trip: { ...s.trip, from: !s.trip.gps && s.trip.from ? roundPoint(s.trip.from) : null, to: s.trip.to && roundPoint(s.trip.to) } }),
     },
   ),
 );

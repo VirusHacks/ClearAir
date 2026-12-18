@@ -10,7 +10,7 @@ import type { GeoPoint } from "../../types/api";
 import type { LiveSnapshot } from "../../types/live";
 import { chooseActions, findLeaveLater, metroBothEnds, type LeaveLater } from "./actions";
 import { ENCLOSED_MIN_AQI, FORECAST_FROM_MIN, FORECAST_MAX_AGE_H, LEAVE_LATER_HOURS, MASK_MIN_AQI, OPEN_MODES, SCHOOL_HOURS_IST, type TripMode } from "./config";
-import { NO_RELIABLE_READING, SCHOOL_NOTE, SOURCE_TEXT, actionText, evidenceText, fogText, headline, reasons as R, schoolText } from "./copy";
+import { NO_RELIABLE_READING, SCHOOL_NOTE, SOURCE_TEXT, actionText, evidenceText, fogText, headline, reasons as R, schoolHeading, schoolText } from "./copy";
 import { fogLevelFor, fogOnTrip } from "./fog";
 import { forecastFactor, pointAir, scaleAir } from "./point";
 import { buildLegs } from "./route";
@@ -120,7 +120,7 @@ function school(input: PlanInput, fresh: boolean): SchoolAnswer {
     worst = v === null ? null : Math.max(worst, v);
   }
   const activity = worst === null ? null : schoolActivity(worst);
-  return { activity, text: schoolText(activity), aqi: worst, hoursIst: { ...SCHOOL_HOURS_IST }, note: SCHOOL_NOTE };
+  return { activity, text: schoolHeading(schoolText(activity), input.now.toISOString()), aqi: worst, hoursIst: { ...SCHOOL_HOURS_IST }, note: SCHOOL_NOTE };
 }
 
 export function planTrip(input: PlanInput): TripAnswer {

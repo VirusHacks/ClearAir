@@ -295,3 +295,8 @@ it("preserves the air forecast snapshot time separately from request time and vi
   expect(a.fog.issuedAt).toBe(NOW.toISOString());
   expect(plan({ snapshot: null }).air.forecastIssuedAt).toBeNull();
 });
+
+it("labels tomorrow's school hours after the end of school today", () => {
+  const a = plan({ now: new Date("2026-12-19T12:00:00Z"), purpose: "school", snapshot: null });
+  expect(a.school?.text).toMatch(/tomorrow/);
+});

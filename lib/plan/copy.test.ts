@@ -123,3 +123,9 @@ it("shows the source and age for both forecasts independently of the slider time
   expect(forecastSource("Open-Meteo", "2026-12-19T01:55:00Z", "2026-12-19T02:00:00Z")).toMatch(/Open-Meteo.*5 min ago/);
   expect(forecastSource("CAMS", null, "2026-12-19T02:00:00Z")).not.toMatch(/0 min|NaN/);
 });
+
+it("uses the next occurrence of a leave time in India", async () => {
+  const { nextDeparture } = await import("./copy");
+  expect(nextDeparture("08:15", new Date("2026-12-18T11:00:00Z"))).toBe("2026-12-19T02:45:00.000Z");
+  expect(nextDeparture("17:15", new Date("2026-12-18T11:00:00Z"))).toBe("2026-12-18T11:45:00.000Z");
+});
