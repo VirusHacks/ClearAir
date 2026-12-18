@@ -42,14 +42,30 @@ Re-skin Aura's watch app:
 Hide the Routes and Alerts-list pages. Keep pairing.
 - **Done when:** the watch shows the same answer as the phone and tracks a trip end to end.
 
+### 6.5–6.9. Make the planner useful every day
+
+The [product roadmap](PRODUCT_ROADMAP.md) defines the proposed stages and acceptance criteria. Use the [individual prompts](../prompt.md#stage-65) in order. Check [progress](PROGRESS.md) before beginning.
+
+| Stage | Deliverable |
+|---|---|
+| 6.5 | First visit, daily trip brief, opt-in location and working navigation |
+| 6.6 | Local place search, saved places and one alternative trip |
+| 6.7 | Time and mode comparisons, optional summaries of completed trips |
+| 6.8 | Explain air and visibility along the existing winter journey |
+| 6.9 | Separate school and travel answers, private sharing and watch setup |
+
 ### 7. Demo-proof and deploy
 - Recorded mornings: load a real archived snapshot from S3, always labelled "Recorded: [date, time]".
 - Deploy to `ap-south-1`; test on an Android phone, an iPhone and the watch.
 - **Done when:** the full journey works live and on a recorded morning, twice in a row with no fixes.
 
+### 8. Finish and validate
+
+Use [Stage 8](../prompt.md#stage-8) for accessibility, performance, offline recovery and the [review walkthrough](PRODUCT_ROADMAP.md#walkthrough-for-a-review-or-demo). Record physical-device and participant checks separately from simulations.
+
 ## Not in the prototype
 
-Street-level "cleaner routes", web push, accounts beyond watch pairing, Hindi, group features, sensors, the Explore dashboard, the Android app, a custom domain, and new Mumbai work.
+Street-level "cleaner routes", web push, accounts beyond watch pairing, Hindi, group features, sensors, a standalone Explore analytics dashboard (the Explore tab reuses the Delhi map), the Android app, a custom domain, and new Mumbai work.
 
 ## Checks before every demo
 

@@ -2,6 +2,8 @@
 
 **Status:** Product rules for the prototype ([IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md))
 
+The [product roadmap](PRODUCT_ROADMAP.md) extends the existing trip card with a home screen and comparisons. Stage 6.5 changes the first visit to request location only on a user's action. The evidence, action, school and fog rules below remain authoritative.
+
 ## The problem
 
 In a Delhi winter, people still have to go out: to the office, to school, to the market. The air is measured, but nobody sees it, so most people ignore the number. ClearAir shows you the air on the trip you have to make, in 3D, and the one or two things that will make you breathe in less.
@@ -15,7 +17,7 @@ In a Delhi winter, people still have to go out: to the office, to school, to the
 | School | Assembly, PE | Outdoor activity: OK, shorten it, or move it indoors |
 | Anyone | Market, errands, a walk | The same trip answer |
 
-## Input (all remembered on the device)
+## Trip inputs and device memory
 
 | Input | Default |
 |---|---|
@@ -24,7 +26,7 @@ In a Delhi winter, people still have to go out: to the office, to school, to the
 | How you travel | Metro; chips: Walk · Metro · Bus · Auto · Two-wheeler · Car |
 | When | Now; optional "Leave at" |
 
-The location is rounded to about 100 m before it leaves the phone and is never stored.
+A device fix is rounded to about 100 m before it leaves the phone and is never stored. Only manually selected pins may be remembered locally at three decimals, along with mode and departure preferences.
 
 ## Output: one card over the 3D map
 

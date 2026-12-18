@@ -5,6 +5,21 @@
 
 Three kinds of information appear on every ClearAir screen: **the air**, **the fog** and **how sure we are**. The design system keeps them visually separate so they can never be mistaken for one another. A decision (Go, Wait, Relocate) is a fourth thing and gets no colour of its own.
 
+## Proposed winter finish for Stage 6.5
+
+Lead with the trip answer on an opaque, readable surface. Keep the winter scene visible around the card. Use compact labels, a clear headline, one primary action and a quieter link to the evidence. Avoid text over moving fog. Keep the controls reachable above phone safe areas and usable at 200% zoom.
+
+| Proposed token role | Value | Use |
+|---|---|---|
+| Midnight navy | `#07151F` | Dark canvas |
+| Deep blue | `#102631` | Cards and navigation |
+| Ice | `#72E9DF` | Focus, selected tab and primary control |
+| Snow | `#F5F8F7` | Primary text on dark surfaces |
+| Mist | `#A8BAC8` | Secondary text on dark surfaces |
+| Winter sunlight | `#EEB66D` | Decorative light in the scene |
+
+These are proposed dark-theme values. Check contrast before adoption and preserve a light theme. Keep all category colours, evidence patterns and fog encodings below. Never use the sunlight tint as an AQI or warning label. Use text alongside icons, visible keyboard focus and touch targets of at least 44 × 44 CSS pixels.
+
 ## 1. One source of truth for tokens
 
 Create `lib/design/tokens.ts`. It exports plain values used in two places:

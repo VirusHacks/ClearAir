@@ -1,6 +1,7 @@
 # ClearAir Product Requirements
 
-**Status:** Initial product brief. The journey and screens are now defined in [EXPERIENCE.md](EXPERIENCE.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md); the evidence bands, data rules and out-of-scope list below still apply.  
+**Status** — Historical outdoor-activity brief. For current priorities follow [the product roadmap](PRODUCT_ROADMAP.md), [experience and evidence rules](EXPERIENCE.md) and [implementation plan](IMPLEMENTATION_PLAN.md). The park-first flow and phone push described below are outside the current stages.
+
 **Pilot:** Delhi, India
 
 ## Product intent

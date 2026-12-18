@@ -4,11 +4,13 @@ ClearAir helps people decide **where and when** to spend time outdoors in winter
 
 Product direction: [docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) · [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) · [docs/AWS_SETUP.md](docs/AWS_SETUP.md)
 
+**Continuing development?** Check [build progress](docs/PROGRESS.md), then open the [product roadmap](docs/PRODUCT_ROADMAP.md) and [Stage 6.5 prompt](prompt.md#stage-65) for the first session after the watch.
+
 ## What is in this repository
 
 | Path | What it is |
 |---|---|
-| `app/` | Next.js routes: landing page, Delhi 3D map (`/map`), Mumbai 3D map (`/map/mumbai`) and API routes |
+| `app/` | Next.js routes: Delhi trip planner (`/` and `/app`), Delhi 3D map (`/map`), Mumbai 3D map (`/map/mumbai`) and API routes |
 | `components/` | 3D world, dashboard, landing site, Mumbai map UI and live/watch panels |
 | `lib/`, `types/`, `store/`, `data/` | AQI logic, geometry, live-data pipeline, city registry, state and city data |
 | `public/geo/` | Prebuilt geography for Mumbai and the Delhi pilot area (built by `scripts/geo/`, one config per city in `scripts/geo/cities/`) |

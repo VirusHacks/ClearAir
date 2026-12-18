@@ -1,8 +1,10 @@
 # ClearAir Stage Prompts
 
-Paste one stage prompt into a **fresh** Claude Code session opened in this folder. Run them in order, one at a time. After each stage, paste the **review prompt** at the bottom into another fresh session before moving on.
+Open a fresh coding session in `clearair/` and paste one stage prompt. After each stage, use the [review prompt](#review-prompt-after-each-stage) in another fresh session. Check [the latest progress entry](docs/PROGRESS.md) before starting.
 
-Stage 1 (separating ClearAir from Aura in AWS) is done; see `docs/PROGRESS.md`.
+**Next after Stage 6** — [Stage 6.5](#stage-65) begins the [product roadmap](docs/PRODUCT_ROADMAP.md). The planner, winter journey preview and watch already exist. Implement only the requested stage, then stop.
+
+[6.5 Home](#stage-65) → [6.6 Search and comparison](#stage-66) → [6.7 What if](#stage-67) → [6.8 Journey](#stage-68) → [6.9 School and watch](#stage-69) → [7 Deployment](#stage-7-demo-proof-and-deploy) → [8 Final polish](#stage-8)
 
 ---
 
@@ -15,7 +17,8 @@ Every stage prompt below says "Follow the rules in prompt.md". These are those r
 - `../Aura` is the project ClearAir was built from. It is read-only reference: never modify it.
 
 **Read before writing any code**
-- `docs/IMPLEMENTATION_PLAN.md`: the seven stages and what is not in the prototype.
+- `docs/IMPLEMENTATION_PLAN.md` for stage order and scope.
+- For Stages 6.5–8, read the matching section and walkthrough in `docs/PRODUCT_ROADMAP.md`. Its “Done when” criteria are part of the stage prompt.
 - `docs/EXPERIENCE.md`: who it's for, the inputs, the card, and the rules.
 - `docs/PROGRESS.md`: what earlier stages did and what you need to know.
 - `AGENTS.md`: this Next.js version differs from what you know. Read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code.
@@ -34,7 +37,7 @@ Every stage prompt below says "Follow the rules in prompt.md". These are those r
 - User-facing sentences live only in `lib/plan/copy.ts`.
 
 **Privacy and secrets**
-- A user's location is rounded to 3 decimal places (about 100 m) before it leaves the device. It is never stored and never logged.
+- Round device location to 3 decimal places (about 100 m) before it leaves the device. Never persist or log a GPS fix, even rounded. Manual pins may be remembered locally at 3 decimals. Never log coordinates or trip URLs.
 - `.env.local` and `cloud/.deploy.env` hold real keys: never print their values and never commit them.
 
 **AWS**
@@ -280,6 +283,70 @@ Not in this stage: push notifications through SNS or APNs, the iPhone companion 
 
 ---
 
+## Stage 6.5
+
+**Home and navigation · Start here after the watch**
+
+```text
+Implement only ClearAir Stage 6.5. Follow “Rules for every stage” in prompt.md. Read docs/PRODUCT_ROADMAP.md, especially Stage 6.5 and its acceptance criteria, and the latest docs/PROGRESS.md entries.
+
+Make the first screen answer “What should I do about my trip?” before anyone needs to use the 3D map. Build the first-visit and returning-trip home states, opt-in location, manual fallback, working Home / Explore / Trips / Me navigation, saved shortcuts, refresh, evidence and compact hourly outlook. Reuse the actual planner, answer, map and pairing sheet. Preserve direct trip links, school mode and the journey preview. Keep the useful path available without WebGL.
+
+Start with components/plan/Planner.tsx, usePlanner.ts, AnswerCard.tsx and store/plan-store.ts. Follow docs/DESIGN_SYSTEM.md for the winter palette. Handle loading, unavailable readings and retry. No invented data, new API, comparison engine, deployment or service restart. Use the existing services if available.
+
+Done when every Stage 6.5 check in docs/PRODUCT_ROADMAP.md is met. Record evidence and any gaps in docs/PROGRESS.md. Stop before 6.6.
+```
+
+## Stage 6.6
+
+**Search, saved places and trip comparison**
+
+```text
+Implement only ClearAir Stage 6.6. Follow prompt.md “Rules for every stage” and docs/PRODUCT_ROADMAP.md Stage 6.6. Check the Stage 6.5 handoff first.
+
+Build local Delhi place search, editable endpoints, swap, saved places and recents with deletion. Preserve Office and School and prevent GPS persistence after swap. Compare the active trip with one alternative departure or mode using existing trip responses. Support Apply, Cancel, failure and late responses. Keep the current trip intact until Apply. No external geocoder, street-level ranking or new routing service.
+
+Done when the Stage 6.6 walkthrough and privacy checks pass. Update docs/PROGRESS.md and stop before 6.7.
+```
+
+## Stage 6.7
+
+**What-if comparisons and a weekly trip summary**
+
+```text
+Implement only ClearAir Stage 6.7. Follow prompt.md “Rules for every stage” and docs/PRODUCT_ROADMAP.md Stage 6.7. Extend the existing two-option comparison to supported time and mode scenarios. Reuse the planner's evidence, forecast and action rules.
+
+Inspect the watch trip completion model before deciding where to show the opt-in seven-day summary. Use genuine completed sessions on the recording device. No inferred phone history, background tracking, new sync service, AQI percentage savings or medical claims. Explain missing coverage and allow deletion.
+
+Done when all Stage 6.7 criteria pass, including empty and partial history. Record the source and limitations in docs/PROGRESS.md and stop before 6.8.
+```
+
+## Stage 6.8
+
+**A 3D journey that explains the choice**
+
+```text
+Implement only ClearAir Stage 6.8. Follow prompt.md “Rules for every stage”, docs/PRODUCT_ROADMAP.md Stage 6.8 and docs/3D_SCENE.md. Start with components/journey/JourneyPanel.tsx, components/world/journey/ and store/journey.ts.
+
+Extend the existing winter scene with natural, particle and AQI views, a legend and accessible playback. Keep the same camera and progress when comparing hours. Distinguish nearby readings, trip-wide fallback, unknown data, forecast fog and illustrative effects. Preserve the non-3D path and reduced motion.
+
+Done when the Stage 6.8 checks pass. Record visual evidence and device limitations in docs/PROGRESS.md. Stop before 6.9.
+```
+
+## Stage 6.9
+
+**School, sharing and watch**
+
+```text
+Implement only ClearAir Stage 6.9. Follow prompt.md “Rules for every stage” and docs/PRODUCT_ROADMAP.md Stage 6.9. Read watch/README.md and watch/docs/API.md before changing pairing or reminders.
+
+Separate travel advice from school-hours guidance. Add a privacy-preserving share preview with copy and cancel. Improve watch setup, plan replacement, local reminder controls and disconnect. Preserve existing wire names and stale-data behavior. No automatic sharing, family accounts, remote push or AWS work.
+
+Done when the Stage 6.9 phone, privacy and watch checks pass. Update docs/PROGRESS.md. Stop before Stage 7. No deployment is authorized.
+```
+
+---
+
 ## Stage 7: Demo-proof and deploy
 
 ```text
@@ -317,15 +384,29 @@ Not in this stage: a custom domain, CloudFront, SNS push, new features.
 
 ---
 
+## Stage 8
+
+**Final polish and usability**
+
+```text
+Implement only ClearAir Stage 8. Follow prompt.md “Rules for every stage” and docs/PRODUCT_ROADMAP.md Stage 8. Read the latest handoff for device and deployment gaps.
+
+Finish accessibility, responsive layout, low-power rendering, installability and failure recovery. Keep advice fresh and private. Run the roadmap walkthrough with available devices and record actual observations. Distinguish simulator checks from physical hardware and user research. List anything that needs a participant or a device. Do not fabricate results or make AWS changes.
+
+Done when the Stage 8 acceptance criteria are met. Record evidence and unresolved release risks in docs/PROGRESS.md.
+```
+
+---
+
 ## Review prompt (after each stage)
 
 ```text
-Review ClearAir Stage <N> in this repository. Read prompt.md (the rules and the Stage <N> prompt), docs/IMPLEMENTATION_PLAN.md, docs/EXPERIENCE.md and the newest docs/PROGRESS.md entry. Then check the stage's work against its "Done when" list, one item at a time, by running the commands and looking at the result yourself. Don't trust the PROGRESS entry.
+Review ClearAir Stage <N> in this repository. Read prompt.md (the rules and the Stage <N> prompt), docs/IMPLEMENTATION_PLAN.md, docs/EXPERIENCE.md and the newest docs/PROGRESS.md entry. For Stages 6.5–8 include the matching docs/PRODUCT_ROADMAP.md section and applicable walkthrough steps. Then check the stage's work against its "Done when" list, one item at a time, by running the commands and looking at the result yourself. Don't trust the PROGRESS entry.
 
 Also check for:
 - scope creep beyond the stage
 - product-rule violations ("safe", unlabelled forecasts, missing data shown as good air, fog changing AQI)
-- coordinates logged or stored
+- coordinates logged, GPS fixes persisted, or manual pins stored with excessive precision
 - secrets committed
 - weakened or deleted tests
 
