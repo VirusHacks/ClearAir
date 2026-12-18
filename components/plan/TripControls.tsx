@@ -12,19 +12,28 @@ import {
   GraduationCap,
   LocateFixed,
   MapPin,
-  MapPinned,
+  House,
+  Star,
   Plus,
   TrainFront,
 } from "lucide-react";
-import { HOME, MODE_NAMES, PHONE, WATCH, leaveLabel, nextDeparture } from "@/lib/plan/copy";
+import { COMPARE, HOME, MODE_NAMES, PHONE, PLACES, WATCH, leaveLabel, nextDeparture } from "@/lib/plan/copy";
 import { TRIP_MODES } from "@/lib/plan/config";
 import type { Place } from "@/store/plan-store";
 import type { GeoPoint } from "@/types/api";
 import { WhyContent } from "./AnswerCard";
 import { Sheet } from "./Sheet";
 import { WatchPairing } from "./WatchPairing";
-import { landmarks, pinName, placeKeys, updateTrip, type End, type PlannerState } from "./usePlanner";
+import { placeLabel, placeKeys, updateTrip, type End, type PlannerState } from "./usePlanner";
 import type { Navigation } from "./useNavigation";
+
+import {pinName} from "@/lib/plan/places";
+import {TripEditor,PlaceSearch} from "./TripEditor";
+import {SavedPlaces} from "./SavedPlaces";
+import {CompareTrips} from "./CompareTrips";
+
+export const placeIcon = (place: Place) =>
+  place === "home" ? House : place === "school" ? GraduationCap : place === "office" ? BriefcaseBusiness : Star;
 
 const modes = { metro: TrainFront, car: Car, walk: Footprints, bus: BusFront, auto: Car, twowheeler: Bike };
 export type Controls = { p: PlannerState; nav: Navigation };
@@ -77,12 +86,15 @@ export function Shortcuts({ p, nav }: Controls) {
   }
   return (
     <section className="ca-shortcuts">
-      <h2>{PHONE.saved}</h2>
+      <div className="flex items-center justify-between">
+        <h2>{PHONE.saved}</h2>
+        <button id="ca-manage" className="ca-link" onClick={()=>nav.open("manage")}>{PLACES.manage}<ChevronRight size={15}/></button>
+      </div>
       <div className="grid grid-cols-2 gap-2.5">
-        {placeKeys.map((place) => {
-          const Icon = place === "office" ? BriefcaseBusiness : GraduationCap;
+        {([...placeKeys,...p.savedIds.filter(id=>id.startsWith("custom-"))] as Place[]).map((place) => {
+          const Icon = placeIcon(place);
           const saved = p.places[place];
-          const label = saved ? PHONE[place] : place === "office" ? PHONE.saveOffice : PHONE.saveSchool;
+          const label = saved ? placeLabel(place,p.labels) : place==="home"?PLACES.saveHome:place === "office" ? PHONE.saveOffice : PHONE.saveSchool;
           return (
             <button id={`ca-${place}`} key={place} className="ca-shortcut" onClick={() => shortcut(place)}>
               <Icon size={19} />
@@ -107,7 +119,7 @@ export function LocationButton({ p, nav }: Controls) {
       className="ca-row"
       onClick={() => {
         if (!nav.screen.panel) nav.open("from");
-        p.locate(() => (p.trip.to ? nav.finish() : nav.open("to")));
+        p.locate(from=>{updateTrip({from,gps:true}); if(p.trip.to) nav.finish();else nav.open("to");});
       }}
     >
       <LocateFixed size={19} />
@@ -126,7 +138,8 @@ export function selectPoint({ p, nav }: Controls, end: End, point: GeoPoint, pla
 }
 
 export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavailable: boolean; removed: () => void }) {
-  const { panel, saving, tab } = nav.screen;
+  const { panel, pick } = nav.screen;
+  if(pick || panel==="from" || panel==="to" || panel==="edit") return <TripEditor key={p.trip.gps && p.trip.from?"gps":"manual"} p={p} nav={nav} unavailable={unavailable}/>;
   if (!panel) return null;
   const { trip, answer } = p;
   const titles = {
@@ -137,9 +150,9 @@ export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavail
     time: PHONE.time,
     why: PHONE.details,
     remove: HOME.remove,
-    edit: HOME.edit,
+    manage:PHONE.saved,compare:COMPARE.title,
   };
-  const title = saving ? (saving === "office" ? PHONE.saveOffice : PHONE.saveSchool) : titles[panel];
+  const title = titles[panel];
   const complete = trip.from && trip.to;
   return (
     <Sheet key={panel} title={title} close={nav.back}>
@@ -177,12 +190,8 @@ export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavail
           </div>
         </>
       )}
-      {panel === "edit" && (
-        <>
-          <Endpoints p={p} nav={nav} />
-          <Options p={p} nav={nav} inSheet />
-        </>
-      )}
+      {panel==="manage" && <SavedPlaces p={p} nav={nav}/>}
+      {panel==="compare" && <CompareTrips p={p} nav={nav}/>}
       {panel === "mode" && (
         <div className="grid grid-cols-2 gap-2">
           {TRIP_MODES.map((mode) => {
@@ -239,71 +248,13 @@ export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavail
           </div>
         </form>
       )}
-      {(panel === "from" || panel === "to") && (
-        <>
-          {panel === "from" && (
-            <>
-              <LocationButton p={p} nav={nav} />
-              <p role="status" className="ca-note px-2 py-2">
-                {p.notice || HOME.privacy}
-              </p>
-            </>
-          )}
-          {!unavailable && (
-            <button className="ca-row" onClick={() => nav.go({ tab, pick: panel, saving }, true)}>
-              <MapPinned size={18} />
-              {PHONE.pick}
-            </button>
-          )}
-          {panel === "to" && trip.to && !saving && (
-            <div className="my-3">
-              <p className="ca-note">
-                {PHONE.saveAs} · {pinName(trip.to)}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {placeKeys.map((place) => (
-                  <button
-                    className="ca-chip"
-                    key={place}
-                    onClick={() => {
-                      p.save(place);
-                      nav.finish();
-                    }}
-                  >
-                    {p.places[place] ? PHONE.change : HOME.saveAs} · {PHONE[place]}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          <PlaceList p={p} nav={nav} end={panel} />
-        </>
-      )}
     </Sheet>
   );
 }
 
-export function PlaceList({ p, nav, end }: Controls & { end: End }) {
-  const { saving } = nav.screen;
-  return (
-    <>
-      {placeKeys.map(
-        (place) =>
-          p.places[place] &&
-          !saving && (
-            <button key={place} className="ca-row" onClick={() => selectPoint({ p, nav }, end, p.places[place]!, place)}>
-              <MapPin size={16} />
-              {PHONE[place]}
-            </button>
-          ),
-      )}
-      <p className="ca-note mt-3 px-2">{HOME.coverage}</p>
-      {landmarks.map(({ point, name }) => (
-        <button className="ca-row" key={name} onClick={() => selectPoint({ p, nav }, end, point)}>
-          <MapPin size={16} />
-          {name}
-        </button>
-      ))}
-    </>
-  );
+export function PlaceList({p,nav,end}:Controls & {end:End}){
+  return <PlaceSearch p={p} select={item=>{
+    if(item.id) p.rememberPublic(item.id);
+    selectPoint({p,nav},end,item.point,item.saved);
+  }}/>;
 }

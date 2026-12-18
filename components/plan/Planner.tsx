@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./planner.css";
+import "./trips.css";
 import { ArrowLeft, ChevronRight, CircleUserRound, Compass, House, LocateFixed, MapPinned, Route, X } from "lucide-react";
 import { JourneyPanel } from "@/components/journey/JourneyPanel";
 import { useJourney } from "@/store/journey";
@@ -9,7 +10,7 @@ import { useDelhiMapStore } from "@/store/delhi-map-store";
 import { departureSlider, usePlanStore } from "@/store/plan-store";
 import { AirLegend } from "@/components/app/AirLegend";
 import { AirSlider } from "@/components/app/AirSlider";
-import { HOME, JOURNEY, PHONE } from "@/lib/plan/copy";
+import { HOME, JOURNEY, PHONE, PLACES } from "@/lib/plan/copy";
 import { DELHI_VIEW } from "@/components/world/geo/city";
 import { Home, Me, Trips } from "./Home";
 import { Endpoints, PlaceList, TripSheet, selectPoint, type Controls } from "./TripControls";
@@ -24,11 +25,15 @@ function Credit() {
 
 function Explore({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
   const { pick, panel } = nav.screen;
-  const [outside, setOutside] = useState(false);
+  const {outside,setOutside}=p;
   const end = pick ?? (p.trip.from ? "to" : "from");
   const complete = !!p.trip.from && !!p.trip.to;
   const ready = useDelhiMapStore((s) => s.assets.ready);
-  useMapPicker(!panel && !unavailable, (point) => {
+  useEffect(()=>{
+    useDelhiMapStore.setState({framePilot: !!pick || !p.answer});
+    return ()=>useDelhiMapStore.setState({framePilot:false});
+  },[pick,p.answer]);
+  useMapPicker(!panel && !pick && !unavailable, (point) => {
     if (!point) return setOutside(true);
     selectPoint({ p, nav }, end, point);
   });
@@ -64,14 +69,14 @@ function Explore({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
           </section>
           <section className="ca-surface mt-4">
             <h2>{PHONE[end]}</h2>
-            <PlaceList p={p} nav={nav} end={end} />
+            {!pick && !panel && <PlaceList p={p} nav={nav} end={end} />}
           </section>
         </div>
       </div>
     );
   function recenter() {
     const map = useDelhiMapStore.getState();
-    map.flyTo(p.answer && map.cameraRequest ? map.cameraRequest.view : DELHI_VIEW.home);
+    map.flyTo(map.cameraRequest?.view ?? DELHI_VIEW.home);
     setOutside(false);
   }
   return (
@@ -85,6 +90,7 @@ function Explore({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
               {HOME.recenter}
             </button>
           </div>
+          <p className="ca-note">{PLACES.outline}</p>
           {stations}
           {!ready && (
             <p role="status" className="ca-note">
@@ -99,7 +105,7 @@ function Explore({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
           {pick ? (
             <div className="flex items-center justify-between">
               <h2>{PHONE[pick]}</h2>
-              <button className="ca-icon" onClick={nav.back} aria-label={PHONE.cancel}>
+              <button className="ca-icon" onClick={()=>nav.open(pick,nav.screen.saving)} aria-label={PHONE.cancel}>
                 <X size={18} />
               </button>
             </div>

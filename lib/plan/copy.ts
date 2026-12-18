@@ -358,9 +358,9 @@ export const HOME = {
   missing: "There isn’t enough recent data for air quality advice. You can check again or edit your trip.",
   empty: "No trip planned yet", emptyHint: "Choose where you’re starting and where you’re going. Your plan will appear here.",
   current: "Current plan", view: "View trip", local: "On this device", watch: "Apple Watch",
-  storage: "This browser remembers your manual pins, Office, School, travel mode and departure time. Your device location and trip answers aren’t saved.",
+  storage: "This browser remembers your manual pins, saved places, recent public places, travel mode and departure time. Your searches, device location and answers aren’t saved.",
   remove: "Remove local data", confirm: "Remove data", removed: "Your plan and saved places were removed.",
-  warning: "Remove this plan and all saved places from this browser? This won’t change a paired watch.",
+  warning: "Remove this plan, saved places and recent places from this browser? This won’t change a paired watch.",
   watchHint: "Plan a trip first to send it to your watch.",
   planHint: "Choose a place from the list or pick a point on the map.",
   loadingMap: "Loading the Delhi map…",
@@ -375,3 +375,30 @@ export function delhiTime(iso: string) {
   const day = date.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short" });
   return `${day} · ${clock(date)} IST`;
 }
+
+export const PLACES = {
+  home: "Home", custom: "Custom", saveHome: "Save Home", save: "Save", add: "Save a place", manage: "Manage",
+  rename:"Rename", remove:"Remove", undo:"Undo", deleted:"Removed from this device.", label:"Place name",
+  recent:"Recent places", clearRecent:"Clear recent places", noRecent:"Places you select from search appear here.",
+  hint:"Choose a manual start or destination to save.", customHint:"Give this place a name",
+  duplicate:"Use a different name for each place.", choose:"Which place?", 
+  landmark:"Landmark", metro:"Metro station", swap:"Swap places", clear:"Clear search",
+  search:"Search places or metro stations", none:"No places found", try:"Try a landmark, a metro station or another spelling.",
+  pilot:"Only central Delhi is covered. Search stays on this device.",
+  outline:"The dashed outline marks the pilot area.", 
+  privateSwap:"Your device location can’t become a destination. Choose a place for To.",
+  show:"Show trip", chooseFrom:"Choose where to start", chooseTo:"Choose where to go",
+  expired:"That departure has passed. Showing the trip for leaving now.",
+};
+export const COMPARE = {
+  title:"Compare trips", current:"Current", option:"Alternative", mode:"Travel mode", time:"Departure",
+  modeHint:"Choose another mode for the same departure.", timeHint:"Keep the same travel mode and change when you leave.",
+  check:"Check time", loading:"Checking this option…", apply:"Apply", retry:"Try again",
+  error:"We couldn’t check this option. Your current plan is unchanged.",
+  expired:"This departure has passed. Choose a new time.", same:"Choose a different departure.",
+  total:"Trip time", open:"In the open", air:"Trip AQI", fog:"Visibility forecast", evidence:"Evidence",
+  routing:"Route and time", 
+  visibility:(metres:number)=>metres>=1000?`${Number((metres/1000).toFixed(1))} km`:`${metres} m`, noForecast:"No visibility forecast", minutes:(value:number)=>`${value} min`,
+  checked:(time:string)=>`Checked ${clock(new Date(time))} IST`,
+  change:"Choose an option", locked:"Current trip unavailable. Refresh it and try again.",
+};

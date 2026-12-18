@@ -3,7 +3,7 @@ import type { Place } from "@/store/plan-store";
 import type { End } from "./usePlanner";
 
 export type Tab = "home" | "explore" | "trips" | "me";
-export type Panel = End | "mode" | "time" | "watch" | "why" | "remove" | "edit";
+export type Panel = End | "mode" | "time" | "watch" | "why" | "remove" | "edit" | "manage" | "compare";
 export type Screen = {
   tab: Tab;
   panel?: Panel;
@@ -21,6 +21,9 @@ export function useNavigation(onLeave: () => void) {
   const current = useRef(home);
   const leave = useEffectEvent(onLeave);
   useEffect(() => {
+    // A reload keeps the entry's old view. The app restarts at Home, so the entry must say so,
+    // or Back from the next sheet would reopen a sheet that is no longer showing.
+    if (window.history.state?.clearair) window.history.replaceState({ clearair: home }, "");
     const pop = (e: PopStateEvent) => {
       const previous = current.current;
       leave();
@@ -52,7 +55,8 @@ export function useNavigation(onLeave: () => void) {
     window.history.back();
   }
   function open(panel: Panel, saving?: Place) {
-    go({ tab: screen.tab, panel, saving }, !!(screen.panel || screen.pick));
+    const active=current.current;
+    go({ tab: active.tab, panel, saving }, !!(active.panel || active.pick));
   }
   function finish() {
     const screen = current.current;

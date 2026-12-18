@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { AqiValue } from "@/components/ui/Aqi";
 import {
-  HOME,
+  HOME,PLACES,
   MAP_TEXT,
   MODE_NAMES,
   PHONE,
@@ -29,9 +29,10 @@ import {
 import type { TripAnswer } from "@/lib/plan/types";
 import { AnswerCard } from "./AnswerCard";
 import { LocationButton, Options, Shortcuts, type Controls } from "./TripControls";
+import {RecentPlaces} from "./SavedPlaces";
 import { DelhiSkyline } from "./DelhiSkyline";
 
-function Outlook({ answer, compare }: { answer: TripAnswer; compare: (index: number) => void }) {
+function Outlook({ answer, compare }: { answer: TripAnswer; compare: (index?: number) => void }) {
   const hours = answer.timeline.slice(0, 3);
   if (!hours.length) return null;
   const age = answer.evidence.oldestReadingMin;
@@ -39,7 +40,7 @@ function Outlook({ answer, compare }: { answer: TripAnswer; compare: (index: num
     <section className="ca-outlook">
       <div className="flex items-center justify-between">
         <h2>{HOME.outlook}</h2>
-        <button id="ca-compare" className="ca-link" onClick={() => compare(0)}>
+        <button id="ca-compare" className="ca-link" onClick={() => compare()}>
           {PHONE.compare}
           <ArrowUpRight size={16} />
         </button>
@@ -114,7 +115,7 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
   const offline = status === "offline";
   const loading = status === "loading" || status === "idle";
   const missing = answer && (!answer.air.worst || (answer.school && answer.school.aqi == null));
-  const compare = (hour: number) => nav.go({ tab: "home", view: "compare", hour });
+  const compare = (hour?: number) => hour===undefined ? nav.open("compare") : nav.go({ tab: "home", view: "compare", hour });
   return (
     <>
       <header className="ca-header">
@@ -154,6 +155,7 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
               </button>
             </div>
             <Options p={p} nav={nav} />
+            {p.expiredDeparture && <p className="ca-note mt-2" role="status">{PLACES.expired}</p>}
           </section>
           <section className="ca-surface ca-brief" aria-label={PHONE.trip}>
             {answer ? (
@@ -229,6 +231,7 @@ export function Trips({ p, nav }: Controls) {
       </section>
       <Shortcuts p={p} nav={nav} />
       {!p.trip.to && <p className="ca-note mt-3">{HOME.savedHint}</p>}
+      <RecentPlaces p={p} nav={nav}/>
     </>
   );
 }

@@ -1,28 +1,18 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { DELHI_GEO_BOUNDS as bounds, delhiToGeo } from "@/lib/cities/delhi-bounds";
-import { HOME, LANDMARK_NAMES, PHONE, nextDeparture } from "@/lib/plan/copy";
+import { delhiToGeo } from "@/lib/cities/delhi-bounds";
+import { HOME, PHONE, PLACES } from "@/lib/plan/copy";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
 import { roundPoint, tripFromParams, usePlanStore, type Place, type TripInput } from "@/store/plan-store";
 import type { GeoPoint } from "@/types/api";
 
-export const landmarks = [
-  [28.632, 77.219],
-  [28.613, 77.229],
-  [28.629, 77.241],
-  [28.625, 77.234],
-  [28.6, 77.227],
-  [28.593, 77.219],
-  [28.645, 77.189],
-  [28.656, 77.23],
-].map(([lat, lon], i) => ({ point: { lat, lon }, name: LANDMARK_NAMES[i] }));
+import { inPilot, pinName, same } from "@/lib/plan/places";
 
-const inside = ({ lat, lon }: GeoPoint) =>
-  lat >= bounds.minLat && lat <= bounds.maxLat && lon >= bounds.minLon && lon <= bounds.maxLon;
-export const same = (a?: GeoPoint | null, b?: GeoPoint | null) => !!a && !!b && a.lat === b.lat && a.lon === b.lon;
-export const pinName = (point: GeoPoint) => landmarks.find((l) => same(l.point, point))?.name ?? PHONE.pin;
-export const placeKeys: Place[] = ["office", "school"];
+export const placeKeys = ["office","school","home"] as const;
+export function placeLabel(id:Place,labels:Partial<Record<Place,string>>){
+  return labels[id] ?? (id==="school"?PHONE.school:id==="office"?PHONE.office:id==="home"?PLACES.home:PLACES.custom);
+}
 export type End = "from" | "to";
 
 export function updateTrip(patch: Partial<TripInput>) {
@@ -32,7 +22,9 @@ export function updateTrip(patch: Partial<TripInput>) {
 }
 
 export function usePlanner() {
-  const { trip, places, answer, status, savePlace, load, clearPlan, fixture } = usePlanStore();
+  const state = usePlanStore();
+  const {trip,places,labels,savePlace,load,clearPlan}=state;
+  const [outside,setOutside]=useState(false);
   const [locating, setLocating] = useState(false);
   const [notice, setNotice] = useState("");
   const locationRequest = useRef(0);
@@ -45,9 +37,10 @@ export function usePlanner() {
     locationRequest.current++;
     setLocating(false);
     setNotice("");
+    setOutside(false);
   }
 
-  function locate(done: () => void) {
+  function locate(done: (point:GeoPoint) => void) {
     const id = ++locationRequest.current;
     setLocating(true);
     setNotice("");
@@ -61,10 +54,9 @@ export function usePlanner() {
       ({ coords }) => {
         if (id !== locationRequest.current) return;
         const from = roundPoint({ lat: coords.latitude, lon: coords.longitude });
-        if (!inside(from)) return failed(HOME.outside);
+        if (!inPilot(from)) return failed(HOME.outside);
         setLocating(false);
-        updateTrip({ from, gps: true });
-        done();
+        done(from);
       },
       (e) => failed(e.code === 3 ? HOME.timeout : PHONE.locationDenied),
       { timeout: 8000, maximumAge: 60000 },
@@ -87,11 +79,8 @@ export function usePlanner() {
         for (const key of ["from", "to", "leave", "mode", "purpose"]) params.delete(key);
         window.history.replaceState(window.history.state, "", page);
       }
-      const { leaveAt } = usePlanStore.getState().trip;
-      if (leaveAt && Date.parse(leaveAt) < Date.now()) {
-        const ist = new Date(Date.parse(leaveAt) + 19800000).toISOString().slice(11, 16);
-        s.setTrip({ leaveAt: nextDeparture(ist, new Date()) });
-      }
+      // A remembered commute time keeps its habit: tomorrow's 9:00, not "now" (Stage 5).
+      s.rollDeparture();
       void s.load();
     }, 0);
     const offline = () => usePlanStore.getState().disconnect();
@@ -103,6 +92,16 @@ export function usePlanner() {
       window.removeEventListener("offline", offline);
     };
   }, []);
+
+  useEffect(()=>{
+    if(!trip.leaveAt) return;
+    const timer=window.setTimeout(()=>{
+      const s=usePlanStore.getState();
+      s.expireDeparture();
+      if(usePlanStore.getState().expiredDeparture) void s.load();
+    }, Math.min(2147483647,Math.max(0,Date.parse(trip.leaveAt)-Date.now()+100)));
+    return ()=>window.clearTimeout(timer);
+  },[trip.leaveAt]);
 
   function choose(end: End, point: GeoPoint, place?: Place, saveAs?: Place) {
     cancelLocation();
@@ -127,33 +126,14 @@ export function usePlanner() {
     usePlanStore.persist?.clearStorage();
   }
 
-  const from = trip.gps && trip.from ? PHONE.gps : trip.from ? pinName(trip.from) : PHONE.from;
-  const to =
-    trip.purpose === "school"
-      ? PHONE.school
-      : same(places.office, trip.to)
-        ? PHONE.office
-        : trip.to
-          ? pinName(trip.to)
-          : PHONE.to;
-  return {
-    trip,
-    places,
-    answer,
-    status,
-    load,
-    save,
-    choose,
-    locate,
-    cancelLocation,
-    locating,
-    notice,
-    now,
-    remove,
-    from,
-    to,
-    fixture,
-  };
+  const savedIds=Object.keys(places) as Place[];
+  function name(point:GeoPoint){
+    const id=savedIds.find(id=>same(places[id],point) && id!=="school");
+    return id?placeLabel(id,labels):pinName(point);
+  }
+  const from=trip.gps && trip.from? PHONE.gps : trip.from ? name(trip.from):PHONE.from;
+  const to=trip.purpose==="school"?placeLabel("school",labels):trip.to?name(trip.to):PHONE.to;
+  return {...state, outside,setOutside,savedIds,save,choose,locate,cancelLocation,locating,notice,now,remove,from,to};
 }
 
 export type PlannerState = ReturnType<typeof usePlanner>;
@@ -161,7 +141,7 @@ export type PlannerState = ReturnType<typeof usePlanner>;
 export function useMapPicker(enabled: boolean, select: (point: GeoPoint | null) => void) {
   const pick = useEffectEvent((x: number, z: number) => {
     const point = roundPoint(delhiToGeo(x, z));
-    select(inside(point) ? point : null);
+    select(inPilot(point) ? point : null);
   });
   useEffect(() => {
     if (!enabled) return;
