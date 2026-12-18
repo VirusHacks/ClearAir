@@ -32,6 +32,9 @@ struct TripView: View {
             if let last = model.recentTrips.first {
                 LastTripCard(trip: last)
             }
+            NavigationLink { WeeklySummaryView() } label: {
+                Label("This week", systemImage: "calendar").frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 }

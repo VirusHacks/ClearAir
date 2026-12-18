@@ -68,6 +68,11 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Settings").font(.headline)
                 if model.commute != nil {
+                    Text("Leave reminder").font(.caption2).foregroundStyle(.secondary)
+                    Text(reminder.minute == nil
+                         ? "Off. Get a daily nudge with your trip’s air before you leave."
+                         : "Daily. If the advice is over an hour old, it just asks you to open ClearAir.")
+                        .font(.caption2)
                     DatePicker("Leave time", selection: $time, displayedComponents: .hourAndMinute)
                     Button(reminder.minute == nil ? "Set reminder" : "Save time") {
                         let parts = Calendar.current.dateComponents([.hour,.minute], from: time)
@@ -78,8 +83,10 @@ struct SettingsView: View {
                     }
                     if let error = reminder.error { Text(error).font(.caption2).foregroundStyle(.orange) }
                 }
+                Divider()
                 Text("Data source").font(.caption2).foregroundStyle(.secondary)
                 Text(model.commute?.fixture != nil ? "Test data" : model.backendSettings.hostLabel ?? "Not configured").font(.footnote)
+                Divider()
                 AccountSection()
             }
         }

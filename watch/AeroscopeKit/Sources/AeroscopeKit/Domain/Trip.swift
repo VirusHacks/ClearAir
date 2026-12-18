@@ -209,6 +209,10 @@ public struct TripSummary: Codable, Hashable, Sendable, Identifiable {
     public var alertCount: Int
     public var rerouteCount: Int
     public var destinationName: String?
+    /// Active seconds with a matching reading. Nil for records saved before it was kept.
+    public var exposedSeconds: Double?
+    /// Active seconds with a reading at Poor (AQI 201) or worse. Nil for older records.
+    public var secondsAtOrAbovePoor: Double?
 
     public init(trip: Trip, endedAt: Date) {
         id = trip.id
@@ -223,5 +227,7 @@ public struct TripSummary: Codable, Hashable, Sendable, Identifiable {
         alertCount = trip.alertIds.count
         rerouteCount = trip.rerouteCount
         destinationName = trip.destinationName
+        exposedSeconds = trip.exposure.exposedSeconds
+        secondsAtOrAbovePoor = trip.exposure.secondsAtOrAbovePoor
     }
 }

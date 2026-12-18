@@ -108,7 +108,9 @@ public final class AeroscopeModel {
     }
 
     static let maxAlerts = 40
-    static let maxRecentTrips = 10
+    /// Finished trips are kept for the weekly summary: about a week, and never an unbounded log.
+    nonisolated static let maxRecentTrips = 60
+    nonisolated static let historyDays: TimeInterval = 8 * 86_400
     static let cityCacheMaxAge: TimeInterval = 6 * 3600
     static let fixReuseWindow: TimeInterval = 120
     static let refreshInterval: TimeInterval = 5 * 60
@@ -542,13 +544,27 @@ public final class AeroscopeModel {
         publishSummary()
     }
 
+    /// Finished trips from the last eight days, newest first, at most `maxRecentTrips`.
+    nonisolated static func retained(_ history: [TripSummary], now: Date) -> [TripSummary] {
+        Array(history.filter { now.timeIntervalSince($0.endedAt) <= historyDays }.prefix(maxRecentTrips))
+    }
+
+    private func remember(_ summary: TripSummary) {
+        recentTrips = Self.retained([summary] + recentTrips, now: now)
+        deps.store.save(recentTrips, key: Keys.recentTrips)
+    }
+
+    /// Removes every finished-trip record from this device.
+    public func deleteTripHistory() {
+        recentTrips = []
+        deps.store.remove(key: Keys.recentTrips)
+    }
+
     public func endTrip() async {
         guard var current = trip, current.isOngoing else { return }
         let at = now
         do { try current.end(at: at) } catch { return }
-        recentTrips.insert(TripSummary(trip: current, endedAt: at), at: 0)
-        if recentTrips.count > Self.maxRecentTrips { recentTrips.removeLast(recentTrips.count - Self.maxRecentTrips) }
-        deps.store.save(recentTrips, key: Keys.recentTrips)
+        remember(TripSummary(trip: current, endedAt: at))
         trip = nil
         saveTrip()
         routeState = .idle
@@ -672,9 +688,7 @@ public final class AeroscopeModel {
             if !current.followsBackendPosition { deps.location.startTripUpdates() }
         case .ended:
             guard (try? current.end(at: at)) != nil else { return }
-            recentTrips.insert(TripSummary(trip: current, endedAt: at), at: 0)
-            if recentTrips.count > Self.maxRecentTrips { recentTrips.removeLast(recentTrips.count - Self.maxRecentTrips) }
-            deps.store.save(recentTrips, key: Keys.recentTrips)
+            remember(TripSummary(trip: current, endedAt: at))
             trip = nil
             routeState = .idle
             deps.location.stopTripUpdates()
