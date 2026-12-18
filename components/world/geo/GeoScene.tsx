@@ -20,6 +20,7 @@ import { Networks } from "./Networks";
 import { Fog } from "./Fog";
 import { Smog } from "./Smog";
 import { Trip } from "./Trip";
+import { PilotBoundary } from "./PilotBoundary";
 import { bindAssets, shared, writeZoneData } from "./shaders";
 
 export interface GeoQuality {
@@ -134,6 +135,7 @@ export function GeoScene({ assets, quality, onIndex }: { assets: GeoAssets; qual
       <SelectionRing assets={assets} />
       {!track && f.air && (
         <>
+          <PilotBoundary assets={assets} />
           <Trip assets={assets} />
           <Smog assets={assets} />
           <Fog assets={assets} />

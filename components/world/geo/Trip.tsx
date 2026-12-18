@@ -15,6 +15,7 @@ import { useAirView, useAnswer } from "./air";
 import type { GeoAssets } from "./assets";
 import { cameraState } from "./camera-state";
 import { useGeoCity, useGeoStore } from "./context";
+import { DELHI_WORLD } from "@/lib/cities/delhi-bounds";
 import { frameRoute } from "./framing";
 import { groundY } from "./geo";
 import { setAnchors } from "./labels";
@@ -147,6 +148,7 @@ export function Trip({ assets }: { assets: GeoAssets }) {
   const city = useGeoCity();
   const store = useGeoStore();
   const { invalidate, camera, size } = useThree();
+  const framePilot = store((s) => s.framePilot);
   const bottomInset = store((s) => s.bottomInset ?? 340);
 
   const pts = useMemo(
@@ -226,15 +228,17 @@ export function Trip({ assets }: { assets: GeoAssets }) {
   // Frame From, To and the route whenever the trip changes (a cut under reduced motion: Controls.tsx).
   const tripKey = answer ? `${answer.trip.from.lat},${answer.trip.from.lon}>${answer.trip.to.lat},${answer.trip.to.lon}:${answer.trip.mode}` : "";
   useEffect(() => {
-    if (!tripKey || pts.length === 0) return;
+    if (!framePilot && (!tripKey || pts.length === 0)) return;
+    const {minX,maxX,minZ,maxZ}=DELHI_WORLD;
     const cam = camera as THREE.PerspectiveCamera;
     const v = frameRoute(
-      pts.map((p) => [p[0], p[2]] as [number, number]),
+      framePilot ? [[minX,minZ],[maxX,maxZ]] : pts.map((p) => [p[0], p[2]] as [number, number]),
       {
         fovDeg: cam.fov,
         aspect: size.width / Math.max(1, size.height),
-        polar: city.home.polar ?? 0.62,
-        azimuth: city.home.azimuth ?? 0,
+        polar: framePilot ? 0.22 : city.home.polar ?? 0.62,
+        margin: framePilot ? 1.14 : undefined,
+        azimuth: framePilot ? 0 : city.home.azimuth ?? 0,
         minDistance: 140,
         maxDistance: city.maxDistance,
         // The legend at the top and the slider at the bottom cover part of the map (components/app/DelhiMap.tsx).
@@ -245,7 +249,7 @@ export function Trip({ assets }: { assets: GeoAssets }) {
     store.getState().flyTo({ ...v, target: [v.target[0], groundY(assets.terrain, v.target[0], v.target[2]), v.target[2]] });
     // Reframe when the sheet changes height, never on a forecast step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tripKey, bottomInset, size.width, size.height]);
+  }, [tripKey, framePilot, bottomInset, size.width, size.height]);
 
   if (!answer || !ends) return null;
   return (

@@ -63,6 +63,7 @@ export interface GeoSceneState {
   clock: number;
   /** Height occupied by the trip card and attribution in CSS pixels. */
   bottomInset?: number;
+  framePilot?: boolean;
   pickGround?: (x: number, z: number) => void;
   select(s: GeoSelection): void;
   setHoverZone(id: string | null): void;
