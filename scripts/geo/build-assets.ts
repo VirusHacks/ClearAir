@@ -1575,4 +1575,6 @@ write(
     1,
   ),
 );
+// The output directory is rebuilt from scratch, including the optional street graph.
+if (CITY.id === "delhi") await import("../delhi/build-streets.ts");
 log("done");
