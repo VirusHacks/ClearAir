@@ -220,6 +220,7 @@ export function planTrip(input: PlanInput): TripAnswer {
     headline: worst ? headline(worst, forecastFor) : NO_RELIABLE_READING,
     air: {
       basis: forecastFor ? "forecast" : "now",
+      forecastIssuedAt: snapshot?.generatedAt ?? null,
       forecastFor: forecastFor?.toISOString() ?? null,
       worst,
       average: trip.average === null ? null : summary(trip.average),

@@ -287,3 +287,11 @@ describe("planTrip: what the map draws", () => {
     expect(plan({ now: late, snapshot: s }).timeline.length).toBeGreaterThanOrEqual(4);
   });
 });
+
+it("preserves the air forecast snapshot time separately from request time and visibility", () => {
+  const generatedAt = "2026-12-19T01:40:00Z";
+  const a = plan({ snapshot: snapshot({ generatedAt }) });
+  expect(a.air.forecastIssuedAt).toBe(generatedAt);
+  expect(a.fog.issuedAt).toBe(NOW.toISOString());
+  expect(plan({ snapshot: null }).air.forecastIssuedAt).toBeNull();
+});

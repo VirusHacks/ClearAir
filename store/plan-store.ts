@@ -95,7 +95,8 @@ export function airView(answer: TripAnswer | null, slider: SliderPosition): AirV
 interface PlanState {
   trip: TripInput;
   answer: TripAnswer | null;
-  status: "idle" | "loading" | "ready" | "error";
+  /** "empty": there is no trip to load yet. */
+  status: "idle" | "empty" | "loading" | "ready" | "error";
   error: string | null;
   /** Development fixture name (from the page URL); the API refuses it outside development. */
   fixture: string | null;
@@ -129,15 +130,19 @@ export const usePlanStore = create<PlanState>()(
       setFixture: (fixture) => set({ fixture }),
       setSlider: (slider) => set({ slider }),
       load: async () => {
-        const q = tripQuery(get().trip, get().fixture);
-        if (!q) return;
         inflight?.abort();
+        const q = tripQuery(get().trip, get().fixture);
+        if (!q) {
+          set({ status: "empty", answer: null, error: null });
+          return;
+        }
         const ctrl = new AbortController();
         inflight = ctrl;
-        set({ status: "loading", error: null });
+        set({ status: "loading", answer: null, error: null });
         try {
           const res = await fetch(`/api/trip?${q}`, { cache: "no-store", signal: ctrl.signal });
           const body = (await res.json()) as TripAnswer | { error: string };
+          if (ctrl.signal.aborted) return;
           if (!res.ok || "error" in body) throw new Error("error" in body ? body.error : `HTTP ${res.status}`);
           set({ answer: body, status: "ready", slider: { kind: "later", index: 0 } });
         } catch (err) {
@@ -149,7 +154,8 @@ export const usePlanStore = create<PlanState>()(
     {
       name: "clearair-trip",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      // window.localStorage: on the server there is none (Node 26 has its own localStorage global; not that).
+      storage: createJSONStorage(() => window.localStorage),
       // Only the trip is remembered, with coordinates already rounded.
       partialize: (s) => ({ trip: { ...s.trip, from: s.trip.from && roundPoint(s.trip.from), to: s.trip.to && roundPoint(s.trip.to) } }),
     },

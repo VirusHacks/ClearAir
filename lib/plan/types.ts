@@ -145,6 +145,8 @@ export interface TripAnswer {
   air: {
     /** "forecast" when the leave time is more than an hour away. */
     basis: "now" | "forecast";
+    /** When the air forecast snapshot was collected, distinct from the trip request. */
+    forecastIssuedAt: string | null;
     forecastFor: string | null;
     worst: AqiSummary | null;
     average: AqiSummary | null;
