@@ -307,3 +307,13 @@ export function schoolWindow(now: string) {
   const { start, end } = SCHOOL_HOURS_IST;
   return `${nextSchoolDay(now) ? PHONE.tomorrow : PHONE.today} · ${start} am–${end - 12} pm IST · forecast`;
 }
+
+export const JOURNEY = {
+  preview: "Preview my journey", loading: "Finding mapped streets…", exit: "Back to trip",
+  error: "No connected street preview here. Try two different places in central Delhi.",
+  street: "Street", follow: "Follow", above: "Aerial", rail: "Metro overview",
+  play: "Play", pause: "Pause", replay: "Replay", speed: "Playback speed", seek: "Journey progress",
+  estimate: "Estimated streets · illustrative scenery", road: "Central Delhi", view: "Camera view",
+  air: "Compare air", airLabel: "Air", back: "Playback", sample: "Nearest trip sample", worst: "Trip worst",
+  note: "This preview follows nearby mapped streets. The trip planner estimates its route separately. Air comes from the nearest trip sample or the trip’s worst reading where the paths diverge. Use a navigation app for directions.",
+};

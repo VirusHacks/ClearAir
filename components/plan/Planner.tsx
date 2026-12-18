@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bike, BriefcaseBusiness, BusFront, Car, ChartNoAxesCombined, Check, ChevronDown, Clock3, CloudOff, Footprints, GraduationCap, LocateFixed, MapPin, MapPinned, Plus, TrainFront, Wind, X } from "lucide-react";
+import { Play, ArrowLeft, ArrowRight, ArrowUpRight, Bike, BriefcaseBusiness, BusFront, Car, ChartNoAxesCombined, Check, ChevronDown, Clock3, CloudOff, Footprints, GraduationCap, LocateFixed, MapPin, MapPinned, Plus, TrainFront, Wind, X } from "lucide-react";
+import { JourneyPanel } from "@/components/journey/JourneyPanel";
+import { useJourney } from "@/store/journey";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
 import { AirLegend } from "@/components/app/AirLegend";
 import { AirSlider } from "@/components/app/AirSlider";
 import { Popover } from "@/components/ui/Popover";
-import { MAP_TEXT, MODE_NAMES, PHONE, leaveLabel, nextDeparture } from "@/lib/plan/copy";
+import { JOURNEY, MAP_TEXT, MODE_NAMES, PHONE, leaveLabel, nextDeparture } from "@/lib/plan/copy";
 import { TRIP_MODES } from "@/lib/plan/config";
 import { DELHI_VIEW } from "@/components/world/geo/city";
 import { AnswerCard, WhyContent } from "./AnswerCard";
@@ -18,16 +20,22 @@ type Panel = End | "mode" | "time" | "why";
 
 export function Planner({ unavailable }: { unavailable: boolean }) {
   const p = usePlanner();
+  const journey = useJourney((s) => s.status);
   const bottom = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = bottom.current!;
+    const el = bottom.current;
+    if (!el) return;
     const observer = new ResizeObserver(() => {
       useDelhiMapStore.setState({ bottomInset: Math.ceil(window.innerHeight - el.getBoundingClientRect().top) });
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [p.compare]);
+  }, [p.compare, journey]);
   const { answer, trip, places, status, picking } = p;
+  useEffect(() => () => {
+    const preview = useJourney.getState();
+    if (preview.status !== "idle") preview.exit();
+  }, [answer, unavailable]);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [saving, setSaving] = useState<"school" | "office" | null>(null);
   const close = () => { setPanel(null); setSaving(null); };
@@ -54,6 +62,7 @@ export function Planner({ unavailable }: { unavailable: boolean }) {
     );
   });
 
+  if (journey === "ready" && answer && !unavailable) return <JourneyPanel />;
   if (p.compare && answer) return (
     <>
       <div className="ca-top">
@@ -105,6 +114,12 @@ export function Planner({ unavailable }: { unavailable: boolean }) {
           ) : answer ? (
             <>
               <AnswerCard answer={answer} why={() => setPanel("why")} />
+              {!unavailable && <>
+                <button className="ca-primary mt-2" disabled={journey === "loading"} onClick={() => void useJourney.getState().start(answer)}>
+                  <Play size={16} fill="currentColor" />{journey === "loading" ? JOURNEY.loading : JOURNEY.preview}
+                </button>
+                {journey === "error" && <p role="status" className="ca-note mt-2">{JOURNEY.error}</p>}
+              </>}
               {answer.evidence.level === "unavailable" && <button className="ca-link" onClick={() => void p.load()}>{PHONE.retry}</button>}
             </>
           ) : null}

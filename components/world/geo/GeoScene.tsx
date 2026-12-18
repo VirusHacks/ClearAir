@@ -1,5 +1,7 @@
 "use client";
 
+import { JourneyScene } from "../journey/JourneyScene";
+import { useJourney } from "@/store/journey";
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { GeoAssets } from "./assets";
@@ -107,6 +109,7 @@ export function GeoScene({ assets, quality, onIndex }: { assets: GeoAssets; qual
   const store = useGeoStore();
   bindAssets(assets, city);
   const f = city.features;
+  const track = useJourney((s) => f.air ? s.track : null);
   const layers = store((s) => s.layers);
   const weather = store((s) => (s.mode === "live" ? (s.live?.weather ?? null) : null));
   const avgAqi = store((s) => s.kpis.avgAqi);
@@ -115,19 +118,21 @@ export function GeoScene({ assets, quality, onIndex }: { assets: GeoAssets; qual
       <Clock />
       {f.airZones ? <DataBridge assets={assets} onIndex={onIndex} /> : <NoZones />}
       <Lighting hazeAqi={f.airZones ? avgAqi : null} distanceFog={!f.air} />
-      <GeoCamera assets={assets} />
-      <Interaction assets={assets} />
-      <LabelProjector />
+      {track ? <JourneyScene assets={assets} track={track} /> : <>
+        <GeoCamera assets={assets} />
+        <Interaction assets={assets} />
+        <LabelProjector />
+      </>}
       <Land assets={assets} />
       <Networks assets={assets} />
       <Buildings assets={assets} />
-      {f.metroStations && <MetroStations assets={assets} />}
+      {!track && f.metroStations && <MetroStations assets={assets} />}
       {f.landmarks && <Landmarks assets={assets} />}
       {f.life && <Life assets={assets} trafficCount={quality.traffic} />}
       {f.airZones && layers.stations && <StationPins assets={assets} />}
       {f.airZones && layers.fires && <FireMarkers assets={assets} />}
       <SelectionRing assets={assets} />
-      {f.air && (
+      {!track && f.air && (
         <>
           <Trip assets={assets} />
           <Smog assets={assets} />

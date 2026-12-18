@@ -1,7 +1,7 @@
 import { ArrowRight, Clock3, CloudFog, GraduationCap, Shield, TrainFront } from "lucide-react";
 import { AqiValue } from "@/components/ui/Aqi";
 import { getAqiCategory } from "@/lib/aqi";
-import { PHONE, TRUST, forecastSource, readingAge, stationDistance, schoolWindow, MAP_TEXT } from "@/lib/plan/copy";
+import { JOURNEY, PHONE, TRUST, forecastSource, readingAge, stationDistance, schoolWindow, MAP_TEXT } from "@/lib/plan/copy";
 import type { TripAnswer } from "@/lib/plan/types";
 
 export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => void }) {
@@ -41,6 +41,7 @@ export function WhyContent({ answer: a }: { answer: TripAnswer }) {
     <div className="space-y-3 text-sm leading-5 text-[var(--ink-2)]">
       {a.test && <strong>{a.test.label}</strong>}
       <p>{a.headline}</p>
+      <p>{JOURNEY.note}</p>
       <p>{a.evidence.text}. {PHONE.area}</p>
       {a.actions.map((action) => <p key={action.kind}>{action.text}</p>)}
       <h3 className="ca-subtitle">{PHONE.stations}</h3>

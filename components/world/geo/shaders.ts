@@ -331,6 +331,20 @@ if (!roof && ((style > 0.5 && style < 2.5) || style > 6.5)) {
   vec3 glass = style > 1.5 ? vec3(0.38, 0.50, 0.58) : vec3(0.42, 0.47, 0.50);
   base = mix(base, glass, win * 0.75);
 }`}
+// Close Delhi facades: framed glass, floor bands and subtle plaster variation.
+if (!roof && uSaturation < .6 && distance(cameraPosition, vMbWorld) < 45.) {
+  vec2 cell = vec2(dot(vMbWorld.xz, normalize(vec2(-wn.z, wn.x))) / .34, vMbWorld.y / .33);
+  vec2 st = fract(cell);
+  vec2 edge = min(st,1.-st);
+  float frame = step(.135,edge.x)*step(.19,edge.y);
+  float glass = step(.17,edge.x)*step(.225,edge.y);
+  float reflection = mbHash(floor(cell)+shade*100.);
+  base *= .96+.06*mbHash(floor(vMbWorld.xz*90.)+floor(vMbWorld.y*100.));
+  base *= mix(.83,1.,smoothstep(.0,.06,edge.y));
+  base = mix(base,vec3(.27,.26,.24),frame);
+  base = mix(base,vec3(.24,.33,.41)*(.66+reflection*.65),glass);
+  base = mix(base,vec3(.63,.61,.57),glass*step(.486,st.x)*step(st.x,.514));
+}
 // Gentle variation so large districts do not look flat.
 base *= 0.94 + 0.08 * shade;
 // Quieter cities: everyday buildings toward grey; schools and offices keep their tone.

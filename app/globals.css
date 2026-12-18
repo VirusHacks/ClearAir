@@ -663,6 +663,8 @@ body {
 .ca-bottom { bottom: max(12px, env(safe-area-inset-bottom)); }
 .ca-top button, .ca-bottom button, .ca-card { pointer-events: auto; }
 .ca-card { background: var(--panel-solid); padding: 16px; max-height: 54dvh; overflow-y: auto; overscroll-behavior: contain; }
+.ca-journey .ca-link[aria-pressed="true"] { background: var(--ink); color: var(--panel-solid); }
+.ca-journey .ca-bottom, .ca-journey .ca-top { pointer-events: auto; }
 .ca-map button { cursor: pointer; touch-action: manipulation; }
 .ca-map button:focus-visible, .ca-map input:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .ca-map button:disabled { cursor: default; }

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Planner } from "@/components/plan/Planner";
 import { SMOG_COLOR, smogOpacity } from "@/lib/design/tokens";
 import { PHONE } from "@/lib/plan/copy";
+import { useJourney } from "@/store/journey";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
 import { airView, usePlanStore } from "@/store/plan-store";
 import { DELHI_VIEW } from "../world/geo/city";
@@ -14,6 +15,7 @@ const GeoCanvas = dynamic(() => import("../world/geo/GeoCanvas"), { ssr: false }
 
 export default function DelhiMap() {
   const [webgl, setWebgl] = useState<boolean | null>(null);
+  const preview = useJourney((s) => !!s.track);
   const error = useDelhiMapStore((s) => s.assets.error);
   const pm25 = usePlanStore((s) => airView(s.answer, s.slider)?.pm25 ?? null);
   useEffect(() => {
@@ -35,7 +37,7 @@ export default function DelhiMap() {
         <div className="absolute inset-0 z-10" aria-hidden>
           <GeoCanvas city={DELHI_VIEW} store={useDelhiMapStore} fallbackText={PHONE.noMap} />
         </div>
-        <div className="pointer-events-none absolute inset-0 z-[15] overflow-hidden"><MapLabels /></div>
+        {!preview && <div className="pointer-events-none absolute inset-0 z-[15] overflow-hidden"><MapLabels /></div>}
       </>}
       <Planner unavailable={unavailable} />
     </main>
