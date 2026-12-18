@@ -1,4 +1,5 @@
 import type { AqiCategory, DominantPollutant } from "../types/air-quality";
+import { AQI_COLORS, AQI_GRADIENT } from "./design/tokens";
 
 export interface AqiBand {
   category: AqiCategory;
@@ -11,14 +12,14 @@ export interface AqiBand {
   advice: string;
 }
 
-/** Indian National AQI bands (CPCB). Single source of truth for the UI. */
+/** Indian National AQI bands (CPCB): thresholds and wording here, colours from lib/design/tokens.ts. */
 export const AQI_BANDS: readonly AqiBand[] = [
-  { category: "Good", min: 0, max: 50, color: "#2f9e44", ink: "#ffffff", short: "GOOD", advice: "Minimal impact." },
-  { category: "Satisfactory", min: 51, max: 100, color: "#94c947", ink: "#1f2a10", short: "SATIS", advice: "Minor discomfort for sensitive people." },
-  { category: "Moderate", min: 101, max: 200, color: "#f5c518", ink: "#3a2c00", short: "MOD", advice: "Breathing discomfort for people with lung or heart disease." },
-  { category: "Poor", min: 201, max: 300, color: "#f08c00", ink: "#ffffff", short: "POOR", advice: "Breathing discomfort for most people on prolonged exposure." },
-  { category: "Very Poor", min: 301, max: 400, color: "#e03131", ink: "#ffffff", short: "V.POOR", advice: "Respiratory illness on prolonged exposure." },
-  { category: "Severe", min: 401, max: 500, color: "#7d1d2f", ink: "#ffffff", short: "SEVERE", advice: "Affects healthy people; serious impact on those with existing disease." },
+  { category: "Good", min: 0, max: 50, ...AQI_COLORS["Good"], short: "GOOD", advice: "Minimal impact." },
+  { category: "Satisfactory", min: 51, max: 100, ...AQI_COLORS["Satisfactory"], short: "SATIS", advice: "Minor discomfort for sensitive people." },
+  { category: "Moderate", min: 101, max: 200, ...AQI_COLORS["Moderate"], short: "MOD", advice: "Breathing discomfort for people with lung or heart disease." },
+  { category: "Poor", min: 201, max: 300, ...AQI_COLORS["Poor"], short: "POOR", advice: "Breathing discomfort for most people on prolonged exposure." },
+  { category: "Very Poor", min: 301, max: 400, ...AQI_COLORS["Very Poor"], short: "V.POOR", advice: "Respiratory illness on prolonged exposure." },
+  { category: "Severe", min: 401, max: 500, ...AQI_COLORS["Severe"], short: "SEVERE", advice: "Affects healthy people; serious impact on those with existing disease." },
 ] as const;
 
 export const AQI_MAX = 500;
@@ -111,11 +112,4 @@ export function aqiFromConcentrations(pm25: number, pm10: number): number {
  * neighbouring zones blend instead of stepping. Discrete UI elements must
  * use `getAqiColor` instead.
  */
-export const AQI_GRADIENT_STOPS: readonly (readonly [number, string])[] = [
-  [0, "#2f9e44"],
-  [75, "#94c947"],
-  [150, "#f5c518"],
-  [250, "#f08c00"],
-  [350, "#e03131"],
-  [450, "#7d1d2f"],
-];
+export const AQI_GRADIENT_STOPS: readonly (readonly [number, string])[] = AQI_GRADIENT;
