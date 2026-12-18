@@ -115,10 +115,11 @@ interface PlanState {
   places: Partial<Record<Place, GeoPoint>>;
   savePlace(place: Place): void;
   clearPlan(): void;
+  disconnect(): void;
   trip: TripInput;
   answer: TripAnswer | null;
   /** "empty": there is no trip to load yet. */
-  status: "idle" | "empty" | "loading" | "ready" | "error";
+  status: "idle" | "empty" | "loading" | "ready" | "offline" | "error";
   error: string | null;
   /** Development fixture name (from the page URL); the API refuses it outside development. */
   fixture: string | null;
@@ -153,6 +154,11 @@ export const usePlanStore = create<PlanState>()(
         if (!trip.to) return;
         set({ places: { ...places, [place]: roundPoint(trip.to) }, trip: { ...trip, purpose: place === "school" ? "school" : undefined } });
       },
+      disconnect: () => {
+        inflight?.abort();
+        const { from, to } = get().trip;
+        if (from && to) set({ answer: null, status: "offline", error: null });
+      },
       clearPlan: () => {
         inflight?.abort();
         set({ trip: emptyTrip, places: {}, answer: null, error: null, status: "empty", slider: departureSlider(null) });
@@ -183,6 +189,7 @@ export const usePlanStore = create<PlanState>()(
           set({ status: "empty", answer: null, error: null });
           return;
         }
+        if (typeof navigator !== "undefined" && navigator.onLine === false) return get().disconnect();
         const ctrl = new AbortController();
         inflight = ctrl;
         set({ status: "loading", answer: null, error: null });
@@ -204,7 +211,7 @@ export const usePlanStore = create<PlanState>()(
       // window.localStorage: on the server there is none (Node 26 has its own localStorage global; not that).
       storage: createJSONStorage(() => window.localStorage),
       // Remember manual pins and saved destinations, never a GPS fix or an answer.
-      partialize: rememberedPlan,
+      partialize: (s: PlanState) => rememberedPlan(s),
     },
   ),
 );

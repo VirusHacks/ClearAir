@@ -109,3 +109,20 @@ describe("home on this device", () => {
     }
   });
 });
+
+it("removes the current advice when the device loses connectivity and permits retry", async () => {
+  const s = usePlanStore.getState();
+  s.setTrip({ from: LAJPAT, to: CP });
+
+  vi.stubGlobal("fetch", async () => Response.json(answer));
+  try {
+    await s.load();
+    expect(usePlanStore.getState().answer).toEqual(answer);
+    s.disconnect();
+    expect(usePlanStore.getState()).toMatchObject({ status: "offline", answer: null });
+    await s.load();
+    expect(usePlanStore.getState().status).toBe("ready");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
