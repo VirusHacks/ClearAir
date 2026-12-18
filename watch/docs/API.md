@@ -1,13 +1,16 @@
-# Aura watch API (v1)
+# ClearAir watch API
 
-> **Production:** the watch and iPhone apps talk to the CDK backend in [`cloud/`](../../cloud/README.md)
-> (`ApiUrl` stack output), authenticated with Cognito JWTs (`Authorization: Bearer …`) instead of the
-> API-key headers below. Readings come from the **live pipeline** (CPCB / DPCC stations, CAMS where no
-> station is near): they have `"simulated": false` and `"provenance": "verified"`, and alerts raised
-> from them have `"source": "LIVE"`. Readings fall back to the scenario model (`"simulated": true`)
-> only when no live snapshot younger than 2 h exists. Extra public reads: `GET /v1/air/live` and
-> `GET /v1/air/history?hours=24`. The route shapes below are shared by both backends; this document
-> also covers the local Node development server (`backend/dev-server.mjs`).
+The web planner and watch share the ClearAir API in [cloud](../../cloud/README.md). The [local setup](../README.md) uses its in-memory server. The watch API base URL is empty until configured.
+
+1. The watch requests `POST /v1/pairing` and holds the secret in memory. It displays the six-character code.
+2. The signed-in planner sends `POST /v1/pairing/claim` with `code` and an optional `trip`. The trip uses the same string fields as the planner query. Its required fields are `from`, `to` and `mode`. Optional fields are `leave` (ISO time) and `purpose` (school). The local server additionally accepts a named development fixture. GPS fixes and extra fields are excluded.
+3. The watch polls `GET /v1/pairing/{pairingId}` with `x-pairing-secret`. The plan is visible only while approved and unexpired. The ten-minute pairing is consumed during Cognito custom authentication, or on the approved development response carrying the trip. Consumption clears the plan from the pairing record.
+4. The watch keeps the approved plan locally and requests `GET /v1/trip`. The version 1 response includes `glance.title`, `glance.actions`, `glance.fog` and `glance.source`. The watch renders this server copy directly. The phone requests the same endpoint through its validated Next.js proxy. Development fixtures stay labelled. The watch uses `samples` for local matching.
+5. The existing `x-aeroscope-client` header and legacy `aeroscopeAlert` payload key remain compatible. The Stage 6 watch does not register for remote notifications or publish GPS updates.
+
+## Legacy backend reference
+
+The remaining sections describe the earlier dashboard and standalone backend. They are retained for the older clients and contract tests. Use the ClearAir instructions above for the current app.
 
 Contract between the Apple Watch / iPhone apps (`AeroscopeKit/Networking`) and the
 watch backend (`backend/src/app.mjs`). Both sides are tested against it: Swift unit
