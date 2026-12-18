@@ -164,3 +164,8 @@ Each stage appends one entry when it finishes: what was done, what changed from 
 
 - A low sun, cool shadows, depth-based mist, lamp and vehicle halos, road sheen and illuminated particles now follow the moving view. The sun is composed relative to the initial bearing for the illustration. The optional Winter mist control illustrates 100 m visibility without changing measured or forecast AQI. The moving inset uses the same local street graph.
 - Checked Chrome at 390 × 844. See `.cache/screenshots/journey/winter-car-street.png`, `winter-car-mist.png` and `winter-car-clean.png`. Web lint, typecheck, 295 tests and the Webpack build passed. The shader is illustrative. On-device GPU performance remains unverified.
+
+## Stage 6 — Pairing decision before implementation (2026-12-18)
+
+- Keep the existing watch-generated code and authenticated web claim. Include the manually saved, rounded trip in the existing conditional approval. Only the watch holding the pairing secret can read it during the approved, unexpired window. Remove it on consumption, retain the saved plan on the watch and clear it on sign-out. GPS origins require a manually selected pin first.
+- This avoids another user record, sync service or new auth route. Pair again to replace the plan. The watch requests a fresh answer from /v1/trip. Keep x-aeroscope-client and aeroscopeAlert compatible. Local notifications only.
