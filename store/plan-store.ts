@@ -17,7 +17,15 @@ import { TRIP_MODES, type TripMode } from "../lib/plan/config";
 import type { FogLevel, TimelineHour, TripAnswer } from "../lib/plan/types";
 import type { GeoPoint } from "../types/api";
 
-export type Place = "office" | "school";
+import { publicPlaces, roundPoint, same } from "../lib/plan/places";
+export { roundPoint } from "../lib/plan/places";
+
+export type Place = "office" | "school" | "home" | `custom-${string}`;
+type PlaceBook = {
+  places: Partial<Record<Place, GeoPoint>>;
+  labels: Partial<Record<Place, string>>;
+  recent: string[];
+};
 export interface TripInput {
   /** A device fix is usable only in memory. Manual pins may be remembered. */
   gps?: boolean;
@@ -43,12 +51,6 @@ export interface AirView {
   pm25: number | null;
   visibilityM: number | null;
   fogLevel: FogLevel;
-}
-
-const round3 = (v: number) => Math.round(v * 1000) / 1000;
-
-export function roundPoint(p: GeoPoint): GeoPoint {
-  return { lat: round3(p.lat), lon: round3(p.lon) };
 }
 
 /** The /api/trip query string, or null until both ends are set. */
@@ -111,9 +113,14 @@ export function departureSlider(answer: TripAnswer | null): SliderPosition {
   return { kind: "later", index: Math.max(0, index) };
 }
 
-interface PlanState {
-  places: Partial<Record<Place, GeoPoint>>;
-  savePlace(place: Place): void;
+interface PlanState extends PlaceBook {
+  removed: Partial<PlaceBook> | null;
+  savePlace(place: Place, end?: "from"|"to", label?:string): void;
+  renamePlace(place: Place, label:string):void;
+  removePlace(place:Place):void;
+  undoRemoval():void;
+  rememberPublic(id:string):void;
+  forgetRecent(id?:string):void;
   clearPlan(): void;
   disconnect(): void;
   trip: TripInput;
@@ -132,9 +139,9 @@ interface PlanState {
 
 const emptyTrip: TripInput = { from: null, to: null, mode: "metro", leaveAt: null };
 
-export function rememberedPlan({ trip, places }: Pick<PlanState, "trip" | "places">) {
+export function rememberedPlan({ trip, places, labels, recent }: PlaceBook & {trip:TripInput}) {
   return {
-    places,
+    places, labels, recent,
     trip: {
       ...trip,
       from: !trip.gps && trip.from ? roundPoint(trip.from) : null,
@@ -148,11 +155,41 @@ let inflight: AbortController | null = null;
 export const usePlanStore = create<PlanState>()(
   persist(
     (set, get) => ({
-      places: {},
-      savePlace: (place) => {
-        const { trip, places } = get();
-        if (!trip.to) return;
-        set({ places: { ...places, [place]: roundPoint(trip.to) }, trip: { ...trip, purpose: place === "school" ? "school" : undefined } });
+      places: {}, labels:{}, recent:[], removed:null,
+      savePlace: (place,end="to",label) => {
+        const { trip, places,labels } = get();
+        const point=trip[end];
+        if (!point || (end==="from" && trip.gps)) return;
+        const next={ ...places, [place]: roundPoint(point) };
+        const purpose=place==="school" ? (same(next.school,trip.to)?"school":undefined) :
+          end==="to" && place==="office" ? undefined : trip.purpose;
+        set({places:next,labels:label?.trim()?{...labels,[place]:label.trim()}:labels,trip:{...trip,purpose},removed:null});
+      },
+      renamePlace:(id,label)=>{
+        if(get().places[id] && label.trim()) set({labels:{...get().labels,[id]:label.trim()},removed:null});
+      },
+      removePlace:(id)=>{
+        const {places,labels,trip}=get();
+        if (!places[id]) return;
+        const next={...places},names={...labels};
+        delete next[id];
+        delete names[id];
+        set({places:next,labels:names,removed:{places,labels},
+          trip:id==="school" && same(trip.to,places.school) ? {...trip,purpose:undefined}:trip});
+      },
+      rememberPublic:(id)=>{
+        if(!publicPlaces.has(id)) return;
+        set({recent:[id,...get().recent.filter(item=>item!==id)].slice(0,6),removed:null});
+      },
+      forgetRecent:(id)=>{
+        const {recent}=get();
+        set({recent:id?recent.filter(item=>item!==id):[],removed:{recent}});
+      },
+      undoRemoval:()=>{
+        const {removed,trip,places}=get();
+        if (!removed) return;
+        const restoreSchool=removed.places?.school && !places.school && same(removed.places.school,trip.to);
+        set({...removed,removed:null,trip:restoreSchool?{...trip,purpose:"school"}:trip});
       },
       disconnect: () => {
         inflight?.abort();
@@ -161,7 +198,7 @@ export const usePlanStore = create<PlanState>()(
       },
       clearPlan: () => {
         inflight?.abort();
-        set({ trip: emptyTrip, places: {}, answer: null, error: null, status: "empty", slider: departureSlider(null) });
+        set({ trip: emptyTrip, places: {},labels:{},recent:[],removed:null, answer: null, error: null, status: "empty", slider: departureSlider(null) });
       },
       trip: emptyTrip,
       answer: null,
@@ -174,7 +211,7 @@ export const usePlanStore = create<PlanState>()(
           trip: {
             ...s.trip,
             ...("from" in patch ? { gps: false } : {}),
-            ...("to" in patch ? { purpose: undefined } : {}),
+            ...("to" in patch ? { purpose: patch.to && same(roundPoint(patch.to),s.places.school) ? "school" as const : undefined } : {}),
             ...patch,
             ...(patch.from ? { from: roundPoint(patch.from) } : {}),
             ...(patch.to ? { to: roundPoint(patch.to) } : {}),

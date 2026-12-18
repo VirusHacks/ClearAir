@@ -64,3 +64,50 @@ it("opens the map at the forecast hour used by a future departure", async () => 
   const { slider } = store.getState();
   expect(future.timeline[slider.index].time).toBe("2026-12-19T05:00:00.000Z");
 });
+
+it("retains version 1 Office and School, saves only manual pins, and undoes removal", async () => {
+  const old = {state:{trip,places:{office:CP,school:LAJPAT}},version:1};
+  vi.stubGlobal("window", {localStorage:{getItem:()=>JSON.stringify(old),setItem:vi.fn()}});
+  vi.resetModules();
+  const {usePlanStore:store}=await import("./plan-store");
+  const s=store.getState();
+  expect(s.places).toEqual(old.state.places);
+  s.setTrip({from:{lat:28.62512,lon:77.23456},gps:true});
+  s.savePlace("home","from");
+  expect(store.getState().places.home).toBeUndefined();
+  s.setTrip({from:{lat:28.62512,lon:77.23456}});
+  s.savePlace("home","from");
+  s.savePlace("custom-gym","to","Gym");
+  s.renamePlace("custom-gym","Training");
+  expect(store.getState().places.home).toEqual({lat:28.625,lon:77.235});
+  s.removePlace("custom-gym");
+  expect(store.getState().places["custom-gym"]).toBeUndefined();
+  expect(vi.mocked(window.localStorage.setItem).mock.calls.at(-1)![1]).not.toContain("Training");
+  s.undoRemoval();
+  expect(store.getState().labels["custom-gym"]).toBe("Training");
+  expect(store.getState().places["custom-gym"]).toEqual(CP);
+  s.setTrip({to:LAJPAT});
+  expect(store.getState().trip.purpose).toBe("school");
+  s.removePlace("school");
+  expect(store.getState().trip.purpose).toBeUndefined();
+  s.undoRemoval();
+  expect(store.getState().trip.purpose).toBe("school");
+});
+
+it("only remembers selected catalogue IDs, with individual removal, clear, undo and full erasure",async()=>{
+  const store=await readyStore();
+  const {catalogue}=await import("../lib/plan/places");
+  const [a,b]=catalogue;
+  const s=store.getState();
+  for(const id of [a.id,b.id,"arbitrary search",a.id]) s.rememberPublic(id);
+  expect(store.getState().recent).toEqual([a.id,b.id]);
+  s.forgetRecent(a.id);
+  expect(store.getState().recent).toEqual([b.id]);
+  s.forgetRecent();
+  expect(store.getState().recent).toEqual([]);
+  s.undoRemoval();
+  expect(store.getState().recent).toEqual([b.id]);
+  s.clearPlan();
+  s.undoRemoval();
+  expect(store.getState()).toMatchObject({recent:[],labels:{},places:{}});
+});
