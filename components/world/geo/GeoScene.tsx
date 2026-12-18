@@ -15,6 +15,9 @@ import { Landmarks } from "./Landmarks";
 import { Life } from "./Life";
 import { FireMarkers, MetroStations, SelectionRing, StationPins } from "./Markers";
 import { Networks } from "./Networks";
+import { Fog } from "./Fog";
+import { Smog } from "./Smog";
+import { Trip } from "./Trip";
 import { bindAssets, shared, writeZoneData } from "./shaders";
 
 export interface GeoQuality {
@@ -111,7 +114,7 @@ export function GeoScene({ assets, quality, onIndex }: { assets: GeoAssets; qual
     <>
       <Clock />
       {f.airZones ? <DataBridge assets={assets} onIndex={onIndex} /> : <NoZones />}
-      <Lighting hazeAqi={f.airZones ? avgAqi : null} />
+      <Lighting hazeAqi={f.airZones ? avgAqi : null} distanceFog={!f.air} />
       <GeoCamera assets={assets} />
       <Interaction assets={assets} />
       <LabelProjector />
@@ -124,6 +127,13 @@ export function GeoScene({ assets, quality, onIndex }: { assets: GeoAssets; qual
       {f.airZones && layers.stations && <StationPins assets={assets} />}
       {f.airZones && layers.fires && <FireMarkers assets={assets} />}
       <SelectionRing assets={assets} />
+      {f.air && (
+        <>
+          <Trip assets={assets} />
+          <Smog assets={assets} />
+          <Fog assets={assets} />
+        </>
+      )}
       {f.airZones && layers.wind && weather && <Wind windFrom={weather.windFrom} speed={weather.windSpeed} />}
       {f.weather && layers.weather && weather && (weather.precipitation ?? 0) > 0.05 && <Rain intensity={weather.precipitation ?? 0} />}
       {f.weather && layers.weather && <Clouds assets={assets} cover={weather?.cloudCover ?? 25} />}

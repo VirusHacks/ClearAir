@@ -3,8 +3,8 @@
  * are, its projection, the camera's home view and which features are drawn.
  * The assets themselves come from scripts/geo (one config per city there).
  */
-import { DELHI_ORIGIN, delhiToWorld } from "@/lib/cities/delhi-bounds";
-import { mumbaiToWorld } from "@/lib/cities/mumbai-bounds";
+import { DELHI_ORIGIN, delhiToWorld } from "../../../lib/cities/delhi-bounds";
+import { mumbaiToWorld } from "../../../lib/cities/mumbai-bounds";
 import type { CameraView } from "@/store/geo-scene";
 
 export interface GeoCityView {
@@ -42,6 +42,8 @@ export interface GeoCityView {
     airZones: boolean;
     /** Markers at metro stations. */
     metroStations: boolean;
+    /** ClearAir's trip layers from store/plan-store.ts: smog, fog, the route, its pins and stations. */
+    air: boolean;
   };
   /** Shown with the map, always visible. */
   attribution: string;
@@ -66,7 +68,7 @@ export const MUMBAI_VIEW: GeoCityView = {
   nearDistance: 1000,
   maxTiles: 24,
   buildingSaturation: 1,
-  features: { sea: true, landmarks: true, life: true, weather: true, airZones: true, metroStations: false },
+  features: { sea: true, landmarks: true, life: true, weather: true, airZones: true, metroStations: false, air: false },
   attribution: "© OpenStreetMap contributors · AWS Terrain Tiles · CAMS / Open-Meteo",
 };
 
@@ -81,7 +83,7 @@ export const DELHI_VIEW: GeoCityView = {
     return { target: [x, 0, z], distance: 1900, polar: 0.62, azimuth: 0.18 };
   })(),
   introFlight: false,
-  maxDistance: 2600,
+  maxDistance: 6200,
   smallGround: false,
   frameloop: "demand",
   // The whole 10 km area (25 tiles of 2 km) is shown at once: no overview layer.
@@ -89,7 +91,7 @@ export const DELHI_VIEW: GeoCityView = {
   nearDistance: Infinity,
   maxTiles: 25,
   buildingSaturation: 0.45,
-  features: { sea: false, landmarks: false, life: false, weather: false, airZones: false, metroStations: true },
+  features: { sea: false, landmarks: false, life: false, weather: false, airZones: false, metroStations: true, air: true },
   attribution: "© OpenStreetMap contributors · AWS Terrain Tiles",
 };
 

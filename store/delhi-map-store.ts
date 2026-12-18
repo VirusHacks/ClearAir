@@ -2,9 +2,8 @@
 
 /**
  * State the Delhi 3D map needs (store/geo-scene.ts). Delhi has its own store,
- * never Mumbai's. In Stage 3 the map shows geography only: no air zones,
- * no live layers, daylight. The trip and the air arrive in later stages
- * (store/plan-store.ts), which the scene will read, never write.
+ * never Mumbai's: daylight, no air zones or live layers. The trip and its air
+ * come from store/plan-store.ts, which the scene only reads.
  */
 import { create } from "zustand";
 import { cityKpis } from "@/lib/cities/mumbai-air";
@@ -45,5 +44,6 @@ export const useDelhiMapStore = create<DelhiMapState>()((set) => ({
   select: (selection) => set({ selection }),
   setHoverZone: (hoverZone) => set({ hoverZone }),
   setZoomLevel: () => undefined,
+  flyTo: (view) => set({ cameraRequest: { view, nonce: Math.random() } }),
   setAssets: (a) => set((s) => ({ assets: { ...s.assets, ...a } })),
 }));

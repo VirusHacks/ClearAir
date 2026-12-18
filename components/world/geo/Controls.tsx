@@ -10,7 +10,7 @@ import { buildingOfTriangle, tileRegistry } from "./Buildings";
 import { cameraState, pickables } from "./camera-state";
 import { useGeoCity, useGeoStore } from "./context";
 import { groundY, zoneIndexAt } from "./geo";
-import { labelBus } from "./labels";
+import { labelBus, placeTripLabel } from "./labels";
 
 const { ACTION } = CameraControlsImpl;
 
@@ -74,38 +74,39 @@ export function GeoCamera({ assets }: { assets: GeoAssets }) {
       const el = e.target as HTMLElement | null;
       if (!c || (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable))) return;
       const step = c.distance * 0.08;
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       switch (e.key) {
         case "ArrowUp":
         case "w":
-          void c.forward(step, true);
+          void c.forward(step, smooth);
           break;
         case "ArrowDown":
         case "s":
-          void c.forward(-step, true);
+          void c.forward(-step, smooth);
           break;
         case "ArrowLeft":
         case "a":
-          void c.truck(-step, 0, true);
+          void c.truck(-step, 0, smooth);
           break;
         case "ArrowRight":
         case "d":
-          void c.truck(step, 0, true);
+          void c.truck(step, 0, smooth);
           break;
         case "q":
-          void c.rotate(0.15, 0, true);
+          void c.rotate(0.15, 0, smooth);
           break;
         case "e":
-          void c.rotate(-0.15, 0, true);
+          void c.rotate(-0.15, 0, smooth);
           break;
         case "+":
         case "=":
-          void c.dolly(c.distance * 0.25, true);
+          void c.dolly(c.distance * 0.25, smooth);
           break;
         case "-":
-          void c.dolly(-c.distance * 0.3, true);
+          void c.dolly(-c.distance * 0.3, smooth);
           break;
         case "r":
-          void apply(c, OVERVIEW, true);
+          void apply(c, OVERVIEW, smooth);
           break;
         default:
           return;
@@ -257,10 +258,12 @@ export function Interaction({ assets }: { assets: GeoAssets }) {
 /** Projects label anchors to screen space each frame and declutters them. */
 export function LabelProjector() {
   const { camera, size } = useThree();
+  // With on-demand rendering every frame counts: the last one before the camera rests must place the labels.
+  const everyFrame = useGeoCity().frameloop === "demand";
   const v = new THREE.Vector3();
   useFrame(() => {
     labelBus.frame++;
-    if (labelBus.frame % 2) return;
+    if (!everyFrame && labelBus.frame % 2) return;
     const d = cameraState.distance;
     const list = [...labelBus.anchors.entries()].sort((a, b) => b[1].priority - a[1].priority);
     const occupied: [number, number, number, number][] = [];
@@ -274,14 +277,26 @@ export function LabelProjector() {
         x = ((v.x + 1) / 2) * size.width;
         y = ((1 - v.y) / 2) * size.height;
       }
-      if (visible) {
-        const w = a.kind === "zone" ? 118 : a.kind === "station" ? 96 : 132;
+      if (visible && everyFrame) {
+        const rect = placeTripLabel(x, y, a.kind, size.width, size.height);
+        if (!rect) visible = false;
+        else {
+          const { left, top, width, height } = rect;
+          const box: [number, number, number, number] = [left, top - 14, left + width, top + height];
+          if (occupied.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) visible = false;
+          else occupied.push(box);
+          x = left + width / 2;
+          y = top;
+        }
+      } else if (visible) {
+        const w = a.kind === "zone" ? 118 : a.kind === "station" ? 96 : a.kind === "pin" ? 64 : 132;
         const box: [number, number, number, number] = [x - w / 2, y - 26, x + w / 2, y + 2];
         if (occupied.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) visible = false;
         else occupied.push(box);
       }
       labelBus.screen.set(key, { x, y, visible });
     }
+    for (const notify of labelBus.listeners) notify();
   });
   return null;
 }

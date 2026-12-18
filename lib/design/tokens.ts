@@ -46,6 +46,8 @@ export const AQI_GRADIENT: readonly (readonly [number, string])[] = [
 
 /** Smog: a warm brown-grey haze (particles of the same tone). */
 export const SMOG_COLOR = "#9a8b76";
+/** The darker specks that stand for smog particles in a legend swatch. */
+export const SMOG_SPECK_COLOR = "#5a4c38";
 /** Fog: one cool grey-blue scale, never mixed with the air. */
 export const FOG_COLOR = "#9fb3c8";
 /** No reliable reading: grey hatching, never an air colour. */
@@ -71,6 +73,14 @@ const hazeFraction = (pm25: number | null) =>
  */
 export function hazeDensity(pm25: number | null): number {
   return hazeFraction(pm25) ** 0.8;
+}
+
+/** The smog haze over the city is never more opaque than this (the map stays readable). */
+export const MAX_SMOG_OPACITY = 0.55;
+
+/** Opacity of the brown haze over the city, from PM2.5: a fixed share of hazeDensity. */
+export function smogOpacity(pm25: number | null): number {
+  return MAX_SMOG_OPACITY * hazeDensity(pm25);
 }
 
 /** Floating particles drawn, in proportion to PM2.5 above the start level. */

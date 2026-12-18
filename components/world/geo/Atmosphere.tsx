@@ -31,7 +31,7 @@ const PRESETS: Record<"day" | "sunset" | "night", LightPreset> = {
 };
 
 /** Sun, sky light, shadows and fog; the shadow frustum follows the camera target. */
-export function Lighting({ hazeAqi }: { hazeAqi: number | null }) {
+export function Lighting({ hazeAqi, distanceFog = true }: { hazeAqi: number | null; /** False when another layer (Smog) owns the scene's distance haze. */ distanceFog?: boolean }) {
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
   const { scene } = useThree();
@@ -89,6 +89,7 @@ export function Lighting({ hazeAqi }: { hazeAqi: number | null }) {
         cam.updateProjectionMatrix();
       }
     }
+    if (!distanceFog) return;
     fog.color.copy(c.fog);
     const near = d * (1.15 - hazeK * 0.35);
     fog.near = near;

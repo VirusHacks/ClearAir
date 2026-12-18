@@ -53,7 +53,7 @@ export default function GeoCanvas({ city, store, fallbackText, onIndex }: GeoCan
   const [quality] = useState(detectQuality);
   const [assets, setAssets] = useState<GeoAssets | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(() => document.hidden);
   const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, quality.mobile ? 1.5 : 1.75));
 
   useEffect(() => {
@@ -70,6 +70,7 @@ export default function GeoCanvas({ city, store, fallbackText, onIndex }: GeoCan
   useEffect(() => {
     const onVis = () => setHidden(document.hidden);
     document.addEventListener("visibilitychange", onVis);
+    onVis();
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
 

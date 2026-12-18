@@ -8,6 +8,8 @@ import {
   CLEAN_DAY_PM25,
   FOG_COLOR,
   MAX_PARTICLES,
+  MAX_SMOG_OPACITY,
+  smogOpacity,
   SMOG_COLOR,
   aqiColor,
   fogOpacity,
@@ -78,6 +80,13 @@ describe("haze and particles from PM2.5", () => {
   it("a clean day is AQI 50", () => {
     expect(CLEAN_DAY_AQI).toBe(50);
     expect(CLEAN_DAY_PM25).toBe(concentrationForIndex("PM2.5", 50));
+  });
+
+  it("the haze sheet's opacity follows the haze density and stays readable", () => {
+    for (let pm = 0; pm < 600; pm += 5) expect(smogOpacity(pm + 5)).toBeGreaterThanOrEqual(smogOpacity(pm));
+    expect(smogOpacity(5000)).toBe(MAX_SMOG_OPACITY);
+    expect(MAX_SMOG_OPACITY).toBeLessThan(0.7);
+    expect(smogOpacity(null)).toBe(0);
   });
 
   it("unknown PM2.5 draws no haze (the caller shows 'No reliable reading' instead)", () => {

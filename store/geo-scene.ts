@@ -64,6 +64,8 @@ export interface GeoSceneState {
   select(s: GeoSelection): void;
   setHoverZone(id: string | null): void;
   setZoomLevel(z: ZoomLevel): void;
+  /** Ask the camera to move (smoothly, or a cut under reduced motion). */
+  flyTo(view: CameraView): void;
   setAssets(a: Partial<GeoAssetsProgress>): void;
 }
 
