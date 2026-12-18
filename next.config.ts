@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  // `next dev` logs every request URL; a trip's query string holds the user's
+  // (rounded) coordinates, which ClearAir never logs.
+  logging: {
+    incomingRequests: { ignore: [/^\/api\/trip(\?|$)/] },
+  },
   // The 3D map moved from /simulation to /map; keep old links and bookmarks working.
   async redirects() {
     return [{ source: "/simulation", destination: "/map", permanent: true }];
