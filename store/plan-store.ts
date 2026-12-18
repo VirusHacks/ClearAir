@@ -113,7 +113,25 @@ export function departureSlider(answer: TripAnswer | null): SliderPosition {
   return { kind: "later", index: Math.max(0, index) };
 }
 
+/** Shared transport only. Requesting an option must not touch the active plan. */
+export async function fetchTrip(q:string,signal:AbortSignal):Promise<TripAnswer>{
+  const res=await fetch(`/api/trip?${q}`,{cache:"no-store",signal});
+  if (!res.ok) throw new Error("Trip unavailable");
+  const body=await res.json() as TripAnswer;
+  if (body.version!==1 || !body.trip || !Array.isArray(body.timeline)) throw new Error("Invalid answer");
+  // An explicit departure tomorrow can fall beyond the API's hourly strip.
+  // Use the returned route samples and trip-window visibility, never today's readings.
+  const time=body.air.forecastFor;
+  if(time && departureSlider(body).index===0 && body.timeline.length){
+    body.timeline.push({time,basis:"forecast",worst:body.air.worst,
+      samples:body.samples.map(({aqi,pm25})=>({aqi,pm25})),pm25:null,
+      visibilityM:body.fog.minVisibilityM,fogLevel:body.fog.level});
+  }
+  return body;
+}
+
 interface PlanState extends PlaceBook {
+  expiredDeparture:boolean;
   removed: Partial<PlaceBook> | null;
   savePlace(place: Place, end?: "from"|"to", label?:string): void;
   renamePlace(place: Place, label:string):void;
@@ -135,6 +153,7 @@ interface PlanState extends PlaceBook {
   setFixture(name: string | null): void;
   setSlider(s: SliderPosition): void;
   load(): Promise<void>;
+  expireDeparture():void;
 }
 
 const emptyTrip: TripInput = { from: null, to: null, mode: "metro", leaveAt: null };
@@ -155,6 +174,7 @@ let inflight: AbortController | null = null;
 export const usePlanStore = create<PlanState>()(
   persist(
     (set, get) => ({
+      expiredDeparture:false,
       places: {}, labels:{}, recent:[], removed:null,
       savePlace: (place,end="to",label) => {
         const { trip, places,labels } = get();
@@ -198,7 +218,7 @@ export const usePlanStore = create<PlanState>()(
       },
       clearPlan: () => {
         inflight?.abort();
-        set({ trip: emptyTrip, places: {},labels:{},recent:[],removed:null, answer: null, error: null, status: "empty", slider: departureSlider(null) });
+        set({ trip: emptyTrip,expiredDeparture:false, places: {},labels:{},recent:[],removed:null, answer: null, error: null, status: "empty", slider: departureSlider(null) });
       },
       trip: emptyTrip,
       answer: null,
@@ -208,6 +228,7 @@ export const usePlanStore = create<PlanState>()(
       slider: { kind: "later", index: 0 },
       setTrip: (patch) =>
         set((s) => ({
+          expiredDeparture:false,
           trip: {
             ...s.trip,
             ...("from" in patch ? { gps: false } : {}),
@@ -219,6 +240,12 @@ export const usePlanStore = create<PlanState>()(
         })),
       setFixture: (fixture) => set({ fixture }),
       setSlider: (slider) => set({ slider }),
+      expireDeparture:()=>{
+        const {trip}=get();
+        if(trip.leaveAt && !(Date.parse(trip.leaveAt)>Date.now())) {
+          set({trip:{...trip,leaveAt:null},expiredDeparture:true});
+        }
+      },
       load: async () => {
         inflight?.abort();
         const q = tripQuery(get().trip, get().fixture);
@@ -231,10 +258,8 @@ export const usePlanStore = create<PlanState>()(
         inflight = ctrl;
         set({ status: "loading", answer: null, error: null });
         try {
-          const res = await fetch(`/api/trip?${q}`, { cache: "no-store", signal: ctrl.signal });
-          const body = (await res.json()) as TripAnswer | { error: string };
+          const body=await fetchTrip(q,ctrl.signal);
           if (ctrl.signal.aborted) return;
-          if (!res.ok || "error" in body) throw new Error("error" in body ? body.error : `HTTP ${res.status}`);
           set({ answer: body, status: "ready", slider: departureSlider(body) });
         } catch (err) {
           if (ctrl.signal.aborted) return;
