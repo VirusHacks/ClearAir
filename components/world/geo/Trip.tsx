@@ -147,6 +147,7 @@ export function Trip({ assets }: { assets: GeoAssets }) {
   const city = useGeoCity();
   const store = useGeoStore();
   const { invalidate, camera, size } = useThree();
+  const bottomInset = store((s) => s.bottomInset ?? 340);
 
   const pts = useMemo(
     () =>
@@ -237,14 +238,14 @@ export function Trip({ assets }: { assets: GeoAssets }) {
         minDistance: 140,
         maxDistance: city.maxDistance,
         // The legend at the top and the slider at the bottom cover part of the map (components/app/DelhiMap.tsx).
-        insetTop: 0.3,
-        insetBottom: 0.27,
+        insetTop: 0.22,
+        insetBottom: Math.min(0.6, (bottomInset + 16) / size.height),
       },
     );
     store.getState().flyTo({ ...v, target: [v.target[0], groundY(assets.terrain, v.target[0], v.target[2]), v.target[2]] });
-    // Only a new trip moves the camera; resizing does not.
+    // Reframe when the sheet changes height, never on a forecast step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tripKey]);
+  }, [tripKey, bottomInset, size.width, size.height]);
 
   if (!answer || !ends) return null;
   return (

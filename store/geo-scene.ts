@@ -61,6 +61,9 @@ export interface GeoSceneState {
   cameraRequest: { view: CameraView; nonce: number } | null;
   /** Simulation clock (ms since epoch) driving lights, trains and traffic; 0 = now. */
   clock: number;
+  /** Height occupied by the trip card and attribution in CSS pixels. */
+  bottomInset?: number;
+  pickGround?: (x: number, z: number) => void;
   select(s: GeoSelection): void;
   setHoverZone(id: string | null): void;
   setZoomLevel(z: ZoomLevel): void;

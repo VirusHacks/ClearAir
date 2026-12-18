@@ -652,3 +652,42 @@ body {
   border: 1px solid var(--line);
   color: var(--ink-2);
 }
+
+/* The planner floats over the map. Only the controls capture taps. */
+.ca-map { color: var(--ink); --panel-strong: var(--panel-solid); }
+.ca-top, .ca-bottom {
+  position: absolute; z-index: 20; left: 50%; transform: translateX(-50%);
+  width: min(100% - 24px, 420px); pointer-events: none;
+}
+.ca-top { top: max(12px, env(safe-area-inset-top)); }
+.ca-bottom { bottom: max(12px, env(safe-area-inset-bottom)); }
+.ca-top button, .ca-bottom button, .ca-card { pointer-events: auto; }
+.ca-card { background: var(--panel-solid); padding: 16px; max-height: 54dvh; overflow-y: auto; overscroll-behavior: contain; }
+.ca-map button { cursor: pointer; touch-action: manipulation; }
+.ca-map button:focus-visible, .ca-map input:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.ca-map button:disabled { cursor: default; }
+.ca-map button svg, .ca-detail svg { flex-shrink: 0; }
+.ca-icon, .ca-place, .ca-primary, .ca-chip, .ca-link, .ca-row {
+  display: flex; align-items: center; gap: 7px; min-width: 44px; min-height: 44px;
+  font-size: 13px; font-weight: 600; justify-content: center;
+}
+.ca-icon { width: 44px; border-radius: 50%; }
+.ca-row { width: 100%; justify-content: start; padding: 0 8px; font-size: 15px; border-bottom: 1px solid var(--line); }
+.ca-place { justify-content: start; padding: 0 5px; }
+.ca-chip, .ca-primary { padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-solid); }
+.ca-top .ca-chip { box-shadow: var(--shadow); }
+.ca-chip[aria-pressed="true"] { border-color: var(--ink); }
+.ca-primary { width: 100%; color: var(--panel-solid); background: var(--ink); font-size: 14px; }
+.ca-link:hover, .ca-place:hover, .ca-row:hover, .ca-icon:hover { background: var(--hover); }
+.ca-chip:hover { border-color: var(--ink-2); }
+.ca-note { font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.ca-detail { display: flex; gap: 9px; align-items: flex-start; margin-top: 10px; font-size: 15px; line-height: 1.35; }
+.ca-detail svg { width: 18px; height: 18px; margin-top: 1px; }
+.ca-subtitle { color: var(--ink); font-weight: 650; font-size: 16px; padding-top: 6px; }
+.ca-trust { border: 1.5px solid currentColor; border-radius: 7px; padding: 3px 7px; font-weight: 600; }
+.ca-medium { border-style: dashed; }
+.ca-low { border-style: dotted; }
+.ca-unavailable { background: repeating-linear-gradient(135deg, transparent 0 4px, var(--line) 4px 6px); }
+@media (prefers-reduced-motion: reduce) {
+  .ca-map *, .ca-map *::before, .ca-map *::after { animation: none !important; transition: none !important; }
+}

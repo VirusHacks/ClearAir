@@ -72,7 +72,7 @@ export function GeoCamera({ assets }: { assets: GeoAssets }) {
     const onKey = (e: KeyboardEvent) => {
       const c = ref.current;
       const el = e.target as HTMLElement | null;
-      if (!c || (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable))) return;
+      if (!c || (el && (el.closest("dialog, button, select") || el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable))) return;
       const step = c.distance * 0.08;
       const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       switch (e.key) {
@@ -185,6 +185,11 @@ export function Interaction({ assets }: { assets: GeoAssets }) {
     const pick = (e: PointerEvent) => {
       const r = toRay(e);
       const ground = groundHit(r.ray, assets);
+      const { pickGround } = store.getState();
+      if (pickGround) {
+        if (ground) pickGround(ground.x, ground.z);
+        return;
+      }
       const groundDist = ground ? ground.distanceTo(r.ray.origin) : Infinity;
       const hits = r.intersectObjects([...pickables], true);
       const sel = store.getState();
@@ -259,6 +264,7 @@ export function Interaction({ assets }: { assets: GeoAssets }) {
 export function LabelProjector() {
   const { camera, size } = useThree();
   // With on-demand rendering every frame counts: the last one before the camera rests must place the labels.
+  const store = useGeoStore();
   const everyFrame = useGeoCity().frameloop === "demand";
   const v = new THREE.Vector3();
   useFrame(() => {
@@ -278,7 +284,7 @@ export function LabelProjector() {
         y = ((1 - v.y) / 2) * size.height;
       }
       if (visible && everyFrame) {
-        const rect = placeTripLabel(x, y, a.kind, size.width, size.height);
+        const rect = placeTripLabel(x, y, a.kind, size.width, size.height, store.getState().bottomInset);
         if (!rect) visible = false;
         else {
           const { left, top, width, height } = rect;

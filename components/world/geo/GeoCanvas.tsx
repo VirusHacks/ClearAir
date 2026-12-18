@@ -60,7 +60,12 @@ export default function GeoCanvas({ city, store, fallbackText, onIndex }: GeoCan
     let alive = true;
     loadGeoAssets({ base: city.base, smallGround: city.smallGround && quality.mobile, gzipBinaries: city.gzipBinaries, onProgress: (p) => store.getState().setAssets(p) })
       .then((a) => alive && setAssets(a))
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => {
+        if (!alive) return;
+        const message = e instanceof Error ? e.message : String(e);
+        setError(message);
+        store.getState().setAssets({ error: message });
+      });
     return () => {
       alive = false;
     };

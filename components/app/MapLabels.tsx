@@ -43,18 +43,19 @@ export function MapLabels() {
             const name = s.name.replace(/, (New )?Delhi.*$/, "");
             const category = getAqiCategory(s.aqi);
             const reading = stationPinText(s.aqi, category, s.ageMin);
+            const label = selected === s.id ? `${category} ${s.aqi}` : name;
             return (
               <button
                 type="button"
                 key={s.id}
                 data-key={`station:${s.id}`}
-                aria-label={`${s.name} · ${reading}`}
+                aria-label={`${label} ${readingAge(s.ageMin)} · ${s.name} · ${reading}`}
                 aria-pressed={selected === s.id}
                 onClick={() => setSelected(selected === s.id ? null : s.id)}
                 className="pointer-events-auto absolute left-0 top-0 h-11 w-[120px] rounded-lg bg-[var(--panel)] px-2 text-xs leading-4 text-[var(--ink)] shadow-sm"
                 style={{ display: "none" }}
               >
-                <span className="block truncate font-semibold">{selected === s.id ? `${category} ${s.aqi}` : name}</span>
+                <span className="block truncate font-semibold">{label}</span>
                 <span className="block text-[var(--ink-2)]">{readingAge(s.ageMin)}</span>
               </button>
             );

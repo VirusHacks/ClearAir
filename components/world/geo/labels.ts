@@ -40,12 +40,12 @@ export function setAnchors(kind: LabelKind, anchors: LabelAnchor[]) {
 }
 
 /** Delhi labels sit below the pin. Clamp their actual box before checking collisions. */
-export function placeTripLabel(x: number, y: number, kind: LabelKind, screenWidth: number, screenHeight: number) {
+export function placeTripLabel(x: number, y: number, kind: LabelKind, screenWidth: number, screenHeight: number, bottomInset = 168) {
   const station = kind === "station";
   const width = station ? 120 : 48;
   const height = station ? 44 : 26;
   const top = Math.round(y) + 6;
   if (x < 0 || x > screenWidth || y < 0 || y > screenHeight) return null;
-  if (station && (top < 190 || top + height > screenHeight - 168)) return null;
+  if (station && (top < 190 || top + height > screenHeight - bottomInset)) return null;
   return { left: Math.max(6, Math.min(screenWidth - width - 6, Math.round(x - width / 2))), top, width, height };
 }

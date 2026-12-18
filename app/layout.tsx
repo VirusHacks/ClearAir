@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono, Newsreader } from "next/font/google";
+import { PHONE } from "@/lib/plan/copy";
 import type { ReactNode } from "react";
 import "./globals.css";
 
@@ -28,9 +29,8 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "Aura — Delhi Air Intelligence",
-  description:
-    "Explore Delhi's air pollution through a living 3D city, get air-quality alerts on Apple Watch and compare routes with lower modelled exposure. Live readings from CPCB / DPCC monitoring stations.",
+  title: PHONE.title,
+  description: PHONE.description,
 };
 
 export const viewport: Viewport = {

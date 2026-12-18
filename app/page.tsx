@@ -1,5 +1,5 @@
-import { LandingPage } from "@/components/landing/LandingPage";
+import DelhiMap from "@/components/app/DelhiMap";
 
 export default function Home() {
-  return <LandingPage />;
+  return <DelhiMap />;
 }
