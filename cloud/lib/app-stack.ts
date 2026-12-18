@@ -120,7 +120,7 @@ export class AppStack extends Stack {
       resources: [`arn:${this.partition}:geo-routes:${this.region}::provider/default`],
     });
 
-    const publicFn = fn("PublicApi", "public-api", "Public air-quality reads, client config, watch pairing start", {
+    const publicFn = fn("PublicApi", "public-api", "Public air-quality reads, trip answers, client config, watch pairing start", {
       PAIRING_TABLE: data.pairing.tableName,
     });
     readCity(publicFn);
@@ -165,6 +165,7 @@ export class AppStack extends Stack {
     bus.grantPutEventsTo(routesFn);
 
     if (config.routing === "amazon-location") {
+      publicFn.addToRolePolicy(locationRoutes); // GET /v1/trip road routes
       alertsFn.addToRolePolicy(locationRoutes);
       routesFn.addToRolePolicy(locationRoutes);
     }
@@ -312,9 +313,11 @@ export class AppStack extends Stack {
         ),
       },
     });
-    // Unauthenticated pairing creation gets its own tighter limit.
+    // Unauthenticated pairing creation gets its own tighter limit, and so does the
+    // public trip answer: each one can call Amazon Location, which is billed per request.
     (stage.node.defaultChild as apigw.CfnStage).addPropertyOverride("RouteSettings", {
       "POST /v1/pairing": { ThrottlingRateLimit: 1, ThrottlingBurstLimit: 5 },
+      "GET /v1/trip": { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
       "GET /v1/pairing/{pairingId}": { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
     });
 
@@ -331,7 +334,7 @@ export class AppStack extends Stack {
         ...(authenticated ? { authorizer: jwt } : {}),
       }));
 
-    for (const p of ["/v1/health", "/v1/client-config", "/v1/city", "/v1/air/live", "/v1/air/history", "/v1/air-quality/zones", "/v1/air-quality/zones/{zoneId}", "/v1/air-quality/current", "/v1/scenario", "/v1/pairing/{pairingId}"]) {
+    for (const p of ["/v1/health", "/v1/client-config", "/v1/city", "/v1/air/live", "/v1/air/history", "/v1/air-quality/zones", "/v1/air-quality/zones/{zoneId}", "/v1/air-quality/current", "/v1/scenario", "/v1/trip", "/v1/pairing/{pairingId}"]) {
       route("GET", p, publicFn, false);
     }
     route("POST", "/v1/pairing", publicFn, false);

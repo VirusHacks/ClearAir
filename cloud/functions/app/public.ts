@@ -1,7 +1,7 @@
 /**
  * Public, read-only routes (no sign-in; API Gateway throttles them): health,
- * client configuration, city data, zone readings and the watch side of pairing.
- * Nothing here reads or writes user data.
+ * client configuration, city data, zone readings, the trip answer and the
+ * watch side of pairing. Nothing here reads or writes user data.
  */
 import { CITY_IDS, DEFAULT_CITY, cityFromParam } from "../../../lib/cities/registry";
 import type {
@@ -13,6 +13,7 @@ import type {
   PairingStatusResponse,
   Scenario,
 } from "../../../types/api";
+import { tripResponse } from "../../../lib/plan/handler";
 import { type City, airQualityZone, cityReading, readingsLabel, withLabel } from "../domain/city";
 import { resolveLocation } from "../domain/evaluate";
 import { PAIRING_TTL_SECONDS, hashSecret, newCode, newSecret, secretMatches } from "../domain/pairing";
@@ -149,6 +150,32 @@ async function scenario(_req: ApiRequest, ctx: AppContext) {
   return ok(withLabel(await activeScenario(ctx, ctx.clock())));
 }
 
+// ---------------------------------------------------------------- Trip
+
+/**
+ * The trip answer (lib/plan, shared with the website's /api/trip). The
+ * coordinates are already rounded to 3 decimals by the client; they are not
+ * stored, and nothing here logs them: failures are logged by step and error
+ * name only.
+ */
+async function trip(req: ApiRequest, ctx: AppContext) {
+  const res = await tripResponse(req.query, {
+    now: ctx.clock(),
+    snapshot: async () => {
+      const s = (await ctx.air?.latest()) ?? null;
+      return s && s.city === DEFAULT_CITY ? s : null;
+    },
+    road: ctx.tripRouter,
+    onError: (stage, err) => {
+      ctx.log.warn(stage === "route" ? "Trip routing failed; using a straight line" : "Live snapshot unavailable for a trip", { error: (err as Error)?.name ?? "Error" });
+      metric("TripFallbacks", 1, { Step: stage });
+    },
+  });
+  if (res.status === 400) throw new HttpError(400, res.body.error, "validation");
+  metric("TripAnswers", 1, { Mode: res.body.trip.mode, Route: res.body.trip.route, Evidence: res.body.evidence.level });
+  return ok(res.body);
+}
+
 // ---------------------------------------------------------------- Pairing (watch side)
 
 async function startPairing(_req: ApiRequest, ctx: AppContext) {
@@ -199,6 +226,7 @@ export const publicRoutes: Route[] = [
   { method: "GET", path: "/v1/scenario", auth: false, handler: scenario },
   { method: "GET", path: "/v1/air/live", auth: false, handler: airLive },
   { method: "GET", path: "/v1/air/history", auth: false, handler: airHistory },
+  { method: "GET", path: "/v1/trip", auth: false, handler: trip },
   { method: "POST", path: "/v1/pairing", auth: false, handler: startPairing },
   { method: "GET", path: "/v1/pairing/{pairingId}", auth: false, handler: pairingStatus },
 ];

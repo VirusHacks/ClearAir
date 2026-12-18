@@ -8,6 +8,7 @@ import type { RoutingProviderId, Scenario } from "../../../types/api";
 import type { ZoneDataset } from "../../../types/air-quality";
 import { type City, buildCity, buildMumbaiCity, liveCity, scenarioForClock, withLive, DEFAULT_PRESET } from "../domain/city";
 import type { RoutingProvider } from "../domain/routing/types";
+import type { TripDeps } from "../../../lib/plan/handler";
 import type { CityId } from "../../../lib/cities/registry";
 import type { AirRepo, AlertsRepo, CityRepo, IdempotencyRepo, PairingRepo, TripsRepo, UsersRepo } from "../repo/types";
 import { HttpError } from "../shared/errors";
@@ -49,6 +50,8 @@ export interface AppContext {
   routing: (city: City, aqiByZone: Map<string, number>) => RoutingProvider;
   /** Demo provider used when the configured provider fails. */
   fallbackRouting: (city: City, aqiByZone: Map<string, number>) => RoutingProvider;
+  /** Road routes for GET /v1/trip (Amazon Location). Absent: trips use a straight line. */
+  tripRouter?: TripDeps["road"];
   push?: PushSender;
   clock: () => Date;
   newId: () => string;

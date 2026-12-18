@@ -4,6 +4,7 @@
  * grants made in cloud/lib/app-stack.ts.
  */
 import { AmazonLocationRoutingProvider } from "../domain/routing/amazon-location";
+import { amazonTripRouter } from "../domain/routing/trip-route";
 import { ZoneGraphRoutingProvider } from "../domain/routing/zone-graph";
 import {
   DynamoAirRepo,
@@ -57,6 +58,8 @@ export function contextFromEnv(env: NodeJS.ProcessEnv = process.env): AppContext
     events: bus ? new EventBridgePublisher(bus) : new MemoryEventPublisher(),
     routing: (city, aqi) => location ?? new ZoneGraphRoutingProvider(city, aqi),
     fallbackRouting: (city, aqi) => new ZoneGraphRoutingProvider(city, aqi),
+    // One route per trip (no alternatives): ClearAir does not suggest street-by-street "cleaner routes".
+    tripRouter: config.routing === "amazon-location" ? amazonTripRouter(new AmazonLocationRoutingProvider(undefined, 0)) : undefined,
     push: config.push.sandboxArn || config.push.productionArn || config.push.fcmArn ? new SnsPushSender() : undefined,
     ...defaultIds,
   };
