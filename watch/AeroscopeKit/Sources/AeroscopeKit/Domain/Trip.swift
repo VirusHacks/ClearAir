@@ -176,6 +176,12 @@ public struct Trip: Codable, Hashable, Sendable, Identifiable {
         if !alertIds.contains(alertId) { alertIds.append(alertId) }
     }
 
+    mutating func stopSampling(at time: Date) {
+        if phase == .active { accrue(until: time) }
+        lastSample = nil
+        lastAccrualAt = nil
+    }
+
     private mutating func accrue(until time: Date) {
         guard let last = lastSample, let from = lastAccrualAt else {
             lastAccrualAt = time

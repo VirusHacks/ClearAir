@@ -155,18 +155,36 @@ public final class AeroscopeModel {
     @ObservationIgnored private var pairingTask: Task<Void, Never>?
     @ObservationIgnored private var clientConfig: ClientConfig?
 
-    public init(dependencies deps: Dependencies) {
+    public private(set) var commute: SavedCommute?
+    public private(set) var answer: CommuteAnswer?
+    public private(set) var answerFailed = false
+    @ObservationIgnored private let plannerOnly: Bool
+    @ObservationIgnored private var refreshID = UUID()
+
+    public init(dependencies deps: Dependencies, plannerOnly: Bool = false) {
+        self.plannerOnly = plannerOnly
         self.deps = deps
         let store = deps.store
+        // /v1/trip is public. A lost session must not discard the local plan,
+        // but changing API origins must never forward pins to a different server.
+        let previous = store.load(BackendSettings.self, key: Keys.backendSettings)
+        if plannerOnly && previous?.baseURL != deps.defaultBaseURL {
+            for key in ["clearair.plan", Keys.trip, Keys.recentTrips, Keys.clientConfig] { store.remove(key: key) }
+            try? deps.keychain.saveTokens(nil)
+        }
         let storedTrip = store.load(Trip.self, key: Keys.trip)
         // An ongoing trip pins the mode it was started in.
         let initialMode = storedTrip?.source ?? store.load(DataSourceMode.self, key: Keys.mode) ?? .live
         let initialPreferences = store.load(AlertPreferences.self, key: Keys.preferences) ?? .default
         let initialScenario = store.load(Scenario.self, key: Keys.demoScenario) ?? .demoDefault
-        var settings = store.load(BackendSettings.self, key: Keys.backendSettings)
+        var settings = previous
             ?? BackendSettings(baseURL: deps.defaultBaseURL, updatedAt: Date(timeIntervalSince1970: 0))
         // Nothing configured yet (e.g. no iPhone): use the URL baked into the build.
-        if !settings.isConfigured, let fallback = deps.defaultBaseURL, !fallback.isEmpty { settings.baseURL = fallback }
+        if plannerOnly {
+            settings.baseURL = deps.defaultBaseURL
+        } else if !settings.isConfigured, let fallback = deps.defaultBaseURL, !fallback.isEmpty {
+            settings.baseURL = fallback
+        }
         let restored = store.load(ReadingSnapshot.self, key: Keys.snapshot(initialMode)).map(\.restored)
 
         mode = initialMode
@@ -180,6 +198,7 @@ public final class AeroscopeModel {
         pushToken = store.load(String.self, key: Keys.pushToken)
         tokens = TokenStore(keychain: deps.keychain, clock: deps.clock)
         let session = deps.keychain.loadTokens()
+        commute = plannerOnly ? store.load(SavedCommute.self, key: "clearair.plan") : nil
         authState = session.map { .signedIn(email: $0.email) } ?? .signedOut
         clientConfig = store.load(ClientConfig.self, key: Keys.clientConfig)
         accountSub = session?.sub
@@ -502,8 +521,9 @@ public final class AeroscopeModel {
         trip = current
         saveTrip()
         stopDemoTicker()
-        if mode == .live { deps.location.stopTripUpdates() }
+        if mode == .live || plannerOnly { deps.location.stopTripUpdates() }
         deps.haptics.play(.stop)
+        if plannerOnly { return }
         _ = await submit(.tripEvent(tripId: current.id, event: TripEventRequest(type: .pause, at: at)))
         publishSummary()
     }
@@ -514,8 +534,10 @@ public final class AeroscopeModel {
         do { try current.resume(at: at) } catch { return }
         trip = current
         saveTrip()
-        if mode == .demo { startDemoTicker() } else if !current.followsBackendPosition { deps.location.startTripUpdates() }
+        if plannerOnly { beginSampling() }
+        else if mode == .demo { startDemoTicker() } else if !current.followsBackendPosition { deps.location.startTripUpdates() }
         deps.haptics.play(.start)
+        if plannerOnly { return }
         _ = await submit(.tripEvent(tripId: current.id, event: TripEventRequest(type: .resume, at: at)))
         publishSummary()
     }
@@ -531,8 +553,9 @@ public final class AeroscopeModel {
         saveTrip()
         routeState = .idle
         stopDemoTicker()
-        if mode == .live { deps.location.stopTripUpdates() }
+        if mode == .live || plannerOnly { deps.location.stopTripUpdates() }
         deps.haptics.play(.stop)
+        if plannerOnly { return }
         _ = await submit(.tripEvent(tripId: current.id, event: TripEventRequest(type: .end, at: at)))
         publishSummary()
     }
@@ -1035,7 +1058,7 @@ public final class AeroscopeModel {
                 self.deps.store.save(config, key: Keys.clientConfig)
                 self.authState = .pairing(code: pairing.code, expiresAt: pairing.expiresAt)
                 // A signed-in iPhone approves the code without any typing.
-                self.deps.connectivity?.send(.pairingCode(pairing.code), delivery: .immediate)
+                if !self.plannerOnly { self.deps.connectivity?.send(.pairingCode(pairing.code), delivery: .immediate) }
                 while !Task.isCancelled {
                     try await Task.sleep(for: .seconds(2))
                     let status = try await client.status(pairing)
@@ -1077,12 +1100,19 @@ public final class AeroscopeModel {
             session = try await deps.makeCognito(config.region, config.cognito.watchClientId)
                 .signInWithPairing(username: username, answer: "\(pairing.pairingId).\(pairing.secret)", now: now)
         }
+        try Task.checkCancellation()
         await tokens.save(session)
         installRefresher()
         accountSub = session.sub
         accountEmail = session.email
         authState = .signedIn(email: session.email)
         deps.haptics.play(.success)
+        if plannerOnly {
+            commute = status.trip
+            deps.store.save(commute, key: "clearair.plan")
+            await refreshCommute()
+            return
+        }
         rebuildLiveBackend()
         await registerDeviceIfPossible()
         await flushQueue()
@@ -1101,6 +1131,15 @@ public final class AeroscopeModel {
     }
 
     public func signOut() async {
+        if plannerOnly {
+            refreshID = UUID()
+            if trip?.isOngoing == true { await endTrip() }
+            commute = nil
+            answer = nil
+            recentTrips = []
+            deps.store.remove(key: "clearair.plan")
+            deps.store.remove(key: Keys.recentTrips)
+        }
         pairingTask?.cancel()
         if let session = await tokens.current, let config = clientConfig, !config.isDevServer {
             await deps.makeCognito(config.region, config.cognito.watchClientId).revoke(session)
@@ -1202,4 +1241,91 @@ public final class AeroscopeModel {
 
     private func saveTrip() { deps.store.save(trip, key: Keys.trip) }
     private func saveAlerts() { deps.store.save(alerts, key: Keys.alerts) }
+}
+
+// ClearAir reuses the trip state machine and controls, with local-only sampling.
+// The legacy dashboard sync queue must never receive a watch GPS fix.
+extension AeroscopeModel {
+    public func prepareCommute() async {
+        guard plannerOnly, !started else { return }
+        started = true
+        deps.location.onUpdate = { [weak self] fix in
+            guard let self, self.trip?.phase == .active else { return }
+            self.sampleCommute(index: self.answer?.nearest(fix.point))
+        }
+        deps.location.onFailure = { [weak self] _ in self?.sampleCommute(index: nil) }
+        deps.location.onAuthorizationChange = { [weak self] state in
+            guard let self else { return }
+            self.locationAuthorization = state
+            guard self.trip?.phase == .active, self.commute?.fixture == nil else { return }
+            if state.isAuthorized { self.deps.location.startTripUpdates() }
+            else { self.sampleCommute(index: nil) }
+        }
+        await refreshCommute()
+        if trip?.phase == .active { beginSampling() }
+    }
+
+    public func refreshCommute() async {
+        guard let commute, let base = backendSettings.url, !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        let id = UUID()
+        refreshID = id
+        do {
+            let fresh = try await commute.answer(base: base, now: now)
+            guard id == refreshID else { return }
+            answer = fresh
+            answerFailed = false
+            if trip?.phase == .active {
+                if commute.fixture == nil { deps.location.requestFix() }
+                else { sampleCommute(index: Int(trip?.lastSample?.zoneId ?? "") ?? 0) }
+            }
+        } catch {
+            guard id == refreshID, !Task.isCancelled else { return }
+            answer = nil
+            answerFailed = true
+            sampleCommute(index: nil)
+        }
+    }
+
+    public func startCommute() {
+        guard let commute, trip == nil, answer != nil else { return }
+        trip = Trip.start(at: now, source: commute.fixture == nil ? .live : .demo,
+                          mode: commute.mode == "walk" ? .walk : .motor,
+                          originZoneId: nil, destinationZoneId: nil, destinationName: nil, plannedZoneIds: [])
+        saveTrip()
+        deps.haptics.play(.start)
+        beginSampling()
+    }
+
+    private func beginSampling() {
+        if commute?.fixture != nil {
+            sampleCommute(index: Int(trip?.lastSample?.zoneId ?? "") ?? 0)
+        } else if deps.location.authorization == .notDetermined {
+            deps.location.requestAuthorization()
+        } else {
+            deps.location.startTripUpdates()
+        }
+    }
+
+    public func advanceSample() {
+        guard commute?.fixture != nil, let answer, !answer.samples.isEmpty else { return }
+        let next = (Int(trip?.lastSample?.zoneId ?? "") ?? -1) + 1
+        sampleCommute(index: min(next, answer.samples.count - 1))
+    }
+
+    private func sampleCommute(index: Int?) {
+        guard var active = trip, active.phase == .active else { return }
+        guard let answer, now.timeIntervalSince(answer.generatedAt) < 3600, let index,
+              answer.samples.indices.contains(index), let aqi = answer.samples[index].aqi else {
+            active.stopSampling(at: now)
+            trip = active
+            saveTrip()
+            return
+        }
+        try? active.record(TripSample(at: now, zoneId: String(index), zoneName: "Trip sample",
+                                      aqi: aqi, geo: nil, world: nil, simulated: commute?.fixture != nil))
+        trip = active
+        saveTrip()
+    }
 }

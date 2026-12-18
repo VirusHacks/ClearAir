@@ -262,6 +262,7 @@ public struct PairingStatus: Codable, Hashable, Sendable {
     public var email: String?
     /// Local dev server only.
     public var devToken: String?
+    public var trip: SavedCommute?
 }
 
 /// The watch side of pairing: ask for a code, then wait for the user to approve it.
