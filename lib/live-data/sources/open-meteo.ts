@@ -1,6 +1,7 @@
 /**
  * Open-Meteo: CAMS atmospheric-composition model (PM2.5 / PM10, hourly, ~4 day
- * forecast) and current weather. Free, no API key.
+ * forecast), current weather and the hourly fog inputs (visibility, humidity,
+ * weather code). Free, no API key.
  *
  * This is MODEL output on a coarse grid, not a measurement. It is used for:
  * - zones with no fresh ground station nearby (labelled "modelled"), and
@@ -10,7 +11,7 @@
  * Docs: https://open-meteo.com/en/docs/air-quality-api
  */
 import type { GeoPoint } from "../../../types/api";
-import type { LiveWeather } from "../../../types/live";
+import type { FogForecast, FogHour, LiveWeather } from "../../../types/live";
 import { type FetchFn, getJson, isFiniteNumber } from "../http";
 
 export const OPEN_METEO_AQ_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
@@ -97,6 +98,12 @@ export async function fetchModelPoints(
 }
 
 interface WeatherResponse {
+  hourly?: {
+    time?: string[];
+    visibility?: (number | null)[];
+    relative_humidity_2m?: (number | null)[];
+    weather_code?: (number | null)[];
+  };
   current?: {
     time?: string;
     temperature_2m?: number;
@@ -109,16 +116,43 @@ interface WeatherResponse {
   };
 }
 
-/** Current temperature and 10 m wind (m/s, direction it blows FROM) at one point. */
-export async function fetchWeather(point: GeoPoint, fetchFn: FetchFn): Promise<LiveWeather> {
-  const params = new URLSearchParams({
-    latitude: point.lat.toFixed(4),
-    longitude: point.lon.toFixed(4),
-    current: "temperature_2m,wind_speed_10m,wind_direction_10m,relative_humidity_2m,precipitation,surface_pressure,cloud_cover",
-    wind_speed_unit: "ms",
-    timezone: "GMT",
+const FOG_LABEL = "Open-Meteo weather model forecast (visibility, humidity, weather code)";
+const FOG_HOURS = 25;
+
+/**
+ * Hourly fog inputs from the current hour on (up to 25 h). Visibility comes
+ * from the weather forecast API: the air-quality API does not provide it.
+ * Returns null when the response has no hourly block.
+ */
+export function parseFogForecast(body: WeatherResponse, point: GeoPoint, now: Date): FogForecast | null {
+  const h = body.hourly;
+  if (!h?.time || h.time.length === 0) return null;
+  const start = now.getTime() - 3600_000;
+  const num = (v: number | null | undefined) => (isFiniteNumber(v) ? v : null);
+  const hourly: FogHour[] = [];
+  h.time.forEach((t, i) => {
+    const time = new Date(utc(t));
+    if (Number.isNaN(time.getTime()) || time.getTime() < start) return;
+    const visibility = num(h.visibility?.[i]);
+    hourly.push({
+      time: time.toISOString(),
+      visibilityM: visibility === null ? null : Math.round(visibility),
+      humidity: num(h.relative_humidity_2m?.[i]),
+      weatherCode: num(h.weather_code?.[i]),
+    });
   });
-  const body = await getJson<WeatherResponse>(fetchFn, `${OPEN_METEO_WEATHER_URL}?${params}`);
+  if (hourly.length === 0) return null;
+  return {
+    kind: "forecast",
+    source: "open-meteo",
+    label: FOG_LABEL,
+    issuedAt: now.toISOString(),
+    at: { lat: point.lat, lon: point.lon },
+    hourly: hourly.slice(0, FOG_HOURS),
+  };
+}
+
+function parseWeather(body: WeatherResponse, point: GeoPoint): LiveWeather {
   const c = body.current;
   if (!c?.time || !isFiniteNumber(c.temperature_2m) || !isFiniteNumber(c.wind_speed_10m) || !isFiniteNumber(c.wind_direction_10m)) {
     throw new Error("weather response incomplete");
@@ -134,4 +168,27 @@ export async function fetchWeather(point: GeoPoint, fetchFn: FetchFn): Promise<L
     ...(isFiniteNumber(c.cloud_cover) ? { cloudCover: Math.round(c.cloud_cover) } : {}),
     at: { lat: point.lat, lon: point.lon },
   };
+}
+
+/**
+ * Current temperature and 10 m wind (m/s, direction it blows FROM) at one
+ * point, plus the hourly fog forecast, in one request.
+ */
+export async function fetchWeatherAndFog(point: GeoPoint, fetchFn: FetchFn, now: Date = new Date()): Promise<{ weather: LiveWeather; fog: FogForecast | null }> {
+  const params = new URLSearchParams({
+    latitude: point.lat.toFixed(4),
+    longitude: point.lon.toFixed(4),
+    current: "temperature_2m,wind_speed_10m,wind_direction_10m,relative_humidity_2m,precipitation,surface_pressure,cloud_cover",
+    hourly: "visibility,relative_humidity_2m,weather_code",
+    forecast_days: "2",
+    wind_speed_unit: "ms",
+    timezone: "GMT",
+  });
+  const body = await getJson<WeatherResponse>(fetchFn, `${OPEN_METEO_WEATHER_URL}?${params}`);
+  return { weather: parseWeather(body, point), fog: parseFogForecast(body, point, now) };
+}
+
+/** Current temperature and 10 m wind (m/s, direction it blows FROM) at one point. */
+export async function fetchWeather(point: GeoPoint, fetchFn: FetchFn): Promise<LiveWeather> {
+  return (await fetchWeatherAndFog(point, fetchFn)).weather;
 }

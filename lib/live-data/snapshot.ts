@@ -5,7 +5,7 @@
  * Runs in the AWS ingestion Lambda (pipeline "aws") and, for local development
  * without AWS, inside the Next.js server (pipeline "local").
  */
-import type { FireSummary, LiveSnapshot, LiveSourceStatus, LiveWeather, StationObservation } from "../../types/live";
+import type { FireSummary, FogForecast, LiveSnapshot, LiveSourceStatus, LiveWeather, StationObservation } from "../../types/live";
 import { type CityConfig, DELHI, inBox } from "./city";
 import { dedupeStations, fuseZone, type ZoneAnchor } from "./fusion";
 import { type CallBudget, guardedFetch, MemoryBudget } from "./budget";
@@ -13,7 +13,7 @@ import type { FetchFn } from "./http";
 import { isFresh, MAX_OBSERVATION_AGE_MS } from "./quality";
 import { fetchCpcbStations } from "./sources/cpcb";
 import { fetchFires } from "./sources/firms";
-import { fetchModelPoints, fetchWeather, type ModelPointResult } from "./sources/open-meteo";
+import { fetchModelPoints, fetchWeatherAndFog, type ModelPointResult } from "./sources/open-meteo";
 import { fetchOpenAqStations } from "./sources/openaq";
 
 export interface LiveSourceKeys {
@@ -108,7 +108,7 @@ export async function buildLiveSnapshot(opts: BuildOptions): Promise<LiveSnapsho
     settle(opts.keys.openaq ? fetchOpenAqStations(opts.keys.openaq, via("openaq"), now, city) : skipped),
     settle(opts.keys.dataGovIn ? fetchCpcbStations(opts.keys.dataGovIn, via("cpcb"), city) : skipped),
     settle(fetchModelPoints(modelPoints, via("open-meteo"), now)),
-    settle(fetchWeather(city.centre, via("open-meteo"))),
+    settle(fetchWeatherAndFog(city.centre, via("open-meteo"), now)),
     settle<FireSummary>(opts.keys.firms ? fetchFires(opts.keys.firms, city, via("firms"), now) : skipped),
   ]);
 
@@ -145,7 +145,9 @@ export async function buildLiveSnapshot(opts: BuildOptions): Promise<LiveSnapsho
     sources,
     stations,
     zones: values,
-    weather: weather.ok ? (weather.value as LiveWeather) : null,
+    weather: weather.ok ? (weather.value.weather as LiveWeather) : null,
+    // A weather-model forecast, kept apart from the zones: fog never changes an AQI value.
+    fog: weather.ok ? (weather.value.fog as FogForecast | null) : null,
     measuredZones: values.filter((v) => v.kind === "measured").length,
     fires: fires.ok ? fires.value : null,
     method: { stationRadiusKm: city.stationRadiusKm, maxObservationAgeHours: MAX_OBSERVATION_AGE_MS / 3600_000, modelResolution: city.modelResolution },

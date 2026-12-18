@@ -122,6 +122,34 @@ export interface LiveWeather {
   at?: { lat: number; lon: number };
 }
 
+/** One forecast hour of the fog inputs. A null value means "not forecast", never "clear". */
+export interface FogHour {
+  /** ISO hour (UTC). */
+  time: string;
+  /** Horizontal visibility, metres. */
+  visibilityM: number | null;
+  /** Relative humidity at 2 m, %. */
+  humidity: number | null;
+  /** WMO weather code (45 / 48 = fog). */
+  weatherCode: number | null;
+}
+
+/**
+ * Hourly visibility, humidity and weather code for the next 24 h at one
+ * point. Always a weather-model forecast, never a measurement. Fog is kept
+ * apart from air quality: nothing here changes an AQI value.
+ */
+export interface FogForecast {
+  kind: "forecast";
+  source: "open-meteo";
+  /** Plain-language basis for provenance labels. */
+  label: string;
+  /** When the pipeline pulled the forecast (Open-Meteo does not publish the model run time). */
+  issuedAt: string;
+  at: { lat: number; lon: number };
+  hourly: FogHour[];
+}
+
 export interface LiveSourceStatus {
   id: LiveSourceId;
   label: string;
@@ -149,6 +177,12 @@ export interface LiveSnapshot {
   measuredZones: number;
   /** Satellite fire detections (null when the FIRMS source is not configured or failed). */
   fires?: FireSummary | null;
+  /**
+   * Fog inputs (visibility forecast) at the city centre. Absent in snapshots
+   * made before it existed; null when the forecast failed. Either means
+   * "no fog data", never "no fog".
+   */
+  fog?: FogForecast | null;
   /** Fusion settings used, so the UI can state its method. */
   method?: { stationRadiusKm: number; maxObservationAgeHours: number; modelResolution: string };
 }
