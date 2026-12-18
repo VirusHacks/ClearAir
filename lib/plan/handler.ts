@@ -19,6 +19,8 @@ export interface TripDeps {
   snapshot: () => Promise<LiveSnapshot | null>;
   /** A road route for road modes; absent, null or a rejection means a straight line. */
   road?: (from: GeoPoint, to: GeoPoint, mode: TripMode) => Promise<RoutedPath | null>;
+  /** Development fixtures only: labels the answer as test data. */
+  test?: { fixture: string; label: string };
   /** Told which step failed and why. Never given the trip. */
   onError?: (stage: "snapshot" | "route", err: unknown) => void;
 }
@@ -44,5 +46,6 @@ export async function tripResponse(
       : Promise.resolve(null),
   ]);
 
-  return { status: 200, body: planTrip({ from, to, mode, leaveAt, now: deps.now, snapshot, metro: DELHI_METRO, road }) };
+  const answer = planTrip({ from, to, mode, leaveAt, now: deps.now, snapshot, metro: DELHI_METRO, road });
+  return { status: 200, body: deps.test ? { ...answer, test: deps.test } : answer };
 }

@@ -152,3 +152,6 @@ export const MAP_TEXT = {
   /** Screen-reader heading for the map screen. */
   heading: "ClearAir: a 3D map of central Delhi",
 };
+
+/** Shown with any answer built from a development fixture. */
+export const TEST_DATA_LABEL = "Test data, not a real reading";
