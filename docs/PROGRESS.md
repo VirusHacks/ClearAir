@@ -129,3 +129,14 @@ Each stage appends one entry when it finishes: what was done, what changed from 
 - **Rendering on demand:** call `invalidate()` after changing anything that isn't React props, such as uniforms or the camera in effects.
 - **Shared shader uniforms:** `shared` in `shaders.ts` (`uTime`, `uNight`, `uSaturation`…) is how per-frame values reach the materials.
 - **Rebuilding Delhi:** `node --no-warnings scripts/geo/build-assets.ts delhi` (cache in `.cache/geo/delhi/`, about 5 s).
+
+## Stage 4 — The air you can see (2026-12-18)
+
+- The Delhi map frames a trip and shows a route coloured by sampled AQI, From and To pins, and station readings with ages. Tap a station label to see its AQI. Labels yield to the endpoints and panels when space is tight.
+- Route-weighted PM2.5 drives warm haze and one instanced particle draw. The separate cool fog layer uses a single city-wide visibility forecast. The slider steps through forecast hours or compares today with an AQI 50 illustration that keeps today's visibility. Missing readings use grey dashes and disable the illustration. After-midnight hours say tomorrow.
+- Stage 5 can replace the URL input in DelhiMap with usePlanStore.setTrip and load. The store remembers only the rounded manual trip, mode and leave time. Keep raw device location out of persistence. The scene reads answer.timeline and slider. The answer's air.forecastIssuedAt is the snapshot collection time, separate from fog.issuedAt. Failed and superseded requests clear the old answer.
+- Development example: `/app?from=28.606,77.236&to=28.642,77.210&mode=metro&fixture=very-poor-fog`. Other fixtures are `clean`, `poor` and `very-poor`. These are labelled synthetic snapshots from fixtures.ts using public station sites. Archived observations remain Stage 7 work. Production rejects the fixture parameter. Next development logs exclude both trip URL entry points.
+- Switched Tailwind to PostCSS because the Turbopack-only loader left the production Webpack bundle without layout utilities. Verified the emitted CSS and both colour schemes.
+- Chrome at 390 × 844, DPR 3 capped to 1.5. In `.cache/screenshots/stage4/` (ignored), `clean.png`, `moderate.png`, `very-poor.png` show worst AQI 48, 186 and 392. `dense-fog.png` changes visibility from 8 km to 100 m at the same 392. `later.png` shows 450, `comparison.png` shows 50. The camera stayed fixed.
+- At 4× CPU slowdown Chrome drew 771 particle frames at 118.8 fps, p95 10 ms, on the Mac GPU. No idle particle draws under reduced motion. Simulated document visibility gave 30 draws before hiding, zero during a hidden second and 31 after returning. Switching automated tabs did not itself change document.hidden. Physical phone performance remains unverified.
+- Web lint, typecheck, 279 tests and Webpack build passed. Cloud typecheck and 126 tests passed. No deployment.
