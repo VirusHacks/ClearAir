@@ -13,13 +13,30 @@ type Comparison = {
   apply():boolean;
 };
 
-const expired=(trip:TripInput)=>trip.leaveAt!==null && !(Date.parse(trip.leaveAt)>Date.now());
+export const expired=(trip:TripInput)=>trip.leaveAt!==null && !(Date.parse(trip.leaveAt)>Date.now());
+
+type Baseline=ReturnType<typeof usePlanStore.getState>;
+
+/** The answer is for exactly this option: same ends, mode and departure. */
+export function matches(option:TripInput,answer:TripAnswer){
+  return answer.trip.mode===option.mode && same(option.from,answer.trip.from) && same(option.to,answer.trip.to) &&
+    (!option.leaveAt || Date.parse(answer.trip.leaveAt)===Date.parse(option.leaveAt));
+}
+
+/** Write a checked option into the plan, only if the plan hasn't changed since it was checked. */
+export function applyChecked(option:TripInput,answer:TripAnswer,baseline:Baseline|null):"applied"|"changed"|"expired"{
+  const active=usePlanStore.getState();
+  if(!baseline || active.trip!==baseline.trip || active.answer!==baseline.answer || active.fixture!==baseline.fixture) return "changed";
+  if(expired(option)) return "expired";
+  usePlanStore.setState({trip:option,answer,slider:departureSlider(answer),expiredDeparture:false});
+  return "applied";
+}
 
 // Scoped to one open comparison sheet. Neither the candidate nor its response
 // enters the persisted store until the person explicitly applies the choice.
 export function createComparison(){
   let controller:AbortController|null=null;
-  let baseline:ReturnType<typeof usePlanStore.getState>|null=null;
+  let baseline:Baseline|null=null;
   const idle={status:"idle" as const,option:null,answer:null};
   return createStore<Comparison>((set,get)=>({
     ...idle,
@@ -45,8 +62,7 @@ export function createComparison(){
         if(request.signal.aborted) return;
         if(usePlanStore.getState().answer!==base.answer) return get().cancel();
         if(expired(option)||answer.trip.leaveAdjusted) return set({status:"expired"});
-        if(answer.trip.mode!==option.mode || !same(option.from,answer.trip.from) || !same(option.to,answer.trip.to) ||
-          (option.leaveAt && Date.parse(answer.trip.leaveAt)!==Date.parse(option.leaveAt))) throw new Error("Different trip");
+        if(!matches(option,answer)) throw new Error("Different trip");
         set({status:"ready",answer});
       } catch {
         if(!request.signal.aborted) set({status:"error"});
@@ -54,19 +70,14 @@ export function createComparison(){
     },
     apply(){
       const {option,answer,status}=get();
-      const active=usePlanStore.getState();
       if(!option || !answer || status!=="ready") return false;
-      if(!baseline || active.trip!==baseline.trip || active.answer!==baseline.answer || active.fixture!==baseline.fixture){
-        get().cancel();
-        return false;
-      }
-      if(expired(option)){
+      const result=applyChecked(option,answer,baseline);
+      if(result==="expired"){
         set({status:"expired",answer:null});
         return false;
       }
-      usePlanStore.setState({trip:option,answer,slider:departureSlider(answer),expiredDeparture:false});
       get().cancel();
-      return true;
+      return result==="applied";
     }
   }));
 }

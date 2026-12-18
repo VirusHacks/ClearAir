@@ -60,6 +60,8 @@ export const FORECAST_MAX_AGE_H = 12;
 export const FORECAST_FROM_MIN = 60;
 /** The forecast runs about a day ahead; later leave times are refused. */
 export const MAX_LEAVE_AHEAD_H = 24;
+/** What if: with the same AQI category, an option must save at least this many minutes outdoors to be called better. */
+export const WHATIF_MIN_OPEN_SAVING_MIN = 5;
 /** At most this many actions on the card. */
 export const MAX_ACTIONS = 2;
 
