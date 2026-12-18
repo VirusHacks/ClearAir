@@ -57,3 +57,75 @@ Each stage appends one entry when it finishes: what was done, what changed from 
 - `fog` is separate from `air`. Draw it from `fog.level` and `fog.minVisibilityM`, never from the AQI.
 - The snapshot's `fog.hourly` gives visibility per hour for the Stage 4 fog layer and slider.
 - Coordinates must reach the API already rounded to 3 decimals, or the request is refused with a 400.
+
+## Stage 3: Real 3D Delhi (done, 2026-12-18)
+
+**Pilot area** (`lib/cities/delhi-bounds.ts`): 28.585–28.675 N, 77.180–77.282 E, 9.95 × 9.97 km. Origin 28.630 N, 77.231 E. It covers Connaught Place, Mandi House, ITO, India Gate, Karol Bagh (west edge), Khan Market and Lodhi Garden (south) and the Yamuna (east). Metro: the Yellow line (Rajiv Chowk, Patel Chowk, Central Secretariat), the Blue line (Rajiv Chowk, Barakhamba, Mandi House, Pragati Maidan) and the Violet line (Mandi House, ITO, Janpath, Khan Market).
+
+**Live stations inside the box** (local pipeline, 2026-12-18 16:08 IST; 10 feeds, 7 sites):
+- CPCB: ITO, New Delhi (28.629, 77.241)
+- DPCC: Mandir Marg (28.636, 77.201)
+- DPCC: Major Dhyan Chand National Stadium (28.611, 77.238)
+- DPCC: Talkatora Garden (28.622, 77.195)
+- DPCC: Commonwealth Sports Complex (28.616, 77.272)
+- IITM: Chandni Chowk (28.657, 77.227)
+- OpenAQ "New Delhi" (28.636, 77.225)
+- Lodhi Road: four feeds from about the same site (IMD and IITM, via OpenAQ and data.gov.in)
+
+**What was done**
+- **Projection:** `lib/cities/projection.ts` holds the one projection every city uses. `mumbai-bounds.ts` now builds its exports from it, and a test proves the numbers are bit-identical to the old formula.
+- **Pipeline:**
+  - `scripts/mumbai/` moved to `scripts/geo/`. Every city-specific constant now lives in `scripts/geo/cities/<city>.ts`: bounds, origin, folders, Overpass layers, and the optional features (coast, maritime, landmarks, transit routes, special lighting, zones, trees, rooftop tanks).
+  - Usage: `node scripts/geo/fetch-sources.ts <city>`, then `node scripts/geo/build-assets.ts <city>`.
+  - `cities/mumbai-before.json` was extracted mechanically from the old scripts at the previous commit, and `cities.test.ts` checks the Mumbai config against it: bounds, folders, raster and tile sizes, every Overpass query character for character, routes, landmarks, ferries, Queen's Necklace patterns and attribution.
+  - Mumbai was not re-downloaded or rebuilt, so `public/geo/mumbai/` is untouched.
+  - `build-assets.ts` now refuses to run if the city's cache is missing. Before, it deleted the output folder first.
+- **Delhi build:**
+  - Download: 8 Overpass layers, 9 building tiles and 4 terrain tiles, cached in `.cache/geo/delhi/`.
+  - Contents: 20,423 buildings, of which 388 schools and 177 offices are highlighted. Roads: 2,808 major, 6,757 minor. 362 rail ways, 30 of them underground metro, drawn dashed at street level. 36 metro stations. 39 lakes, and the Yamuna painted as water.
+  - Terrain is measured from the lowest point (197.7 m above sea level), with 58 m of relief.
+  - Size: **4.20 MB** on disk (4,197,460 bytes; `du -sh` shows 4.3M).
+  - The build takes about 5 s.
+- **Renderer:**
+  - `components/world/mumbai/` moved to `components/world/geo/`, with `MumbaiCanvas` → `GeoCanvas` and `MumbaiScene` → `GeoScene`.
+  - The city (`components/world/geo/city.ts`: assets, projection, home view, features, frame loop) and its store are props of `GeoCanvas`, passed down by context inside the Canvas.
+  - The scene's state types moved to `store/geo-scene.ts`. Mumbai keeps its store, and Delhi has `store/delhi-map-store.ts`, so the two cities never share state.
+  - Delhi turns off the sea, shore, coast walls, traffic, trains, ferries, aircraft, clouds, rain, Mumbai landmarks, the zone heatmap and live pins. It uses `frameloop="demand"` and keeps the DPR cap, `PerformanceMonitor` and the "3D view unavailable" fallback.
+- **`/app`:** the Delhi scene full screen, with the OSM credit always visible. `/map` and `/map/mumbai` still work.
+
+**Changed from the plan, and why**
+- **5 MB budget:**
+  - Delhi's binaries ship gzip-compressed (`*.bin.gz`), unpacked in the browser with `DecompressionStream`.
+  - Indices are 16-bit wherever a mesh has fewer than 65,536 vertices.
+  - Tiles are 2 km. The whole area is shown at once (`nearDistance: Infinity`), so there is no overview building layer.
+  - Uncompressed, the same data was 9.3 MB. Every one of these is a config switch, off for Mumbai.
+- **Lines are clipped to the box** (`clipLinesToBounds`, Delhi only), so roads and rails crossing the edge no longer hang off the map.
+- **Highlights:** schools are school, college and university buildings, plus any building on a school or college campus (`amenity=school|college|university|kindergarten`). Offices are `building=office`, government buildings and anything tagged `office=*`. They are told apart by tone and window pattern, not hue: near-white schools, slate offices. DESIGN_SYSTEM.md reserves colour for air quality.
+- **Metro:** the metro is drawn neutral (no line colours) for the same reason. Underground lines are an 8 m dashed band, so they can be followed from the overview.
+- **Colours:** Delhi's ground colours are desaturated to 55% and its everyday buildings to 45%, so the air drawn in Stage 4 stands out.
+- **User agent:** the Overpass client now identifies as `clearair-geo-preprocess/1.0`.
+- **`demand` mode fixes:** a finished tile download, or a skipped tile check, now asks for the next frame. Without that, tiles never loaded.
+
+**Evidence**
+- **Performance:** at 390 × 844, DPR 3 (capped to 1.5 on mobile), with 4× CPU slowdown, continuous camera motion rendered 924 frames in 8 s: **115.7 fps**, median 8.3 ms, 95th percentile 10.0 ms, worst 35 ms, 51 draw calls per frame. The GPU is this Mac's (DevTools throttles only the CPU). Idle, it issued 0 draw calls in 4 s.
+- **Mumbai before and after** (1440 × 900, day lighting, same camera actions): screenshots in `.cache/screenshots/stage3/` (git-ignored):
+  - `mumbai-before-*.png` and `mumbai-after-*.png`
+  - `mumbai-side-by-side-*.png`
+  - `mumbai-diff-*.png`
+  The pixel diff is confined to time-varying content: animated sea and foam, drifting clouds, live AQI numbers, and the weather and snapshot time. Land, buildings, roads and landmarks are identical.
+- **Delhi** at phone size: `delhi-app-phone-overview.png` and `delhi-app-phone-closeup-v1.png`.
+
+**Known issues**
+- 96% of Delhi building heights are estimated (OSM rarely tags them).
+- Station markers have no name labels yet (Stage 5 UI).
+- Central Delhi's metro runs mostly underground, so its lines are dashed. Where OSM leaves out tunnel geometry, a line has gaps.
+- `Landmarks.tsx` still holds Mumbai coordinates: it is Mumbai's landmark models and only renders where a city turns landmarks on.
+- `DecompressionStream` needs Safari 16.4+ or Chrome 80+. Older browsers get the "3D view unavailable" fallback.
+
+**What the next stage must know**
+- **Projecting points:** `delhiToWorld(lat, lon)` gives world units (1 unit = 10 m, x east, −z north). Use it for pins, the route and stations.
+- **Terrain height:** `groundY(assets.terrain, x, z)` (`components/world/geo/geo.ts`).
+- **Adding to the scene:** inside `<GeoProvider>`, `useGeoCity()` and `useGeoStore()` give the city and its store. New Delhi layers mount in `GeoScene` behind a city feature flag.
+- **Rendering on demand:** call `invalidate()` after changing anything that isn't React props, such as uniforms or the camera in effects.
+- **Shared shader uniforms:** `shared` in `shaders.ts` (`uTime`, `uNight`, `uSaturation`…) is how per-frame values reach the materials.
+- **Rebuilding Delhi:** `node --no-warnings scripts/geo/build-assets.ts delhi` (cache in `.cache/geo/delhi/`, about 5 s).
