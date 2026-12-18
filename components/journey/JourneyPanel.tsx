@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowLeft, Camera, Pause, Play, RotateCcw, Wind } from "lucide-react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { ArrowLeft, Camera, CloudFog, Eye, Navigation, Layers, Pause, Play, RotateCcw, Wind } from "lucide-react";
 import { getAqiCategory } from "@/lib/aqi";
 import { useShallow } from "zustand/react/shallow";
 import { AirSlider } from "@/components/app/AirSlider";
@@ -10,6 +10,8 @@ import { AqiValue } from "@/components/ui/Aqi";
 import { airView, usePlanStore } from "@/store/plan-store";
 import { useJourney } from "@/store/journey";
 import { DELHI_VIEW } from "@/components/world/geo/city";
+
+const RouteInset = lazy(() => import("./RouteInset"));
 
 export function JourneyPanel() {
   const j = useJourney(
@@ -25,6 +27,8 @@ export function JourneyPanel() {
       tick: Math.round(progress * 1000),
     })),
   );
+  const winter = useJourney((s) => s.winter);
+  const track = useJourney((s) => s.track);
   const [air, setAir] = useState(false);
   const answer = usePlanStore((s) => s.answer)!;
   const slider = usePlanStore((s) => s.slider);
@@ -52,17 +56,17 @@ export function JourneyPanel() {
   return (
     <div className="ca-journey">
       <div className="ca-top">
-        <div className="aq-panel flex items-center gap-2 p-1.5">
-          <button className="ca-icon" aria-label={J.exit} onClick={j.exit}>
+        <div className="jr-title flex items-center gap-2">
+          <button className="ca-icon aq-panel" aria-label={J.exit} onClick={j.exit}>
             <ArrowLeft size={20} />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[16px] font-semibold tracking-tight">{j.street || J.road}</h1>
+            <h1 className="truncate text-[21px] font-bold tracking-tight">{j.street || J.road}</h1>
             <p className="truncate text-xs text-[var(--ink-2)]">{j.rail ? J.rail : J.estimate}</p>
           </div>
-          {answer.test && <strong className="mr-2 text-xs">{PHONE.test}</strong>}
+          {answer.test && <strong className="jr-badge">{PHONE.test}</strong>}
         </div>
-        <div className="aq-panel mt-2 w-fit max-w-full px-3 py-2 text-xs leading-4">
+        <div className="aq-panel jr-air mt-3 w-fit max-w-full px-3 py-2 text-xs leading-4">
           <div className="flex flex-wrap items-center gap-1.5 font-semibold">
             {aqi != null ? (
               <>
@@ -79,18 +83,32 @@ export function JourneyPanel() {
             </p>
           )}
           <p>
-            {fogValue(v.visibilityM)}
-            {v.visibilityM !== null &&
+            {winter ? J.mistNote : fogValue(v.visibilityM)}
+            {!winter &&
+              v.visibilityM !== null &&
               ` · ${forecastSource(answer.test ? PHONE.test : MAP_TEXT.fogSource, answer.fog.issuedAt, answer.generatedAt)}`}
           </p>
         </div>
       </div>
       <div className="ca-bottom">
-        <p className="ml-auto mb-1 w-fit rounded bg-[var(--panel-solid)] px-1.5 text-[11px]">{DELHI_VIEW.attribution}</p>
+        <div className="jr-tools">
+          {track && (
+            <Suspense fallback={null}>
+              <RouteInset track={track} tick={j.tick} />
+            </Suspense>
+          )}
+          <div className="ml-auto flex flex-col items-end gap-2">
+            <button className="aq-panel ca-link px-3" aria-pressed={winter} onClick={() => update({ winter: !winter })}>
+              <CloudFog size={17} />
+              {J.winter}
+            </button>
+            <p className="jr-credit">{DELHI_VIEW.attribution}</p>
+          </div>
+        </div>
         {air ? (
           <AirSlider />
         ) : (
-          <div className="aq-panel flex gap-1 p-1" role="group" aria-label={J.view}>
+          <div className="aq-panel jr-cameras flex gap-1 p-1" role="group" aria-label={J.view}>
             {(["street", "follow", "above"] as const).map((view) => (
               <button
                 key={view}
@@ -98,15 +116,16 @@ export function JourneyPanel() {
                 aria-pressed={j.view === view}
                 onClick={() => update({ view })}
               >
+                {view === "street" ? <Eye size={16} /> : view === "above" ? <Layers size={16} /> : <Navigation size={16} />}
                 {J[view]}
               </button>
             ))}
           </div>
         )}
-        <div className="aq-panel mt-2 flex items-center gap-1 p-1.5">
+        <div className="aq-panel jr-player mt-1.5 flex items-center gap-1 p-1.5">
           <button
             aria-label={action}
-            className="ca-icon bg-[var(--ink)] text-[var(--panel-solid)]"
+            className="ca-icon jr-play"
             onClick={() => update(done ? { playing: true, progress: 0 } : { playing: !j.playing })}
           >
             {done ? <RotateCcw size={18} /> : j.playing ? <Pause size={18} /> : <Play size={18} />}
@@ -133,7 +152,7 @@ export function JourneyPanel() {
             ))}
           </select>
           <button
-            className="ca-link flex items-center gap-1 px-2"
+            className="ca-link flex items-center gap-1 px-2 rounded-lg"
             aria-label={air ? J.back : J.air}
             aria-pressed={air}
             onClick={() => setAir(!air)}

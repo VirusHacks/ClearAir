@@ -309,6 +309,7 @@ export function schoolWindow(now: string) {
 }
 
 export const JOURNEY = {
+  winter: "Winter mist", mistNote: "Winter illustration · 100 m visibility",
   preview: "Preview my journey", loading: "Finding mapped streets…", exit: "Back to trip",
   error: "No connected street preview here. Try two different places in central Delhi.",
   street: "Street", follow: "Follow", above: "Aerial", rail: "Metro overview",

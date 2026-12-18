@@ -4,7 +4,7 @@ import { DELHI_METRO } from "@/lib/plan/metro";
 import { nearestMetro } from "@/lib/plan/route";
 import type { TripAnswer } from "@/lib/plan/types";
 import type { GeoPoint } from "@/types/api";
-import { buildTrack, graphFrom, joinMetro, streetPath } from "./path";
+import { insetRoads, buildTrack, graphFrom, joinMetro, streetPath } from "./path";
 
 let network: ReturnType<typeof graphFrom> | undefined;
 const world = (p: GeoPoint) => delhiToWorld(p.lat, p.lon);
@@ -26,4 +26,8 @@ export async function previewRoute({ trip }: TripAnswer) {
   }
   const points = streetPath(network, world(from), world(to), mode === "walk" || mode === "metro");
   return points && buildTrack(points);
+}
+
+export function previewStreets(x: number, z: number) {
+  return network ? insetRoads(network, x, z) : "";
 }

@@ -59,3 +59,9 @@ it("uses the nearest trip sample and rejects streets beyond one sample interval"
   expect(nearestSample(samples, 21, 61)).toBe(-1);
   expect(nearestSample([], 0, 0)).toBe(-1);
 });
+
+it("draws nearby streets once, including a long edge across the inset", async () => {
+  const { insetRoads } = await import("./path");
+  const net = graphFrom({ xz: [-100, 0, 100, 0, 200, 200, 201, 200], edges: [0, 1, 0, 0, 2, 3, 0, 0], names: [""] });
+  expect(insetRoads(net, 0, 0)).toBe("M-100 0L100 0");
+});

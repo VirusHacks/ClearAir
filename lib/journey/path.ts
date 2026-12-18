@@ -176,3 +176,19 @@ export function headingAt(track: Track, s: number, radius: number): XZ {
   const len = Math.hypot(dx, dz);
   return len ? [dx / len, dz / len] : [0, -1];
 }
+
+/** Cull by edge bounds, once per 200 m cell rather than on every animation frame. */
+export function insetRoads({ nodes }: Graph, x: number, z: number) {
+  let d = "";
+  for (let i = 0; i < nodes.length; i++) {
+    const a = nodes[i];
+    for (const link of a.links) {
+      if (link.to <= i) continue;
+      const b = nodes[link.to];
+      if (Math.min(a.x, b.x) > x + 70 || Math.max(a.x, b.x) < x - 70 || Math.min(a.z, b.z) > z + 70 || Math.max(a.z, b.z) < z - 70)
+        continue;
+      d += "M" + a.x + " " + a.z + "L" + b.x + " " + b.z;
+    }
+  }
+  return d;
+}

@@ -12,6 +12,7 @@ interface Journey {
   progress: number;
   street: string;
   rail: boolean;
+  winter: boolean;
   sample: number;
   status: "idle" | "loading" | "error" | "ready";
   start(answer: TripAnswer): Promise<void>;
@@ -27,6 +28,7 @@ export const useJourney = create<Journey>((set) => ({
   progress: 0,
   street: "",
   rail: false,
+  winter: false,
   sample: -1,
   status: "idle",
   async start(answer) {
@@ -44,6 +46,7 @@ export const useJourney = create<Journey>((set) => ({
         progress: 0,
         street: "",
         rail: false,
+        winter: false,
         sample: -1,
         view: "street",
         speed: 4,

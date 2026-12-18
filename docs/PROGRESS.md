@@ -159,3 +159,8 @@ Each stage appends one entry when it finishes: what was done, what changed from 
 - Air opens the Stage 4 time and clean-day comparisons. The nearest planner sample within 500 m supplies AQI, PM-based haze and particles. Farther away the label switches to Trip worst. Missing values remain unknown. Forecast visibility affects fog independently. Particle size and haze are illustrative.
 - Checked Chrome at 390 × 844 with synthetic very-poor data from India Gate to Connaught Place. Local captures in `.cache/screenshots/journey/` include `car-street.png`, `car-clean.png`, `walk-street.png`, `walk-clean.png`, `walk-follow.png` and `walk-back.png`. Motion and reduced motion were exercised on desktop Chrome. Physical phone performance is unverified.
 - Web lint, typecheck, 293 tests and Webpack production build passed. Cloud typecheck and 127 tests passed. No deployment.
+
+## Stage 5.5 — Winter journey update (2026-12-18)
+
+- A low sun, cool shadows, depth-based mist, lamp and vehicle halos, road sheen and illuminated particles now follow the moving view. The sun is composed relative to the initial bearing for the illustration. The optional Winter mist control illustrates 100 m visibility without changing measured or forecast AQI. The moving inset uses the same local street graph.
+- Checked Chrome at 390 × 844. See `.cache/screenshots/journey/winter-car-street.png`, `winter-car-mist.png` and `winter-car-clean.png`. Web lint, typecheck, 295 tests and the Webpack build passed. The shader is illustrative. On-device GPU performance remains unverified.

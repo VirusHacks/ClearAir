@@ -11,6 +11,7 @@ import { usePageVisible, useReducedMotion } from "../geo/air";
 import type { GeoAssets } from "../geo/assets";
 import { cameraState } from "../geo/camera-state";
 import { groundY } from "../geo/geo";
+import { createHalos } from "./halos";
 import { Cabin } from "./Cabin";
 import { StreetAir } from "./StreetAir";
 import { Streets } from "./Streets";
@@ -20,6 +21,8 @@ const eyeHeight = { walk: 0.165, metro: 0.165, car: 0.128, auto: 0.14, bus: 0.22
 const metresPerSecond = { walk: 1.45, metro: 1.45, car: 8, auto: 6, bus: 6, twowheeler: 7 };
 
 export function JourneyScene({ track, assets }: { track: Track; assets: GeoAssets }) {
+  const halos = useMemo(() => createHalos(), []);
+  useEffect(() => () => halos.dispose(), [halos]);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const invalidate = useThree((s) => s.invalidate);
   const mode = usePlanStore((s) => s.trip.mode);
@@ -106,9 +109,9 @@ export function JourneyScene({ track, assets }: { track: Track; assets: GeoAsset
 
   return (
     <>
-      <StreetAir />
+      <StreetAir track={track} halos={halos} />
       <Cabin mode={mode} />
-      <Streets track={track} assets={assets} />
+      <Streets halos={halos} track={track} assets={assets} />
     </>
   );
 }

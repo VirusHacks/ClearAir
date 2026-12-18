@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { trackAt, type Track } from "@/lib/journey/path";
 import { useJourney } from "@/store/journey";
+import type { Halos } from "./halos";
 import { groundY, rand } from "../geo/geo";
 import type { GeoAssets } from "../geo/assets";
 
@@ -155,22 +156,23 @@ function pavement(track: Track, assets: GeoAssets) {
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(indices);
   g.computeVertexNormals();
-  const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  const mat = new THREE.MeshPhongMaterial({ side: THREE.DoubleSide, specular: "#baa390", shininess: 72 });
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader =
       "varying vec2 streetUV;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nstreetUV=uv;");
     shader.fragmentShader =
       "varying vec2 streetUV;\n" +
-      shader.fragmentShader.replace(
-        "#include <color_fragment>",
-        `
+      shader.fragmentShader
+        .replace(
+          "#include <color_fragment>",
+          `
       vec2 p=streetUV;
       float x=abs(p.x);
       float aa=clamp(fwidth(p.x),.004,.2);
       float grain=fract(sin(dot(mod(floor(p*63.),251.),vec2(12.9898,78.233)))*43758.54);
       grain=mix(grain,.5,smoothstep(.015,.12,fwidth(p.y)));
       float r=(abs(x-2.35)-.83)*2.8; float tire=exp(-r*r);
-      vec3 c=vec3(.135,.14,.15)*(.92-.12*tire+.16*grain);
+      vec3 c=vec3(.086,.102,.128)*(.92-.21*tire+.24*grain);
       c*=1.-.23*smoothstep(4.,5.22,x);
       float stripe=1.-smoothstep(.055,.055+aa,min(x,abs(x-4.86)));
       if(x>.3 || mod(p.y,7.)<3.2) c=mix(c,vec3(.84,.81,.72),stripe*.9);
@@ -181,14 +183,22 @@ function pavement(track: Track, assets: GeoAssets) {
         if(x<5.4)c=mod(p.y,2.)<1.?vec3(.12):vec3(.72,.67,.56);
       }
       diffuseColor.rgb*=c;`,
-      );
+        )
+        .replace(
+          "#include <specularmap_fragment>",
+          `
+        #include <specularmap_fragment>
+        float sheen=.5+.23*sin(p.x*5.+sin(p.y*3.1))+.14*sin(p.x*16.+p.y*4.);
+        specularStrength*=x<5.19 ? (.014+.036*sheen+.022*grain) : .001;
+      `,
+        );
   };
   const mesh = new THREE.Mesh(g, mat);
   mesh.receiveShadow = true;
   return mesh;
 }
 
-export function Streets({ track, assets }: { track: Track; assets: GeoAssets }) {
+export function Streets({ track, assets, halos }: { track: Track; assets: GeoAssets; halos: Halos }) {
   const scene = useMemo(() => {
     const road = pavement(track, assets);
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -232,7 +242,7 @@ export function Streets({ track, assets }: { track: Track; assets: GeoAssets }) 
           );
     };
     const props: THREE.InstancedMesh[] = [];
-    const batches: { mesh: THREE.InstancedMesh; start: number; end: number }[] = [];
+    const batches: { mesh: THREE.InstancedMesh; lamp: boolean; start: number; end: number }[] = [];
     const obj = new THREE.Object3D();
     function place(mesh: THREE.InstancedMesh, i: number, s: number, offset: number, scale: number, reverse = false) {
       const p = trackAt(track, s),
@@ -277,7 +287,7 @@ export function Streets({ track, assets }: { track: Track; assets: GeoAssets }) 
         mesh.receiveShadow = true;
         mesh.computeBoundingSphere();
         props.push(mesh);
-        batches.push({ mesh, start: start * step, end: (start + 12) * step });
+        batches.push({ mesh, lamp, start: start * step, end: (start + 12) * step });
       }
     }
     const vehicles = Array.from({ length: 5 }, (_, k) => {
@@ -303,7 +313,13 @@ export function Streets({ track, assets }: { track: Track; assets: GeoAssets }) 
   );
   useFrame(() => {
     const distance = useJourney.getState().progress * track.length;
-    for (const batch of scene.batches) batch.mesh.visible = distance >= batch.start - 105 && distance <= batch.end + 24;
+    halos.reset();
+    for (const batch of scene.batches) {
+      batch.mesh.visible = distance >= batch.start - 105 && distance <= batch.end + 24;
+      if (batch.lamp && batch.mesh.visible) {
+        for (let i = 0; i < batch.mesh.count; i++) halos.add(batch.mesh, i, 2);
+      }
+    }
     scene.vehicles.forEach((mesh, k) => {
       let count = 0;
       for (let i = 0; i < 8; i++) {
@@ -311,15 +327,17 @@ export function Streets({ track, assets }: { track: Track; assets: GeoAssets }) 
         const spacing = oncoming ? 4.6 : 6.2;
         const period = spacing * 20;
         const offset = oncoming
-          ? THREE.MathUtils.euclideanModulo(((i / 2) * 5 + k) * spacing + 5 - distance * 1.9, period) - 1
-          : 3.4 + (((((i - 1) / 2) * 5 + k) * spacing + distance * 0.09) % period);
+          ? THREE.MathUtils.euclideanModulo(((i / 2) * 5 + k) * spacing + 3.8 - distance * 1.9, period) - 1
+          : 2.58 + (((((i - 1) / 2) * 5 + k) * spacing + distance * 0.09) % period);
         const s = distance + offset;
         if (s < 0 || s >= track.length || trackAt(track, s).metro) continue;
-        scene.place(mesh, count++, s, oncoming ? 0.24 : -0.235, 1, oncoming);
+        scene.place(mesh, count, s, oncoming ? 0.24 : -0.235, 1, oncoming);
+        halos.add(mesh, count++, oncoming ? 1 : 0, k === 4);
       }
       mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
     });
+    halos.finish();
   });
   return (
     <group>

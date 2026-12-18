@@ -117,7 +117,7 @@ export function GeoScene({ assets, quality, onIndex }: { assets: GeoAssets; qual
     <>
       <Clock />
       {f.airZones ? <DataBridge assets={assets} onIndex={onIndex} /> : <NoZones />}
-      <Lighting hazeAqi={f.airZones ? avgAqi : null} distanceFog={!f.air} />
+      {!track && <Lighting hazeAqi={f.airZones ? avgAqi : null} distanceFog={!f.air} />}
       {track ? <JourneyScene assets={assets} track={track} /> : <>
         <GeoCamera assets={assets} />
         <Interaction assets={assets} />
