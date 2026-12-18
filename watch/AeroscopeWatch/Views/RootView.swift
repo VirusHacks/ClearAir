@@ -1,14 +1,10 @@
 import AeroscopeKit
 import SwiftUI
 
-/// Vertical pages: Air quality → Trip → Alerts → Settings. Alerts present
-/// as a sheet over whichever page is showing.
 struct RootView: View {
-    enum Page: Hashable {
-        case home, trip, alerts, settings
-    }
-
+    enum Page: Hashable { case home, trip, settings }
     @Environment(AeroscopeModel.self) private var model
+    @Environment(LeaveReminder.self) private var reminder
     @Environment(\.scenePhase) private var scenePhase
     @State private var page: Page = .home
 
@@ -17,28 +13,32 @@ struct RootView: View {
             TabView(selection: $page) {
                 HomeView(showTrip: { page = .trip }).tag(Page.home)
                 TripView().tag(Page.trip)
-                AlertsListView().tag(Page.alerts)
                 SettingsView().tag(Page.settings)
             }
             .tabViewStyle(.verticalPage)
         }
-        .sheet(item: presentedAlert) { alert in
-            AlertDetailView(alertId: alert.id)
-        }
         .task {
-            await model.start()
-            await model.runForegroundLoop()
+            await model.prepareCommute()
+            if model.commute == nil {
+                reminder.disable()
+                if case .signedOut = model.authState, model.isBackendConfigured { model.beginPairing() }
+            }
         }
-        .onChange(of: scenePhase) { _, phase in
-            model.isForeground = phase == .active
-            if phase == .active { Task { await model.refreshIfDue() } }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                if model.now.timeIntervalSince(model.answer?.generatedAt ?? .distantPast) > 300 {
+                    await model.refreshCommute()
+                }
+                do { try await Task.sleep(for: .seconds(60)) } catch { return }
+            }
         }
-    }
-
-    private var presentedAlert: Binding<PollutionAlert?> {
-        Binding(
-            get: { model.presentedAlert },
-            set: { model.presentedAlertId = $0?.id }
-        )
+        .task(id: model.answer?.generatedAt) {
+            await reminder.update(model.answer)
+        }
+        .onChange(of: model.commute != nil) { _, paired in
+            page = .home
+            if !paired { reminder.disable() }
+        }
     }
 }

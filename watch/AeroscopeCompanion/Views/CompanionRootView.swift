@@ -1,29 +1,17 @@
-import AeroscopeKit
 import SwiftUI
 
+/// Pairing belongs to the trip card so that only the user-selected plan is shared.
 struct CompanionRootView: View {
-    @Environment(CompanionModel.self) private var model
-    @Environment(\.scenePhase) private var scenePhase
-
     var body: some View {
-        TabView {
-            NavigationStack { StatusView() }
-                .tabItem { Label("Status", systemImage: "applewatch.radiowaves.left.and.right") }
-            NavigationStack { ActivityView() }
-                .tabItem { Label("Activity", systemImage: "list.bullet.rectangle") }
-            NavigationStack { AlertSettingsView() }
-                .tabItem { Label("Alerts", systemImage: "bell.badge") }
-            NavigationStack { DemoControlsView() }
-                .tabItem { Label("Demo", systemImage: "play.circle") }
-        }
-        .task { await model.start() }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            model.requestWatchSummary()
-            Task {
-                await model.flushRelay()
-                await model.refreshActivity()
+        NavigationStack {
+            List {
+                Section("Connect your watch") {
+                    Label("Open ClearAir on your Apple Watch.", systemImage: "applewatch")
+                    Label("Select your trip in the ClearAir web app and tap the watch icon.", systemImage: "map")
+                    Label("Enter the code shown on your watch and approve your trip.", systemImage: "checkmark.circle")
+                }
             }
+            .navigationTitle("ClearAir")
         }
     }
 }

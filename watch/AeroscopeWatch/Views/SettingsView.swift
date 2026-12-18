@@ -1,145 +1,93 @@
 import AeroscopeKit
 import SwiftUI
+import UserNotifications
 
-/// Data source, alert preferences, permissions, demo controls and sync status.
-struct SettingsView: View {
-    @Environment(AeroscopeModel.self) private var model
+/// One local reminder per day. Only use advice close to its generation time.
+/// The remaining dates get a neutral prompt until watchOS grants a refresh.
+@MainActor @Observable
+final class LeaveReminder {
+    private let center = UNUserNotificationCenter.current()
+    private let defaults = UserDefaults.standard
+    private let key = "clearair.leaveMinute"
+    private let ids = (0..<28).map { "clearair.leave.\($0)" }
+    private var generation = UUID()
+    private(set) var minute = UserDefaults.standard.object(forKey: "clearair.leaveMinute") as? Int
+    private(set) var error: String?
 
-    var body: some View {
-        List {
-            Section("Account") {
-                AccountSection()
-            }
+    func disable() {
+        generation = UUID()
+        minute = nil
+        defaults.removeObject(forKey: key)
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+        error = nil
+    }
 
-            Section {
-                Picker("Source", selection: modeBinding) {
-                    ForEach(DataSourceMode.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
-                .disabled(model.trip?.isOngoing == true)
-            } header: {
-                Text("Data")
-            } footer: {
-                Text(model.trip?.isOngoing == true
-                     ? "End the trip to switch source."
-                     : "Demo replays a deterministic Delhi journey. It is always labelled DEMO.")
-            }
-
-            Section("Alerts") {
-                Toggle("Alerts", isOn: preference(\.alertsEnabled))
-                Picker("Alert at", selection: preference(\.threshold)) {
-                    ForEach(AlertPreferences.thresholdChoices, id: \.self) { Text("\($0.label)+").tag($0) }
-                }
-                Toggle("Sensitive group", isOn: preference(\.sensitiveGroup))
-                Toggle("Warn ahead", isOn: preference(\.lookAhead))
-                Toggle("Only on trips", isOn: preference(\.onlyDuringTrips))
-                Picker("Quiet for", selection: preference(\.cooldownMinutes)) {
-                    ForEach([0, 1, 5, 15, 30, 60], id: \.self) { Text($0 == 0 ? "Off" : "\($0) min").tag($0) }
-                }
-                Picker("Travel", selection: preference(\.travelMode)) {
-                    ForEach(TravelMode.allCases, id: \.self) { Label($0.label, systemImage: $0.symbolName).tag($0) }
-                }
-            }
-
-            Section("Permissions") {
-                permissionRow("Location", status: model.locationAuthorization.label,
-                              ok: model.locationAuthorization.isAuthorized,
-                              action: model.locationAuthorization == .notDetermined ? { model.requestLocationPermission() } : nil)
-                permissionRow("Notifications", status: model.notificationAuthorization.label,
-                              ok: model.notificationAuthorization == .authorized,
-                              action: model.notificationAuthorization == .notDetermined
-                                ? { Task { await model.requestNotificationPermission() } } : nil)
-                if model.locationAuthorization == .denied || model.notificationAuthorization == .denied {
-                    Text("Change this in the Settings app on your watch → Privacy & Security.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            if model.mode == .demo {
-                DemoSection()
-            }
-
-            Section("Connection") {
-                MetricRow(title: "Backend", value: model.backendSettings.hostLabel ?? "Not connected")
-                MetricRow(title: "Waiting to sync", value: "\(model.pendingActionCount)")
-                if let error = model.lastSyncError {
-                    MetricRow(title: "Last error", value: error)
-                }
-                MetricRow(title: "Push", value: model.pushRegistered ? "Registered" : "Not registered")
-                Button("Sync now") { Task { await model.flushQueue() } }
-                    .disabled(model.pendingActionCount == 0)
-            }
-
-            Section {
-                Text(model.mode == .live
-                     ? "Live: readings come from CPCB/DPCC monitoring stations near each zone, or the CAMS air-quality model where no station reports. Values marked simulated come from the scenario model."
-                     : "Demo: readings come from Aura's scenario model of Delhi and are simulated, not measured.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
+    func save(_ value: Int, answer: CommuteAnswer?) async {
+        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else {
+            error = "Allow notifications in Settings."
+            return
         }
-        .navigationTitle("Settings")
+        minute = value
+        defaults.set(value, forKey: key)
+        await update(answer)
     }
 
-    private var modeBinding: Binding<DataSourceMode> {
-        Binding(get: { model.mode }, set: { mode in Task { await model.setMode(mode) } })
-    }
-
-    private func preference<Value>(_ keyPath: WritableKeyPath<AlertPreferences, Value>) -> Binding<Value> {
-        Binding(
-            get: { model.preferences[keyPath: keyPath] },
-            set: { value in Task { await model.updatePreferences { $0[keyPath: keyPath] = value } } }
-        )
-    }
-
-    private func permissionRow(_ title: String, status: String, ok: Bool, action: (() -> Void)?) -> some View {
-        HStack {
-            Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle")
-                .foregroundStyle(ok ? .green : .yellow)
-            VStack(alignment: .leading) {
-                Text(title).font(.footnote)
-                Text(status).font(.caption2).foregroundStyle(.secondary)
+    func update(_ answer: CommuteAnswer?) async {
+        guard let minute else { return }
+        let token = UUID()
+        generation = token
+        let calendar = Calendar.current
+        let time = DateComponents(hour: minute / 60, minute: minute % 60)
+        guard let next = calendar.nextDate(after: .now, matching: time, matchingPolicy: .nextTime) else { return }
+        error = nil
+        for (i, id) in ids.enumerated() {
+            guard generation == token, !Task.isCancelled else { return }
+            guard let date = calendar.date(byAdding: .day, value: i, to: next) else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = "ClearAir"
+            content.body = "Time to leave. Open ClearAir for your trip."
+            if let answer, (0..<3600).contains(date.timeIntervalSince(answer.generatedAt)) {
+                content.body = answer.glance.reminder + "\n" + answer.glance.source
             }
-            Spacer()
-            if let action {
-                Button("Allow", action: action).font(.caption2)
-            }
+            content.sound = .default
+            let trigger = UNCalendarNotificationTrigger(dateMatching: calendar.dateComponents([.year,.month,.day,.hour,.minute], from: date), repeats: false)
+            do { try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger)) }
+            catch { self.error = "Could not schedule the reminder."; return }
+            if self.minute == nil { center.removePendingNotificationRequests(withIdentifiers: [id]); return }
         }
     }
 }
 
-private struct DemoSection: View {
+struct SettingsView: View {
     @Environment(AeroscopeModel.self) private var model
-
+    @Environment(LeaveReminder.self) private var reminder
+    @State private var time = Date().addingTimeInterval(120)
     var body: some View {
-        Section {
-            Picker("Scenario", selection: scenario(\.preset)) {
-                ForEach(ScenarioPresetID.allCases, id: \.self) { Text($0.preset.label).tag($0) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Settings").font(.headline)
+                if model.commute != nil {
+                    DatePicker("Leave time", selection: $time, displayedComponents: .hourAndMinute)
+                    Button(reminder.minute == nil ? "Set reminder" : "Save time") {
+                        let parts = Calendar.current.dateComponents([.hour,.minute], from: time)
+                        Task { await reminder.save((parts.hour ?? 0) * 60 + (parts.minute ?? 0), answer: model.answer) }
+                    }
+                    if reminder.minute != nil {
+                        Button("Turn off", role: .destructive) { reminder.disable() }
+                    }
+                    if let error = reminder.error { Text(error).font(.caption2).foregroundStyle(.orange) }
+                }
+                Text("Data source").font(.caption2).foregroundStyle(.secondary)
+                Text(model.commute?.fixture != nil ? "Test data" : model.backendSettings.hostLabel ?? "Not configured").font(.footnote)
+                AccountSection()
             }
-            Picker("Time", selection: scenario(\.timeIndex)) {
-                ForEach(ScenarioEngine.timeSteps, id: \.index) { Text($0.label).tag($0.index) }
-            }
-            Button { Task { await model.demoStep() } } label: {
-                Label("Advance position", systemImage: "forward.frame")
-            }
-            Button { Task { await model.restartDemoJourney() } } label: {
-                Label("Restart route", systemImage: "arrow.counterclockwise")
-            }
-        } header: {
-            Text("Demo")
-        } footer: {
-            Text("Position moves every few seconds during a demo trip.")
         }
-    }
-
-    private func scenario<Value>(_ keyPath: WritableKeyPath<Scenario, Value>) -> Binding<Value> {
-        Binding(
-            get: { model.demoScenario[keyPath: keyPath] },
-            set: { value in
-                var updated = model.demoScenario
-                updated[keyPath: keyPath] = value
-                Task { await model.setDemoScenario(Scenario(preset: updated.preset, timeIndex: updated.timeIndex)) }
+        .contentMargins(.horizontal, 6, for: .scrollContent)
+        .onAppear {
+            if let minute = reminder.minute {
+                time = Calendar.current.date(bySettingHour: minute/60, minute: minute%60, second: 0, of: .now) ?? time
             }
-        )
+        }
     }
 }

@@ -17,7 +17,7 @@
 	     .backgroundTask(.appRefresh) registration and refreshes never run. -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.aeroscope.watch.refresh</string>
+		<string>app.clearair.watch.refresh</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
