@@ -143,3 +143,12 @@ export const SOURCE_TEXT = {
   route: "Route: Amazon Location Service",
   routeAttribution: "Amazon Location Service",
 };
+
+// ---------------------------------------------------------------- Map
+
+export const MAP_TEXT = {
+  /** Shown instead of the 3D map when this browser cannot draw it. */
+  unavailable: "The 3D map of Delhi can't be shown in this browser.",
+  /** Screen-reader heading for the map screen. */
+  heading: "ClearAir: a 3D map of central Delhi",
+};

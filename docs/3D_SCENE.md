@@ -1,7 +1,7 @@
 # ClearAir 3D Scene
 
 **Status:** Implementation guide for the prototype
-**Builds on:** Aura's real-geography Mumbai renderer ([components/world/mumbai/](../components/world/mumbai/)) and its geography pipeline ([scripts/mumbai/](../scripts/mumbai/))
+**Builds on:** Aura's real-geography renderer, now city-agnostic ([components/world/geo/](../components/world/geo/)), and its geography pipeline ([scripts/geo/](../scripts/geo/), one config per city)
 
 The 3D map is the main screen. Its job is to make invisible air visible on **your** route, so the number on the card stops being easy to ignore. The advice itself is always on the card, so if the map fails to load the user still gets it.
 
