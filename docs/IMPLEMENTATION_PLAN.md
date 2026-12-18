@@ -1,75 +1,59 @@
-# ClearAir Implementation Plan
+# ClearAir Prototype Plan
 
-**Goal:** Deliver one complete Delhi pilot flow that compares real outdoor destinations and recommends the best available activity window with visible evidence quality.
+**Goal:** A working Delhi prototype, good enough to pitch to investors, where a commuter, a parent or a school can see the air on their trip in 3D and know the one or two things that help them breathe in less. Built on Aura's code, running on AWS.
 
+**Rule:** If it doesn't help someone see the air or act on it, or make the demo reliable, it's not in the prototype.
 
-## Deliverable
+Product rules: [EXPERIENCE.md](EXPERIENCE.md) · Look and components: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · 3D: [3D_SCENE.md](3D_SCENE.md)
 
-A phone-friendly ClearAir web app that lets a user select a Delhi area, compare at least three nearby parks/grounds, choose an activity duration, inspect hourly air and visibility forecasts, see station distance/freshness/provenance, and opt into a phone alert that may be forwarded to a paired watch by the operating system.
+## Build steps
 
-## Work sequence
+### 1. Separate ClearAir from Aura in AWS
+- Rename the CDK stacks (`Aeroscope-*` → `ClearAir-*`), the asset prefix, and the SSM parameter names in [cloud/](../cloud/).
+- **Done when:** `cdk synth` produces only ClearAir-named resources, and the tests pass.
 
-### 1. Establish the independent app
+### 2. Fog and trip data
+- Add hourly visibility, relative humidity and weather code to [open-meteo.ts](../lib/live-data/sources/open-meteo.ts), and carry them into the snapshot.
+- `lib/plan/`: trip sampling, evidence, actions, fog and school rules, with unit tests ([EXPERIENCE.md](EXPERIENCE.md) "Rules").
+- `GET /v1/trip?from=&to=&mode=&leave=` (cloud) and the same route in Next.js for local use. Route from Amazon Location; straight line as fallback.
+- **Done when:** `/v1/trip` returns a correct, explained answer for test trips in the pilot area, including "No reliable reading".
 
-- Create a TypeScript React/Vite PWA in the ClearAir root. Keep the Aura copy under reference/aura read-only.
-- Add the mobile-first dashboard shell, accessible destination list, loading/error/unavailable states, and source attribution.
-- Create a small Delhi pilot scene with WGS84 coordinates and at least three curated destinations.
-- **Done when:** the map and list select the same destinations, and the app remains usable without WebGL.
+### 3. Real 3D Delhi
+- Make the geography pipeline and renderer city-agnostic; Mumbai must still build unchanged.
+- Build the pilot area: central Delhi offices (Connaught Place, ITO, Mandi House), schools, metro lines and stations, after checking the live CPCB stations cover it.
+- **Done when:** `/` shows real Delhi streets, buildings, metro and schools in 3D, smoothly on a mid-range phone, with geography under 5 MB.
 
-### 2. Prepare real geography and the 3D pilot
+### 4. The air you can see
+- Haze and particles driven by the real PM2.5; fog driven by the visibility forecast, drawn separately.
+- Your From, To and route line; station pins with reading age.
+- A contrast slider: now vs later today, and today vs a clean day.
+- **Done when:** the same AQI always looks the same, and changing the slider visibly changes the air on your route.
 
-- Choose a bounded pilot area around the destinations and fetch a dated OSM extract.
-- Convert destination polygons and station points to a shared local scene coordinate system.
-- Build a restrained 3D view with park boundaries, a few contextual streets/buildings, and separate station/model layers.
-- **Done when:** displayed positions correspond to real geography, selection is reliable on touch, and OpenStreetMap attribution is visible.
+### 5. The phone screen
+- Full-screen 3D map, the trip card, the mode and time chips, "Why?", and the school card.
+- **Done when:** a first-time user gets a trip answer in under 3 seconds after choosing a destination, with no other input.
 
-### 3. Ingest air and weather data
+### 6. The watch
+Re-skin Aura's watch app:
+- **Glance:** today's trip line, e.g. "Very Poor · mask on · dense fog until 9".
+- **Reminder:** a local notification at the user's leave time (set once, optional).
+- **Trip page:** tracks the commute; it already records time, average and peak.
 
-- Implement server-side CPCB data.gov.in and Open-Meteo adapters with timeouts, response validation, and source timestamps.
-- Add OpenAQ v3 only if CPCB station coverage or metadata needs corroboration after the primary flow works.
-- Normalize current observations and hourly model forecasts into separate records.
-- Schedule ingestion every 30 minutes with EventBridge Scheduler; retain a short history and avoid overwriting good data with failed/empty responses.
-- **Done when:** the database has at least one current station, forecasts cover the pilot, and every record can be traced to a source and timestamp.
+Hide the Routes and Alerts-list pages. Keep pairing.
+- **Done when:** the watch shows the same answer as the phone and tracks a trip end to end.
 
-### 4. Build comparison, evidence, and activity windows
+### 7. Demo-proof and deploy
+- Recorded mornings: load a real archived snapshot from S3, always labelled "Recorded: [date, time]".
+- Deploy to `ap-south-1`; test on an Android phone, an iPhone and the watch.
+- **Done when:** the full journey works live and on a recorded morning, twice in a row with no fixes.
 
-- Query destinations near the selected area and associate each with its nearest eligible station and distance.
-- Calculate freshness and High/Medium/Low/Unavailable evidence labels using the initial thresholds in PRODUCT_REQUIREMENTS.md.
-- Rank hourly windows over the selected 30-, 60-, or 90-minute duration. Keep visibility/fog separate from AQI and state how it affected ranking.
-- Show “no reliable reading available” for unsupported destinations instead of treating missing data as clean.
-- **Done when:** the user can compare destinations and windows and can inspect why each option ranked where it did.
+## Not in the prototype
 
-### 5. Add scheduled notifications
+Street-level "cleaner routes", web push, accounts beyond watch pairing, Hindi, group features, sensors, the Explore dashboard, the Android app, a custom domain, and new Mumbai work.
 
-- Add explicit phone notification opt-in and threshold settings.
-- Store a revocable browser push subscription through a server endpoint; protect subscription secrets and validate all inputs.
-- Evaluate preferences after a successful forecast update, deduplicate alerts, and apply a cooldown.
-- Verify notification forwarding on an available Apple Watch and Wear OS device; document that actual delivery depends on paired-device settings. Do not build a native watch app for the first release.
-- **Done when:** one opted-in phone receives one relevant notification and unsubscribe disables future delivery.
+## Checks before every demo
 
-### 6. Deploy and launch
-
-- Deploy a preview environment first, then deploy the public version only after checking all data labels, permissions, and source credits.
-- Add a CloudWatch alarm for failed or missing ingestion and confirm the health indicator becomes stale when the schedule stops.
-- Test the full flow on a phone-sized viewport, keyboard navigation, a no-location-permission path, source outage, stale data, and no-WebGL fallback.
-- Publish a short privacy note covering location use, notification data, and how to unsubscribe.
-- **Done when:** the public link loads, a real user can complete the end-to-end flow on their own phone, and ingestion health is monitored.
-
-## Scope guardrails
-
-- One city, one bounded geography, one complete user journey.
-- CPCB is the primary measured source; model forecasts are visibly separate.
-- No login, route planning, native mobile app, or native watch app in the first release.
-- If scope needs to shrink, keep the core comparison and provenance flow; postpone extra city coverage, complex 3D detail, OpenAQ, and saved preferences.
-
-## Verification checklist
-
-- Current source timestamp and ingestion timestamp are distinct.
-- Station distance is calculated from coordinates and visible in the UI.
-- A model value is never shown as a station measurement.
-- Stale and missing data cannot produce a “clean” recommendation.
-- Forecast windows cover the full activity duration.
-- Fog/visibility has its own units and source label.
-- Push opt-in and revocation work; phone and watch behavior is described accurately.
-- OSM attribution is present in the map and supporting materials.
-- The privacy note matches what the app actually collects and stores.
+- Every number shows its source and age; a forecast is never shown as a measurement.
+- Missing or old data never looks like good air.
+- Phone and watch give the same answer.
+- OpenStreetMap credit is visible on the map.

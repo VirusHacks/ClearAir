@@ -1,5 +1,7 @@
 # ClearAir AWS Setup
 
+> **Superseded for the prototype:** deployment uses Aura's AWS CDK app in [`cloud/`](../cloud/README.md), not Amplify. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). The cost and operations notes still apply.
+
 This guide describes the proposed AWS setup for ClearAir. It does not deploy resources. Begin with preview/local development and keep production deployment as a separate reviewed step.
 
 ## Services

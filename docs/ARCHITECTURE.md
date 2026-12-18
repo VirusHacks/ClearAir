@@ -1,6 +1,6 @@
 # ClearAir Architecture
 
-**Status:** Initial architecture  
+**Status:** Superseded for the prototype. ClearAir now reuses Aura's Next.js app and AWS CDK backend (`cloud/`) instead of Vite and Amplify; see [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). The data-handling principles below still apply.  
 **Pilot:** Delhi, India  
 **Decision:** Responsive web-first product with a separate ClearAir implementation
 

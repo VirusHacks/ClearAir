@@ -1,6 +1,6 @@
 # ClearAir Product Requirements
 
-**Status:** Initial product brief  
+**Status:** Initial product brief. The journey and screens are now defined in [EXPERIENCE.md](EXPERIENCE.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md); the evidence bands, data rules and out-of-scope list below still apply.  
 **Pilot:** Delhi, India
 
 ## Product intent
