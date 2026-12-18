@@ -207,3 +207,38 @@ Local captures are in `.cache/screenshots/stage65/` (ignored). Checked in Chrome
 ### Handoff
 
 Stage 6.6 can extend `TripControls.tsx` and the existing picker in `usePlanner.ts`. Preserve version 1 manual saves, the GPS exclusion in `rememberedPlan`, and request cancellation on removal, disconnect and trip changes. The current comparison only changes the view. There is no alternative-trip engine or new API. Device checks used desktop Chrome phone emulation, including simulated GPS and network failures. Physical phone testing, participant timing and a fresh watch pairing were outside this check. Live provider availability and reading ages vary.
+
+## Stage 6.6 — Find a place and compare a trip (2026-12-19)
+
+One **Plan a trip / Edit trip** sheet now holds both ends, swap, mode, departure, use my location and choose on the map. Search is local only (`lib/plan/places.ts`). It covers the eight landmarks and the 38 in-pilot metro stations from `data/delhi-metro.json`, with aliases (CP, JLN, Red Fort, NZM, Lodi Garden…), punctuation-insensitive matching and kind labels that tell Mandi House the landmark from Mandi House the station and the two Welcome platforms apart. Arrow keys, Enter, Escape-to-clear and a no-results state work. A dashed outline in the map marks the pilot area and the camera frames it while picking. Edits stay in a draft until **Show trip**, so closing the sheet changes nothing.
+
+Saved places gained Home, custom names, rename, remove and a single-step undo. Version 1 Office and School saves load unchanged. Recents hold up to six public catalogue IDs selected on this device, with per-item removal and clear-with-undo. Free-form searches, map pins and GPS never enter recents. Changing the destination recomputes school purpose, and removing or restoring School reloads the trip.
+
+**Compare** on Home opens one alternative, either another mode for the same departure or another departure for the same mode. Both columns show trip time, minutes in the open, trip AQI with basis and age, visibility forecast, evidence and whether the route is an estimate. The alternative lives in a scoped store (`store/comparison.ts`) and only **Apply** writes it, reusing the checked answer without a second request. Cancel, close, a failed request, a superseded or late response, a changed baseline and an expired departure all leave the active plan untouched. An explicit no-reliable-reading answer is shown as such, not as a failure.
+
+### Changed from the plan, and why
+
+- **Expired departures.** Reopening keeps Stage 5's contract: a remembered time that has passed rolls to its next IST occurrence, which suits a daily commute. A departure that passes while the app is open switches to Leave now with a visible notice, because the person is probably about to go. The draft had made reopening use Leave now too. I restored the roll-forward with a test.
+- **History after a reload.** A reload kept the old sheet state on the current history entry. Back from the next sheet then reopened a sheet that was no longer showing, and on first visit Show trip appeared to do nothing. On mount, the current entry is now reset to Home.
+- **Keyboard focus.** After the second place, focus moves to Show trip instead of the page body. After a location attempt ends without a start, focus moves to the search field.
+
+### Evidence
+
+Chrome at 390 × 844 against the running local services (web 3001, API 8787), live station data (Medium evidence, readings about 2 h 20 min old at the check). Captures in `.cache/screenshots/stage66/` (ignored).
+
+- **Walkthrough, location denied, keyboard only.** Use my location was denied and focus went to search. `India Gate` + Enter, then `CP` + Enter, focused Show trip. Enter showed the card: “Very Poor on your trip”, AQI 350, N95 for the 22-min walk to and from the metro, 6.9 km forecast visibility, 8 stations. See `first.png`, `search-alias.png`, `empty-search.png` (`zzqx`) and `answer.png`.
+- **Save and reopen.** Reload restored India Gate → Connaught Place by Metro and made one fresh request.
+- **Compare walking with metro.** Metro 36 min with 22 min in the open, AQI 350, versus Walk 40/40 min, AQI 352, 6.2 km. See `compare-walk.png`. Cancel left storage byte-identical and made no request. Apply set mode walk, showed the 40-min walk card with no new request and returned focus to Compare. The street preview then followed the footpath (`applied-preview.png`).
+- **Failed alternative.** A 503 for Bus showed the retry message with Apply disabled and the plan still Walk (`compare-failed.png`). Departure 8:30 am came back as a labelled forecast with source and age (`compare-time.png`).
+- **Expired departure.** A stored time an hour in the past reopened as “tomorrow 12:55 am”. A time 8 s ahead switched to Leave now with the notice while open (`expired.png` shows the notice).
+- **GPS privacy.** With a stubbed granted fix (the isolated browser's permission prompt can't be answered by automation), storage kept `from: null`. Swap gave From Connaught Place, an empty To, the privacy notice and a disabled Show trip, and storage was unchanged. After choosing India Gate, storage held only the two catalogue points with `gps: false`. Local storage, session storage and history state contained no trace of the fix (`gps-swap.png`).
+- **Saves.** A Stage 6.5-shaped record with Office and School loaded both and kept school purpose. Saved a custom “Gym”, rejected the duplicate “office”, renamed it “Morning gym”, removed School (purpose cleared, trip reloaded) and undid it (purpose and the outdoor PE card restored). Clear recents and undo worked. See `manage.png` and `trips.png`.
+- **Map pick.** Choose on the map showed the pilot outline (`map-pick.png`). A canvas tap set From to Map pin in the draft, and closing kept the old plan.
+- **Checks.** Web lint, typecheck, 312 tests across 35 files and the Webpack production build passed. Cloud typecheck and 128 tests passed. No API, service, deployment or AWS change.
+
+### Known issues and handoff
+
+- Search covers only the pilot catalogue (landmarks and metro stations). Anything else needs a map pin, named “Map pin”. No geocoder by design.
+- The comparison varies one thing at a time. Stage 6.7 can extend `createComparison` (`store/comparison.ts`) to more scenarios. Keep its rule: nothing touches `usePlanStore` before apply, and apply re-checks the baseline and expiry.
+- The new components (`TripEditor`, `SavedPlaces`, `CompareTrips`, `trips.css`) are written compactly and aren't Prettier-formatted. There's no formatter in the repo.
+- Physical phones, screen readers other than the accessibility tree, and a real browser location grant were not tested here.
