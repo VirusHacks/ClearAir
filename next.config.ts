@@ -20,14 +20,6 @@ const nextConfig: NextConfig = {
     return [{ source: "/simulation", destination: "/map", permanent: true }];
   },
   partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
 };
 
 export default nextConfig;
