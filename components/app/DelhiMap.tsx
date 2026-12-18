@@ -29,17 +29,24 @@ export default function DelhiMap() {
   const unavailable = webgl === false || !!error;
   return (
     <main className="ca-map fixed inset-0 overflow-hidden">
-      <div className="aq-sky" aria-hidden>
-        <div className="aq-sky__day" />
-        <div style={{ background: SMOG_COLOR, opacity: smogOpacity(pm25) }} />
-      </div>
-      {unavailable ? <p role="status" className="aq-panel absolute left-1/2 top-[36%] w-72 -translate-x-1/2 p-4 text-center text-sm">{PHONE.noMap}</p> : webgl && <>
-        <div className="absolute inset-0 z-10" aria-hidden>
-          <GeoCanvas city={DELHI_VIEW} store={useDelhiMapStore} fallbackText={PHONE.noMap} />
+      <Planner unavailable={unavailable}>
+        <div className="aq-sky" aria-hidden>
+          <div className="aq-sky__day" />
+          <div style={{ background: SMOG_COLOR, opacity: smogOpacity(pm25) }} />
         </div>
-        {!preview && <div className="pointer-events-none absolute inset-0 z-[15] overflow-hidden"><MapLabels /></div>}
-      </>}
-      <Planner unavailable={unavailable} />
+        {!unavailable && webgl && (
+          <>
+            <div className="absolute inset-0 z-10" aria-hidden>
+              <GeoCanvas city={DELHI_VIEW} store={useDelhiMapStore} fallbackText={PHONE.noMap} />
+            </div>
+            {!preview && (
+              <div className="pointer-events-none absolute inset-0 z-[15] overflow-hidden">
+                <MapLabels />
+              </div>
+            )}
+          </>
+        )}
+      </Planner>
     </main>
   );
 }

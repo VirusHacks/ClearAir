@@ -208,7 +208,7 @@ export function isTomorrow(time: string, now: string): boolean {
   return day(time) > day(now);
 }
 
-function forecastClock(time: string, now: string) {
+export function forecastClock(time: string, now: string) {
   return `${isTomorrow(time, now) ? "tomorrow " : ""}${clock(new Date(time))}`;
 }
 
@@ -263,7 +263,7 @@ export const PHONE = {
   none: "No recent station readings cover this trip.",
   mode: "Travel mode", time: "Leave at", now: "Leave now", set: "Set time", india: "India time",
   aq: "AQI", schoolHours: "School hours", tomorrow: "Tomorrow", today: "Today",
-  test: "Test data", locationDenied: "Location unavailable. Tap the map to set your starting point.",
+  test: "Test data", locationDenied: "Location unavailable. Choose a starting point below.",
   fallback: "Choose from the list to plan your trip.", trip: "Your trip",
   fogForecast: "Visibility forecast", airForecast: "Air forecast", route: "Route estimate",
   mask: "Mask", enclosed: "Enclosed travel", later: "Leave later",
@@ -335,9 +335,43 @@ export const WATCH = {
   connect: "Connect your watch", code: "Pairing code", send: "Approve and send trip",
   help: "Open ClearAir on your watch and enter its code here. Approve only your own watch.",
   privacy: "Your watch saves these rounded pins and travel mode. Pair again to change them.",
-  gps: "Choose a starting pin first. Your current GPS location stays on this device.",
+  gps: "Choose a starting pin first. Your device location can’t be sent to the watch.",
   choose: "Choose starting pin", email: "Email", password: "Password",
   done: "Approved. Check your watch for the trip.", working: "Connecting…",
   failed: "Check your sign-in and watch code, then try again.",
   offline: "Watch pairing needs the ClearAir API. Check the server connection.",
 };
+
+export const HOME = {
+  home: "Home", explore: "Explore", trips: "Trips", me: "Me", navigation: "Main navigation",
+  question: "Where are you heading?", plan: "Plan a trip", start: "Choose a starting point",
+  intro: "Check the air and visibility on your route before you leave.",
+  privacy: "We round your location before sending it and never save it.",
+  again: "Your last start was private. Use your location again or choose a place.",
+  outside: "You’re outside central Delhi. Choose a starting point from the list.",
+  timeout: "Location took too long. Choose a starting point below or try again.",
+  coverage: "Central Delhi pilot", edit: "Edit trip",
+  refresh: "Refresh", preview: "Preview in 3D", recenter: "Recenter", list: "Places",
+  outlook: "Trip outlook · AQI", gap: "No reading", checked: "Checked",
+  offline: "You’re offline", reconnect: "Reconnect to check this trip. You can still edit your plan.",
+  failure: "We couldn’t reach the trip service. Check your connection and try again.",
+  missing: "There isn’t enough recent data for air quality advice. You can check again or edit your trip.",
+  empty: "No trip planned yet", emptyHint: "Choose where you’re starting and where you’re going. Your plan will appear here.",
+  current: "Current plan", view: "View trip", local: "On this device", watch: "Apple Watch",
+  storage: "This browser remembers your manual pins, Office, School, travel mode and departure time. Your device location and trip answers aren’t saved.",
+  remove: "Remove local data", confirm: "Remove data", removed: "Your plan and saved places were removed.",
+  warning: "Remove this plan and all saved places from this browser? This won’t change a paired watch.",
+  watchHint: "Plan a trip first to send it to your watch.",
+  planHint: "Choose a place from the list or pick a point on the map.",
+  loadingMap: "Loading the Delhi map…",
+  savedHint: "Choose a destination to save it for next time.",
+  from: "From", to: "To", india: "IST",
+  saveAs: "Save as",
+};
+
+export function delhiTime(iso: string) {
+  if (!iso) return HOME.india;
+  const date = new Date(iso);
+  const day = date.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short" });
+  return `${day} · ${clock(date)} IST`;
+}

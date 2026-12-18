@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { ArrowLeft, Camera, CloudFog, Eye, Navigation, Layers, Pause, Play, RotateCcw, Wind } from "lucide-react";
 import { getAqiCategory } from "@/lib/aqi";
 import { useShallow } from "zustand/react/shallow";
@@ -13,16 +13,15 @@ import { DELHI_VIEW } from "@/components/world/geo/city";
 
 const RouteInset = lazy(() => import("./RouteInset"));
 
-export function JourneyPanel() {
+export function JourneyPanel({ exit }: { exit: () => void }) {
   const j = useJourney(
-    useShallow(({ progress, street, rail, sample, playing, view, speed, exit }) => ({
+    useShallow(({ progress, street, rail, sample, playing, view, speed }) => ({
       street,
       rail,
       sample,
       playing,
       view,
       speed,
-      exit,
       done: progress >= 1,
       tick: Math.round(progress * 1000),
     })),
@@ -37,13 +36,6 @@ export function JourneyPanel() {
   const aqi = j.sample < 0 ? v.worst?.aqi : v.samples[j.sample]?.aqi;
   const action = done ? J.replay : j.playing ? J.pause : J.play;
   const update = useJourney.setState;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") useJourney.getState().exit();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
   const age = answer.evidence.oldestReadingMin;
   const source =
     v.basis === "clean"
@@ -57,7 +49,7 @@ export function JourneyPanel() {
     <div className="ca-journey">
       <div className="ca-top">
         <div className="jr-title flex items-center gap-2">
-          <button className="ca-icon aq-panel" aria-label={J.exit} onClick={j.exit}>
+          <button className="ca-icon aq-panel" aria-label={J.exit} onClick={exit}>
             <ArrowLeft size={20} />
           </button>
           <div className="min-w-0 flex-1">

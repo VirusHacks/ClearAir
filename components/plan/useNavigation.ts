@@ -1,0 +1,64 @@
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { Place } from "@/store/plan-store";
+import type { End } from "./usePlanner";
+
+export type Tab = "home" | "explore" | "trips" | "me";
+export type Panel = End | "mode" | "time" | "watch" | "why" | "remove" | "edit";
+export type Screen = {
+  tab: Tab;
+  panel?: Panel;
+  pick?: End;
+  saving?: Place;
+  view?: "compare" | "journey";
+  hour?: number;
+  trigger?: string;
+};
+const home: Screen = { tab: "home" };
+
+// History contains only view choices. Back never restores an older trip or GPS fix.
+export function useNavigation(onLeave: () => void) {
+  const [screen, setScreen] = useState<Screen>(home);
+  const current = useRef(home);
+  const leave = useEffectEvent(onLeave);
+  useEffect(() => {
+    const pop = (e: PopStateEvent) => {
+      const previous = current.current;
+      leave();
+      current.current = e.state?.clearair ?? home;
+      setScreen(current.current);
+      requestAnimationFrame(() => {
+        const target = previous.trigger && document.getElementById(previous.trigger);
+        if (target) {
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({ block: "nearest" });
+        } else document.getElementById("ca-content")?.focus({ preventScroll: true });
+      });
+    };
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, []);
+
+  function go(next: Screen, replace = false) {
+    onLeave();
+    const trigger = replace ? current.current.trigger : document.activeElement?.id;
+    const state = { ...next, trigger };
+    if (replace) window.history.replaceState({ clearair: state }, "");
+    else window.history.pushState({ clearair: state }, "");
+    current.current = state;
+    setScreen(state);
+  }
+
+  function back() {
+    window.history.back();
+  }
+  function open(panel: Panel, saving?: Place) {
+    go({ tab: screen.tab, panel, saving }, !!(screen.panel || screen.pick));
+  }
+  function finish() {
+    const screen = current.current;
+    if (screen.tab === "home" && (screen.panel || screen.pick)) back();
+    else if (screen.tab !== "home" || screen.panel) go(home, !!(screen.panel || screen.pick));
+  }
+  return { screen, go, open, back, finish };
+}
+export type Navigation = ReturnType<typeof useNavigation>;

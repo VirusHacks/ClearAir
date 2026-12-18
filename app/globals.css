@@ -24,18 +24,6 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  .ca-map {
-    --ink: #e9eef5;
-    --ink-2: #c3ccd8;
-    --panel: rgba(13, 19, 31, 0.94);
-    --panel-solid: #111827;
-    --line: rgba(255, 255, 255, 0.14);
-    --hover: rgba(255, 255, 255, 0.09);
-    color-scheme: dark;
-  }
-}
-
 :root[data-lighting="night"] {
   --ink: #e9eef5;
   --ink-2: #c3ccd8;
@@ -661,26 +649,24 @@ body {
 }
 .ca-top { top: max(12px, env(safe-area-inset-top)); }
 .ca-bottom { bottom: max(12px, env(safe-area-inset-bottom)); }
-.ca-top button, .ca-bottom button, .ca-card { pointer-events: auto; }
-.ca-card { background: var(--panel-solid); padding: 16px; max-height: 54dvh; overflow-y: auto; overscroll-behavior: contain; }
+.ca-top button, .ca-bottom button { pointer-events: auto; }
 .ca-journey .ca-link[aria-pressed="true"] { background: var(--ink); color: var(--panel-solid); }
 .ca-journey .ca-bottom, .ca-journey .ca-top { pointer-events: auto; }
 .ca-map button { cursor: pointer; touch-action: manipulation; }
 .ca-map button:focus-visible, .ca-map input:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .ca-map button:disabled { cursor: default; }
 .ca-map button svg, .ca-detail svg { flex-shrink: 0; }
-.ca-icon, .ca-place, .ca-primary, .ca-chip, .ca-link, .ca-row {
+.ca-icon, .ca-primary, .ca-chip, .ca-link, .ca-row {
   display: flex; align-items: center; gap: 7px; min-width: 44px; min-height: 44px;
   font-size: 13px; font-weight: 600; justify-content: center;
 }
 .ca-icon { width: 44px; border-radius: 50%; }
 .ca-row { width: 100%; justify-content: start; padding: 0 8px; font-size: 15px; border-bottom: 1px solid var(--line); }
-.ca-place { justify-content: start; padding: 0 5px; }
 .ca-chip, .ca-primary { padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-solid); }
 .ca-top .ca-chip { box-shadow: var(--shadow); }
 .ca-chip[aria-pressed="true"] { border-color: var(--ink); }
 .ca-primary { width: 100%; color: var(--panel-solid); background: var(--ink); font-size: 14px; }
-.ca-link:hover, .ca-place:hover, .ca-row:hover, .ca-icon:hover { background: var(--hover); }
+.ca-link:hover, .ca-row:hover, .ca-icon:hover { background: var(--hover); }
 .ca-chip:hover { border-color: var(--ink-2); }
 .ca-note { font-size: 13px; line-height: 1.35; color: var(--ink-2); }
 .ca-detail { display: flex; gap: 9px; align-items: flex-start; margin-top: 10px; font-size: 15px; line-height: 1.35; }

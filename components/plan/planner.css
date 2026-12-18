@@ -1,0 +1,403 @@
+.ca-map {
+  --canvas: #edf3f4;
+  --panel-solid: #fff;
+  --panel: var(--panel-solid);
+  --ink: #102631;
+  --ink-2: #465e6c;
+  --ice: #096560;
+  --on-ice: #fff;
+  --sky: #a2ccd2;
+  --ridge: #46717b;
+  --sun: #eeb66d;
+  --hover: color-mix(in srgb, var(--ice) 7%, transparent);
+  --line: color-mix(in srgb, var(--ink) 12%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 26%, transparent);
+  --nav-height: calc(70px + env(safe-area-inset-bottom));
+  --shadow: 0 4px 16px #08263608;
+  background: var(--canvas);
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-color-scheme: dark) {
+  .ca-map {
+    color-scheme: dark;
+    --canvas: #07151f;
+    --panel-solid: #102631;
+    --ink: #f5f8f7;
+    --ink-2: #a8bac8;
+    --ice: #72e9df;
+    --on-ice: #07151f;
+    --sky: #365762;
+    --ridge: #142e39;
+  }
+}
+.ca-shell,
+.ca-scroll {
+  height: 100%;
+}
+.ca-shell,
+.ca-overlay {
+  outline: none;
+}
+.ca-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px var(--nav-height);
+}
+.ca-page {
+  max-width: 520px;
+  margin: auto;
+  padding: max(16px, env(safe-area-inset-top)) 18px calc(var(--nav-height) + 28px);
+}
+.ca-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  position: absolute;
+  z-index: 25;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 520px);
+  background: var(--panel-solid);
+  border-top: 1px solid var(--line);
+  height: var(--nav-height);
+  padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+}
+.ca-nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink-2);
+  border-radius: 14px;
+}
+.ca-nav button[aria-current] {
+  background: var(--hover);
+  color: var(--ice);
+  font-weight: 700;
+}
+.ca-nav button[aria-current] svg {
+  stroke-width: 2.5px;
+}
+.ca-header,
+.ca-brand,
+.ca-dateline,
+.ca-shortcut {
+  display: flex;
+  align-items: center;
+}
+.ca-header {
+  justify-content: space-between;
+  min-height: 44px;
+}
+.ca-brand {
+  font-weight: 720;
+  font-size: 23px;
+  letter-spacing: -0.065em;
+  gap: 7px;
+}
+.ca-brand svg,
+.ca-header button,
+.ca-shortcut > svg:first-child,
+.ca-outlook .ca-link,
+.ca-brief button > span:last-child {
+  color: var(--ice);
+}
+.ca-dateline {
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.ca-dateline b {
+  margin-left: auto;
+  border: 1px dashed var(--ink-2);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+.ca-skyline {
+  width: 100%;
+  margin: 8px 0 -5px;
+}
+.ca-surface,
+.ca-shortcut,
+.ca-hours {
+  background: var(--panel-solid);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.ca-surface {
+  padding: 18px;
+}
+.ca-page h1,
+.ca-route strong,
+.ca-explore h1 {
+  font-weight: 650;
+  font-size: 24px;
+  letter-spacing: -0.045em;
+  line-height: 1.17;
+}
+.ca-page > h1 {
+  margin: 16px 0 20px;
+  font-size: 30px;
+}
+.ca-page h2,
+.ca-explore h2 {
+  font-weight: 640;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.ca-welcome h1 {
+  font-size: clamp(24px, 6.8vw, 31px);
+}
+.ca-page .ca-surface > p:not(.ca-note) {
+  color: var(--ink-2);
+  margin-top: 8px;
+}
+.ca-map .ca-primary {
+  border: 0;
+  border-radius: 13px;
+  min-height: 48px;
+  background: var(--ice);
+  color: var(--on-ice);
+  font-size: 15px;
+}
+.ca-welcome .ca-primary {
+  margin: 19px 0 9px;
+}
+.ca-page .ca-row {
+  min-height: 50px;
+  padding: 0;
+  gap: 10px;
+  text-align: left;
+}
+.ca-map .ca-link {
+  border-radius: 10px;
+}
+.ca-map button:focus-visible,
+.ca-map input:focus-visible {
+  outline-color: var(--ice);
+}
+.ca-map .ca-primary:focus-visible {
+  outline-color: var(--on-ice);
+  outline-offset: -5px;
+}
+.ca-shortcuts {
+  margin-top: 22px;
+}
+.ca-shortcuts h2 {
+  margin-bottom: 10px;
+}
+.ca-shortcut {
+  min-height: 62px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  gap: 9px;
+  padding: 12px;
+  border-radius: 14px;
+}
+.ca-shortcut .ca-note {
+  font-weight: 450;
+  margin-top: 2px;
+}
+.ca-route {
+  margin: 18px 0 12px;
+}
+.ca-route strong {
+  display: block;
+  margin-top: 2px;
+}
+.ca-options {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.ca-options button {
+  flex: 1 1 auto;
+}
+.ca-options .ca-chip {
+  border-radius: 13px;
+  font-size: 14px;
+}
+.ca-brief {
+  padding: 16px;
+}
+.ca-brief h1 {
+  font-size: 22px;
+}
+.ca-brief h1.ca-detail {
+  margin: 0;
+  align-items: center;
+}
+.ca-brief .ca-action {
+  font-weight: 550;
+}
+.ca-brief .ca-action:first-of-type {
+  background: var(--hover);
+  border-radius: 10px;
+  padding: 10px;
+}
+.ca-brief .ca-detail .ca-note {
+  margin-top: 4px;
+}
+.ca-brief .ca-trust {
+  font-size: 12px;
+}
+.ca-outlook {
+  margin-top: 10px;
+}
+.ca-hours {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: 14px;
+}
+.ca-hours button {
+  padding: 10px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+}
+.ca-hours button + button {
+  border-left: 1px solid var(--line);
+}
+.ca-hours button > span:first-child {
+  color: var(--ink-2);
+}
+.ca-hours strong {
+  margin: auto;
+}
+.ca-hours .aq-num {
+  font-size: 19px;
+}
+.ca-skeleton {
+  height: 44px;
+  margin-top: 18px;
+  background: linear-gradient(var(--line) 0 12px, transparent 12px 25px, var(--line) 25px 37px, transparent 37px);
+}
+.ca-ends .ca-row {
+  min-height: 54px;
+}
+.ca-explore {
+  pointer-events: auto;
+  padding: 10px 16px;
+  max-height: 42dvh;
+  overflow: auto;
+}
+.ca-explore h1 {
+  font-size: 20px;
+}
+.ca-overlay:has(.ca-nav) > .ca-bottom {
+  bottom: calc(var(--nav-height) + 10px);
+}
+.ca-credit {
+  margin: 4px 0 4px auto;
+  padding: 2px 6px;
+  width: fit-content;
+  background: var(--panel-solid);
+  color: var(--ink-2);
+  font-size: 11px;
+  border-radius: 6px;
+}
+.ca-map dialog {
+  border: 1px solid var(--line);
+  margin-bottom: 0;
+}
+.ca-map dialog .ca-row {
+  min-height: 48px;
+}
+.ca-map dialog .ca-row svg:last-child:not(:first-child) {
+  margin-left: auto;
+}
+@media (hover: hover) {
+  .ca-primary:hover {
+    filter: brightness(0.94);
+  }
+  .ca-nav button:hover,
+  .ca-hours button:hover {
+    background: var(--hover);
+  }
+  .ca-shortcut:hover {
+    border-color: var(--ice);
+  }
+}
+@media (min-width: 560px) {
+  .ca-page {
+    padding-top: 32px;
+  }
+  .ca-nav {
+    border: 1px solid var(--line);
+    border-bottom: none;
+    border-radius: 20px 20px 0 0;
+  }
+}
+@media (max-width: 355px) {
+  .ca-page {
+    padding-inline: 12px;
+  }
+  .ca-shortcut {
+    padding: 9px;
+    gap: 5px;
+  }
+  .ca-brief {
+    padding: 12px;
+  }
+  .ca-brief button {
+    flex-wrap: wrap;
+  }
+  .ca-shortcut {
+    font-size: 13px;
+  }
+}
+@media (max-height: 560px) {
+  .ca-overlay > .ca-top,
+  .ca-overlay > .ca-bottom {
+    max-height: 43dvh;
+    overflow: auto;
+    pointer-events: auto;
+  }
+  .ca-overlay:has(.ca-nav) > .ca-top {
+    max-height: 25dvh;
+  }
+  .ca-overlay:has(.ca-nav) > .ca-bottom {
+    max-height: 37dvh;
+  }
+}
+.ca-hours .ca-basis {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.ca-brief .ca-trust + span {
+  text-wrap: balance;
+}
+.ca-page .ca-route .ca-link {
+  flex-shrink: 0;
+}
+.ca-brief h1 {
+  overflow-wrap: anywhere;
+}
+.ca-brief .ca-action svg {
+  margin-top: 2px;
+}
+.ca-outlook .ca-note {
+  text-wrap: pretty;
+}
+.ca-brief .ca-detail .ca-note {
+  text-wrap: balance;
+}
+.ca-surface .ca-ends .ca-row {
+  text-align: left;
+}
+.ca-surface .ca-ends .ca-note {
+  font-weight: 450;
+}
