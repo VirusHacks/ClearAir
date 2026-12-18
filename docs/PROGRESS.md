@@ -62,7 +62,7 @@ Each stage appends one entry when it finishes: what was done, what changed from 
 
 **Pilot area** (`lib/cities/delhi-bounds.ts`): 28.585–28.675 N, 77.180–77.282 E, 9.95 × 9.97 km. Origin 28.630 N, 77.231 E. It covers Connaught Place, Mandi House, ITO, India Gate, Karol Bagh (west edge), Khan Market and Lodhi Garden (south) and the Yamuna (east). Metro: the Yellow line (Rajiv Chowk, Patel Chowk, Central Secretariat), the Blue line (Rajiv Chowk, Barakhamba, Mandi House, Pragati Maidan) and the Violet line (Mandi House, ITO, Janpath, Khan Market).
 
-**Live stations inside the box** (local pipeline, 2026-12-18 16:08 IST; 10 feeds, 7 sites):
+**Live stations inside the box** (local pipeline, 2026-12-18 16:08 IST; 10 feeds, 8 sites):
 - CPCB: ITO, New Delhi (28.629, 77.241)
 - DPCC: Mandir Marg (28.636, 77.201)
 - DPCC: Major Dhyan Chand National Stadium (28.611, 77.238)
@@ -70,7 +70,7 @@ Each stage appends one entry when it finishes: what was done, what changed from 
 - DPCC: Commonwealth Sports Complex (28.616, 77.272)
 - IITM: Chandni Chowk (28.657, 77.227)
 - OpenAQ "New Delhi" (28.636, 77.225)
-- Lodhi Road: four feeds from about the same site (IMD and IITM, via OpenAQ and data.gov.in)
+- Lodhi Road: three feeds from about the same site (IMD and IITM, via OpenAQ and data.gov.in)
 
 **What was done**
 - **Projection:** `lib/cities/projection.ts` holds the one projection every city uses. `mumbai-bounds.ts` now builds its exports from it, and a test proves the numbers are bit-identical to the old formula.
