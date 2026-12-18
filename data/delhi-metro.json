@@ -1,0 +1,1324 @@
+{
+  "source": "OpenStreetMap, via the Overpass API (railway=station, station=subway)",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "license": "ODbL-1.0 (https://opendatacommons.org/licenses/odbl/)",
+  "downloadedAt": "2026-12-18T10:12:23.383Z",
+  "bbox": {
+    "minLat": 28.4,
+    "maxLat": 28.9,
+    "minLon": 76.83,
+    "maxLon": 77.35
+  },
+  "stations": [
+    {
+      "name": "A.I.I.M.S.",
+      "lat": 28.56686,
+      "lon": 77.20781
+    },
+    {
+      "name": "Adarsh Nagar",
+      "lat": 28.71658,
+      "lon": 77.17042
+    },
+    {
+      "name": "Akshardham",
+      "lat": 28.61793,
+      "lon": 77.27942
+    },
+    {
+      "name": "Anand Vihar (Blue Line)",
+      "lat": 28.64683,
+      "lon": 77.31587
+    },
+    {
+      "name": "Anand Vihar (Pink Line)",
+      "lat": 28.64662,
+      "lon": 77.31553
+    },
+    {
+      "name": "Arjan Garh",
+      "lat": 28.48074,
+      "lon": 77.12576
+    },
+    {
+      "name": "Ashok Park Main",
+      "lat": 28.6716,
+      "lon": 77.15529
+    },
+    {
+      "name": "Ashram",
+      "lat": 28.57242,
+      "lon": 77.2586
+    },
+    {
+      "name": "Azadpur (Pink Line)",
+      "lat": 28.70578,
+      "lon": 77.18195
+    },
+    {
+      "name": "Azadpur (Yellow Line)",
+      "lat": 28.70704,
+      "lon": 77.18037
+    },
+    {
+      "name": "Badarpur",
+      "lat": 28.49326,
+      "lon": 77.30303
+    },
+    {
+      "name": "Badhkal Mor",
+      "lat": 28.42271,
+      "lon": 77.31035
+    },
+    {
+      "name": "Bahadurgarh City",
+      "lat": 28.69078,
+      "lon": 76.93548
+    },
+    {
+      "name": "Barakhambha Road",
+      "lat": 28.62977,
+      "lon": 77.225
+    },
+    {
+      "name": "Belvedere Towers",
+      "lat": 28.4917,
+      "lon": 77.08813
+    },
+    {
+      "name": "Bhajanpura",
+      "lat": 28.7036,
+      "lon": 77.26265
+    },
+    {
+      "name": "Bhalaswa",
+      "lat": 28.73696,
+      "lon": 77.16809
+    },
+    {
+      "name": "Bhikaji Cama Place",
+      "lat": 28.57026,
+      "lon": 77.18787
+    },
+    {
+      "name": "Botanical Garden",
+      "lat": 28.56396,
+      "lon": 77.33411
+    },
+    {
+      "name": "Botanical Garden (Blue Line)",
+      "lat": 28.56394,
+      "lon": 77.3344
+    },
+    {
+      "name": "Botanical Garden (Magenta Line)",
+      "lat": 28.56391,
+      "lon": 77.33384
+    },
+    {
+      "name": "Brigadier Hoshiyar Singh",
+      "lat": 28.69746,
+      "lon": 76.9192
+    },
+    {
+      "name": "Burari",
+      "lat": 28.72983,
+      "lon": 77.19957
+    },
+    {
+      "name": "Central Secretariat",
+      "lat": 28.61588,
+      "lon": 77.21228
+    },
+    {
+      "name": "Chandni Chowk",
+      "lat": 28.65842,
+      "lon": 77.23034
+    },
+    {
+      "name": "Chawri Bazaar",
+      "lat": 28.64926,
+      "lon": 77.22652
+    },
+    {
+      "name": "Chhatarpur",
+      "lat": 28.50672,
+      "lon": 77.175
+    },
+    {
+      "name": "Chhattarpur Mandir",
+      "lat": 28.502,
+      "lon": 77.18254
+    },
+    {
+      "name": "Chirag Delhi",
+      "lat": 28.54111,
+      "lon": 77.23032
+    },
+    {
+      "name": "Civil Lines",
+      "lat": 28.67685,
+      "lon": 77.22503
+    },
+    {
+      "name": "Cyber City",
+      "lat": 28.49807,
+      "lon": 77.08926
+    },
+    {
+      "name": "Dabri Mor - Janakpuri South",
+      "lat": 28.61572,
+      "lon": 77.08519
+    },
+    {
+      "name": "Dashrath Puri",
+      "lat": 28.60185,
+      "lon": 77.08238
+    },
+    {
+      "name": "Deepali Chowk",
+      "lat": 28.6981,
+      "lon": 77.11828
+    },
+    {
+      "name": "Delhi Aerocity",
+      "lat": 28.54878,
+      "lon": 77.12079
+    },
+    {
+      "name": "Delhi Cantt",
+      "lat": 28.60862,
+      "lon": 77.14042
+    },
+    {
+      "name": "Delhi Gate",
+      "lat": 28.63922,
+      "lon": 77.24078
+    },
+    {
+      "name": "Dhansa Bus Stand",
+      "lat": 28.61191,
+      "lon": 76.97853
+    },
+    {
+      "name": "Dhaula Kuan",
+      "lat": 28.59187,
+      "lon": 77.16172
+    },
+    {
+      "name": "Dilli Haat - INA (Pink Line)",
+      "lat": 28.57365,
+      "lon": 77.20759
+    },
+    {
+      "name": "Dilli Haat - INA (Yellow Line)",
+      "lat": 28.57418,
+      "lon": 77.2093
+    },
+    {
+      "name": "Dilshad Garden",
+      "lat": 28.67587,
+      "lon": 77.32145
+    },
+    {
+      "name": "DLF Phase 1",
+      "lat": 28.47143,
+      "lon": 77.09396
+    },
+    {
+      "name": "DLF Phase 2",
+      "lat": 28.48756,
+      "lon": 77.09299
+    },
+    {
+      "name": "Durgabai Deshmukh South Campus",
+      "lat": 28.58937,
+      "lon": 77.16939
+    },
+    {
+      "name": "Dwarka - Kakrola (Blue Line)",
+      "lat": 28.61494,
+      "lon": 77.02276
+    },
+    {
+      "name": "Dwarka - Kakrola (Grey Line)",
+      "lat": 28.61589,
+      "lon": 77.02243
+    },
+    {
+      "name": "Dwarka Mor",
+      "lat": 28.61931,
+      "lon": 77.03328
+    },
+    {
+      "name": "Dwarka Sector 10",
+      "lat": 28.58106,
+      "lon": 77.0575
+    },
+    {
+      "name": "Dwarka Sector 11",
+      "lat": 28.58644,
+      "lon": 77.04944
+    },
+    {
+      "name": "Dwarka Sector 12",
+      "lat": 28.59224,
+      "lon": 77.04073
+    },
+    {
+      "name": "Dwarka Sector 13",
+      "lat": 28.59701,
+      "lon": 77.03354
+    },
+    {
+      "name": "Dwarka Sector 14",
+      "lat": 28.60222,
+      "lon": 77.02598
+    },
+    {
+      "name": "Dwarka Sector 21",
+      "lat": 28.55192,
+      "lon": 77.05856
+    },
+    {
+      "name": "Dwarka Sector 8",
+      "lat": 28.56561,
+      "lon": 77.06704
+    },
+    {
+      "name": "Dwarka Sector 9",
+      "lat": 28.57427,
+      "lon": 77.06533
+    },
+    {
+      "name": "East Azad Nagar",
+      "lat": 28.66475,
+      "lon": 77.28482
+    },
+    {
+      "name": "East Vinod Nagar - Mayur Vihar - II",
+      "lat": 28.62004,
+      "lon": 77.30541
+    },
+    {
+      "name": "ESI - Basaidarapur",
+      "lat": 28.65807,
+      "lon": 77.12727
+    },
+    {
+      "name": "Ghevra",
+      "lat": 28.68524,
+      "lon": 76.99616
+    },
+    {
+      "name": "Ghitorni",
+      "lat": 28.49375,
+      "lon": 77.14919
+    },
+    {
+      "name": "Gokulpuri",
+      "lat": 28.70248,
+      "lon": 77.28613
+    },
+    {
+      "name": "Govind Puri",
+      "lat": 28.54455,
+      "lon": 77.26428
+    },
+    {
+      "name": "Greater Kailash",
+      "lat": 28.54191,
+      "lon": 77.23849
+    },
+    {
+      "name": "Green Park",
+      "lat": 28.55801,
+      "lon": 77.20679
+    },
+    {
+      "name": "GTB Nagar",
+      "lat": 28.69813,
+      "lon": 77.2064
+    },
+    {
+      "name": "Guru Dronacharya",
+      "lat": 28.48202,
+      "lon": 77.10227
+    },
+    {
+      "name": "Haiderpur Badli Mor",
+      "lat": 28.72994,
+      "lon": 77.1491
+    },
+    {
+      "name": "Haiderpur Village",
+      "lat": 28.7249,
+      "lon": 77.14247
+    },
+    {
+      "name": "Harkesh Nagar Okhla",
+      "lat": 28.54293,
+      "lon": 77.27504
+    },
+    {
+      "name": "Hauz Khas (Magenta Line)",
+      "lat": 28.54337,
+      "lon": 77.20504
+    },
+    {
+      "name": "Hauz Khas (Yellow Line)",
+      "lat": 28.54426,
+      "lon": 77.20671
+    },
+    {
+      "name": "IFFCO Chowk",
+      "lat": 28.47233,
+      "lon": 77.07242
+    },
+    {
+      "name": "IGI Airport",
+      "lat": 28.55646,
+      "lon": 77.0867
+    },
+    {
+      "name": "IGNOU",
+      "lat": 28.50288,
+      "lon": 77.19792
+    },
+    {
+      "name": "IIT Delhi",
+      "lat": 28.54701,
+      "lon": 77.19455
+    },
+    {
+      "name": "Inderlok (Green Line)",
+      "lat": 28.67271,
+      "lon": 77.16919
+    },
+    {
+      "name": "Inderlok (Red Line)",
+      "lat": 28.67359,
+      "lon": 77.17035
+    },
+    {
+      "name": "Indraprastha",
+      "lat": 28.6206,
+      "lon": 77.24955
+    },
+    {
+      "name": "IP Extension",
+      "lat": 28.6319,
+      "lon": 77.31072
+    },
+    {
+      "name": "ITO",
+      "lat": 28.62819,
+      "lon": 77.24104
+    },
+    {
+      "name": "Jaffrabad",
+      "lat": 28.68268,
+      "lon": 77.27481
+    },
+    {
+      "name": "Jagatpur - Wazirabad",
+      "lat": 28.72112,
+      "lon": 77.224
+    },
+    {
+      "name": "Jahangirpuri",
+      "lat": 28.72597,
+      "lon": 77.16266
+    },
+    {
+      "name": "Jama Masjid",
+      "lat": 28.65001,
+      "lon": 77.23768
+    },
+    {
+      "name": "Jamia Millia Islamia",
+      "lat": 28.56305,
+      "lon": 77.28634
+    },
+    {
+      "name": "Janakpuri East",
+      "lat": 28.63302,
+      "lon": 77.08676
+    },
+    {
+      "name": "Janakpuri West",
+      "lat": 28.62927,
+      "lon": 77.07802
+    },
+    {
+      "name": "Jangpura",
+      "lat": 28.58304,
+      "lon": 77.23932
+    },
+    {
+      "name": "Janpath",
+      "lat": 28.62405,
+      "lon": 77.21926
+    },
+    {
+      "name": "Jasola Apollo",
+      "lat": 28.53818,
+      "lon": 77.28327
+    },
+    {
+      "name": "Jasola Vihar Shaheen Bagh",
+      "lat": 28.54583,
+      "lon": 77.29666
+    },
+    {
+      "name": "Jawaharlal Nehru Stadium",
+      "lat": 28.58823,
+      "lon": 77.23378
+    },
+    {
+      "name": "Jhandewalan",
+      "lat": 28.64432,
+      "lon": 77.19992
+    },
+    {
+      "name": "Jharoda Majra",
+      "lat": 28.72496,
+      "lon": 77.21371
+    },
+    {
+      "name": "Jhilmil",
+      "lat": 28.67572,
+      "lon": 77.31239
+    },
+    {
+      "name": "Johri Enclave",
+      "lat": 28.71288,
+      "lon": 77.29013
+    },
+    {
+      "name": "Jor Bagh",
+      "lat": 28.58651,
+      "lon": 77.21253
+    },
+    {
+      "name": "Kailash Colony",
+      "lat": 28.55533,
+      "lon": 77.24196
+    },
+    {
+      "name": "Kalindi Kunj",
+      "lat": 28.54292,
+      "lon": 77.31011
+    },
+    {
+      "name": "Kalkaji Mandir",
+      "lat": 28.54992,
+      "lon": 77.25802
+    },
+    {
+      "name": "Kanhaiya Nagar",
+      "lat": 28.68241,
+      "lon": 77.16478
+    },
+    {
+      "name": "Karkarduma (Blue Line)",
+      "lat": 28.64832,
+      "lon": 77.30552
+    },
+    {
+      "name": "Karkarduma (Pink Line)",
+      "lat": 28.64934,
+      "lon": 77.30607
+    },
+    {
+      "name": "Karkarduma Court",
+      "lat": 28.6536,
+      "lon": 77.29579
+    },
+    {
+      "name": "Karol Bagh",
+      "lat": 28.64401,
+      "lon": 77.18852
+    },
+    {
+      "name": "Kashmere Gate",
+      "lat": 28.66806,
+      "lon": 77.22815
+    },
+    {
+      "name": "Kaushambi",
+      "lat": 28.64529,
+      "lon": 77.32434
+    },
+    {
+      "name": "Keshav Puram",
+      "lat": 28.68893,
+      "lon": 77.16168
+    },
+    {
+      "name": "Khajuri Khas",
+      "lat": 28.70526,
+      "lon": 77.2545
+    },
+    {
+      "name": "Khan Market",
+      "lat": 28.60224,
+      "lon": 77.22913
+    },
+    {
+      "name": "Kirti Nagar (Blue Line)",
+      "lat": 28.65575,
+      "lon": 77.15066
+    },
+    {
+      "name": "Kirti Nagar (Green Line)",
+      "lat": 28.65454,
+      "lon": 77.15136
+    },
+    {
+      "name": "Kishangarh",
+      "lat": 28.51743,
+      "lon": 77.16173
+    },
+    {
+      "name": "Kohat Enclave",
+      "lat": 28.69804,
+      "lon": 77.14054
+    },
+    {
+      "name": "Krishna Nagar",
+      "lat": 28.65781,
+      "lon": 77.29012
+    },
+    {
+      "name": "Krishna Park Extension",
+      "lat": 28.64779,
+      "lon": 77.08434
+    },
+    {
+      "name": "Lajpat Nagar (Pink Line)",
+      "lat": 28.56958,
+      "lon": 77.23851
+    },
+    {
+      "name": "Lajpat Nagar (Violet Line)",
+      "lat": 28.5706,
+      "lon": 77.2364
+    },
+    {
+      "name": "Lal Quila",
+      "lat": 28.65748,
+      "lon": 77.23666
+    },
+    {
+      "name": "Laxmi Nagar",
+      "lat": 28.6306,
+      "lon": 77.27752
+    },
+    {
+      "name": "Lok Kalyan Marg",
+      "lat": 28.59735,
+      "lon": 77.2111
+    },
+    {
+      "name": "M G Road",
+      "lat": 28.47955,
+      "lon": 77.07989
+    },
+    {
+      "name": "Madhuban Chowk",
+      "lat": 28.70342,
+      "lon": 77.13116
+    },
+    {
+      "name": "Madipur",
+      "lat": 28.67648,
+      "lon": 77.11936
+    },
+    {
+      "name": "Mahashrishi Dayanand Park",
+      "lat": 28.68561,
+      "lon": 77.16128
+    },
+    {
+      "name": "Mahipalpur",
+      "lat": 28.53793,
+      "lon": 77.13422
+    },
+    {
+      "name": "Majlis Park",
+      "lat": 28.7244,
+      "lon": 77.18184
+    },
+    {
+      "name": "Malviya Nagar",
+      "lat": 28.52907,
+      "lon": 77.20482
+    },
+    {
+      "name": "Mandawali - West Vinod Nagar",
+      "lat": 28.62498,
+      "lon": 77.30445
+    },
+    {
+      "name": "Mandi House",
+      "lat": 28.62556,
+      "lon": 77.23419
+    },
+    {
+      "name": "Mansarovar Park",
+      "lat": 28.67539,
+      "lon": 77.30087
+    },
+    {
+      "name": "Maujpur-Babarpur",
+      "lat": 28.69208,
+      "lon": 77.2797
+    },
+    {
+      "name": "Mayapuri",
+      "lat": 28.63718,
+      "lon": 77.12973
+    },
+    {
+      "name": "Mayur Vihar - I (Blue Line)",
+      "lat": 28.60406,
+      "lon": 77.28954
+    },
+    {
+      "name": "Mayur Vihar - I (Pink Line)",
+      "lat": 28.60364,
+      "lon": 77.29093
+    },
+    {
+      "name": "Mayur Vihar Extension",
+      "lat": 28.59419,
+      "lon": 77.29462
+    },
+    {
+      "name": "Mewala Maharajpur",
+      "lat": 28.44848,
+      "lon": 77.30829
+    },
+    {
+      "name": "Millennium City Centre Gurugram",
+      "lat": 28.45934,
+      "lon": 77.07266
+    },
+    {
+      "name": "Model Town",
+      "lat": 28.70271,
+      "lon": 77.19399
+    },
+    {
+      "name": "Mohan Estate",
+      "lat": 28.51958,
+      "lon": 77.2946
+    },
+    {
+      "name": "Moolchand",
+      "lat": 28.5644,
+      "lon": 77.23426
+    },
+    {
+      "name": "Moti Nagar",
+      "lat": 28.65786,
+      "lon": 77.14243
+    },
+    {
+      "name": "Moulsari Avenue Station",
+      "lat": 28.50078,
+      "lon": 77.09463
+    },
+    {
+      "name": "Mundka",
+      "lat": 28.68243,
+      "lon": 77.03057
+    },
+    {
+      "name": "Mundka Industrial Area",
+      "lat": 28.68337,
+      "lon": 77.01715
+    },
+    {
+      "name": "Munirka",
+      "lat": 28.5569,
+      "lon": 77.17506
+    },
+    {
+      "name": "N.H.P.C. Chowk",
+      "lat": 28.45769,
+      "lon": 77.3074
+    },
+    {
+      "name": "Najafgarh",
+      "lat": 28.61245,
+      "lon": 76.98651
+    },
+    {
+      "name": "Nanaksar - Sonia Vihar",
+      "lat": 28.70872,
+      "lon": 77.24251
+    },
+    {
+      "name": "Nangli",
+      "lat": 28.6173,
+      "lon": 77.01044
+    },
+    {
+      "name": "Nangloi",
+      "lat": 28.6824,
+      "lon": 77.06473
+    },
+    {
+      "name": "Nangloi Railway Station",
+      "lat": 28.6822,
+      "lon": 77.05625
+    },
+    {
+      "name": "Naraina Vihar",
+      "lat": 28.62439,
+      "lon": 77.13644
+    },
+    {
+      "name": "Nawada",
+      "lat": 28.62028,
+      "lon": 77.04508
+    },
+    {
+      "name": "Neb Sarai",
+      "lat": 28.51174,
+      "lon": 77.20282
+    },
+    {
+      "name": "Nehru Enclave",
+      "lat": 28.54606,
+      "lon": 77.25151
+    },
+    {
+      "name": "Nehru Place",
+      "lat": 28.55142,
+      "lon": 77.25174
+    },
+    {
+      "name": "Netaji Subhash Place (Pink Line)",
+      "lat": 28.69471,
+      "lon": 77.15426
+    },
+    {
+      "name": "Netaji Subhash Place (Red Line)",
+      "lat": 28.69605,
+      "lon": 77.15249
+    },
+    {
+      "name": "New Ashok Nagar",
+      "lat": 28.58909,
+      "lon": 77.30151
+    },
+    {
+      "name": "New Delhi",
+      "lat": 28.64348,
+      "lon": 77.22274
+    },
+    {
+      "name": "New Delhi Airport Express Terminal",
+      "lat": 28.64248,
+      "lon": 77.22311
+    },
+    {
+      "name": "Nirman Vihar",
+      "lat": 28.63646,
+      "lon": 77.28681
+    },
+    {
+      "name": "Noida Golf Course",
+      "lat": 28.56738,
+      "lon": 77.34632
+    },
+    {
+      "name": "Noida Sector 15",
+      "lat": 28.58488,
+      "lon": 77.31161
+    },
+    {
+      "name": "Noida Sector 16",
+      "lat": 28.57808,
+      "lon": 77.31778
+    },
+    {
+      "name": "Noida Sector 18",
+      "lat": 28.57076,
+      "lon": 77.32608
+    },
+    {
+      "name": "North Pitampura - Prashant Vihar",
+      "lat": 28.71307,
+      "lon": 77.13873
+    },
+    {
+      "name": "Okhla Bird Sanctuary",
+      "lat": 28.55293,
+      "lon": 77.32158
+    },
+    {
+      "name": "Okhla NSIC",
+      "lat": 28.55449,
+      "lon": 77.26488
+    },
+    {
+      "name": "Okhla Vihar",
+      "lat": 28.5613,
+      "lon": 77.29188
+    },
+    {
+      "name": "Old Faridabad",
+      "lat": 28.41083,
+      "lon": 77.31141
+    },
+    {
+      "name": "Palam",
+      "lat": 28.58891,
+      "lon": 77.08308
+    },
+    {
+      "name": "Panchsheel Park",
+      "lat": 28.54237,
+      "lon": 77.22109
+    },
+    {
+      "name": "Pandit Shree Ram Sharma",
+      "lat": 28.68928,
+      "lon": 76.9512
+    },
+    {
+      "name": "Paschim Vihar East",
+      "lat": 28.67736,
+      "lon": 77.11228
+    },
+    {
+      "name": "Paschim Vihar West",
+      "lat": 28.6786,
+      "lon": 77.10222
+    },
+    {
+      "name": "Patel Chowk",
+      "lat": 28.62317,
+      "lon": 77.21426
+    },
+    {
+      "name": "Patel Nagar",
+      "lat": 28.64501,
+      "lon": 77.16928
+    },
+    {
+      "name": "Peera Garhi",
+      "lat": 28.67981,
+      "lon": 77.09268
+    },
+    {
+      "name": "Phase 3 Station",
+      "lat": 28.49357,
+      "lon": 77.09366
+    },
+    {
+      "name": "Pratap Nagar",
+      "lat": 28.66672,
+      "lon": 77.1989
+    },
+    {
+      "name": "Preet Vihar",
+      "lat": 28.64142,
+      "lon": 77.29528
+    },
+    {
+      "name": "Pul Bangash",
+      "lat": 28.66641,
+      "lon": 77.20742
+    },
+    {
+      "name": "Punjabi Bagh",
+      "lat": 28.673,
+      "lon": 77.14612
+    },
+    {
+      "name": "Punjabi Bagh West",
+      "lat": 28.67277,
+      "lon": 77.1392
+    },
+    {
+      "name": "Qutab Minar",
+      "lat": 28.51295,
+      "lon": 77.18645
+    },
+    {
+      "name": "R. K. Puram",
+      "lat": 28.55038,
+      "lon": 77.18552
+    },
+    {
+      "name": "Raj Bagh",
+      "lat": 28.67719,
+      "lon": 77.34663
+    },
+    {
+      "name": "Rajdhani Park",
+      "lat": 28.68231,
+      "lon": 77.04394
+    },
+    {
+      "name": "Rajendra Place",
+      "lat": 28.6425,
+      "lon": 77.17828
+    },
+    {
+      "name": "Rajiv Chowk",
+      "lat": 28.63274,
+      "lon": 77.21951
+    },
+    {
+      "name": "Rajouri Garden (Blue Line)",
+      "lat": 28.64906,
+      "lon": 77.12272
+    },
+    {
+      "name": "Rajouri Garden (Pink Line)",
+      "lat": 28.65119,
+      "lon": 77.12426
+    },
+    {
+      "name": "Ramakrishna Ashram Marg",
+      "lat": 28.63924,
+      "lon": 77.20858
+    },
+    {
+      "name": "Ramesh Nagar",
+      "lat": 28.65274,
+      "lon": 77.13165
+    },
+    {
+      "name": "Rithala",
+      "lat": 28.72081,
+      "lon": 77.10718
+    },
+    {
+      "name": "Rohini East",
+      "lat": 28.70758,
+      "lon": 77.126
+    },
+    {
+      "name": "Rohini Sector 18, 19",
+      "lat": 28.73838,
+      "lon": 77.13985
+    },
+    {
+      "name": "Rohini West",
+      "lat": 28.71496,
+      "lon": 77.11539
+    },
+    {
+      "name": "Sadar Bazar Cantonment",
+      "lat": 28.57711,
+      "lon": 77.11113
+    },
+    {
+      "name": "Saket",
+      "lat": 28.52117,
+      "lon": 77.20222
+    },
+    {
+      "name": "Samaypur Badli",
+      "lat": 28.74464,
+      "lon": 77.13827
+    },
+    {
+      "name": "Sarai Kale Khan - Nizamuddin",
+      "lat": 28.58875,
+      "lon": 77.25725
+    },
+    {
+      "name": "Sarai Metro Station",
+      "lat": 28.47808,
+      "lon": 77.30483
+    },
+    {
+      "name": "Sarita Vihar",
+      "lat": 28.52864,
+      "lon": 77.28835
+    },
+    {
+      "name": "Sarojini Nagar",
+      "lat": 28.57582,
+      "lon": 77.19808
+    },
+    {
+      "name": "Satguru Ramsingh Marg",
+      "lat": 28.66205,
+      "lon": 77.1577
+    },
+    {
+      "name": "Sector 28",
+      "lat": 28.43821,
+      "lon": 77.30906
+    },
+    {
+      "name": "Sector 42-43",
+      "lat": 28.45743,
+      "lon": 77.09695
+    },
+    {
+      "name": "Sector 53-54",
+      "lat": 28.44638,
+      "lon": 77.10046
+    },
+    {
+      "name": "Sector 53/54 Metro Station",
+      "lat": 28.44642,
+      "lon": 77.10038
+    },
+    {
+      "name": "Sector 54 Chowk",
+      "lat": 28.43298,
+      "lon": 77.1049
+    },
+    {
+      "name": "Sector 55–56",
+      "lat": 28.42336,
+      "lon": 77.10513
+    },
+    {
+      "name": "Seelampur",
+      "lat": 28.66982,
+      "lon": 77.26681
+    },
+    {
+      "name": "Seva Teerth",
+      "lat": 28.60951,
+      "lon": 77.2118
+    },
+    {
+      "name": "Shadipur",
+      "lat": 28.65158,
+      "lon": 77.15826
+    },
+    {
+      "name": "Shahdara",
+      "lat": 28.67343,
+      "lon": 77.28989
+    },
+    {
+      "name": "Shaheed Nagar",
+      "lat": 28.67666,
+      "lon": 77.33392
+    },
+    {
+      "name": "Shakurpur",
+      "lat": 28.68577,
+      "lon": 77.14961
+    },
+    {
+      "name": "Shalimar Bagh",
+      "lat": 28.70196,
+      "lon": 77.16543
+    },
+    {
+      "name": "Shalimar Bagh Metro Station",
+      "lat": 28.70221,
+      "lon": 77.16493
+    },
+    {
+      "name": "Shankar Vihar",
+      "lat": 28.56085,
+      "lon": 77.14028
+    },
+    {
+      "name": "Shastri Nagar",
+      "lat": 28.67009,
+      "lon": 77.18186
+    },
+    {
+      "name": "Shastri Park",
+      "lat": 28.66843,
+      "lon": 77.25053
+    },
+    {
+      "name": "Shiv Vihar",
+      "lat": 28.72138,
+      "lon": 77.28946
+    },
+    {
+      "name": "Shivaji Park",
+      "lat": 28.67503,
+      "lon": 77.13047
+    },
+    {
+      "name": "Shivaji Stadium",
+      "lat": 28.6289,
+      "lon": 77.21132
+    },
+    {
+      "name": "Shree Ram Mandir Mayur Vihar",
+      "lat": 28.60586,
+      "lon": 77.2987
+    },
+    {
+      "name": "Sikanderpur",
+      "lat": 28.48127,
+      "lon": 77.093
+    },
+    {
+      "name": "Sikanderpur RMRG Station",
+      "lat": 28.481,
+      "lon": 77.09444
+    },
+    {
+      "name": "Sir M. Vishweshwaraiah Moti Bagh",
+      "lat": 28.57853,
+      "lon": 77.17574
+    },
+    {
+      "name": "Soorghat",
+      "lat": 28.71022,
+      "lon": 77.22745
+    },
+    {
+      "name": "South Extension",
+      "lat": 28.56857,
+      "lon": 77.22057
+    },
+    {
+      "name": "Subhash Nagar",
+      "lat": 28.64046,
+      "lon": 77.10518
+    },
+    {
+      "name": "Sukhdev Vihar",
+      "lat": 28.55975,
+      "lon": 77.2749
+    },
+    {
+      "name": "Sultanpur",
+      "lat": 28.49912,
+      "lon": 77.16137
+    },
+    {
+      "name": "Supreme Court",
+      "lat": 28.62348,
+      "lon": 77.24253
+    },
+    {
+      "name": "Surajmal Stadium",
+      "lat": 28.68188,
+      "lon": 77.074
+    },
+    {
+      "name": "Tagore Garden",
+      "lat": 28.64373,
+      "lon": 77.11282
+    },
+    {
+      "name": "Terminal 1 IGI Airport",
+      "lat": 28.56484,
+      "lon": 77.12266
+    },
+    {
+      "name": "Tikri Border",
+      "lat": 28.68803,
+      "lon": 76.96408
+    },
+    {
+      "name": "Tikri Kalan",
+      "lat": 28.68688,
+      "lon": 76.97721
+    },
+    {
+      "name": "Tilak Nagar",
+      "lat": 28.63655,
+      "lon": 77.0965
+    },
+    {
+      "name": "Tis Hazari",
+      "lat": 28.66716,
+      "lon": 77.21663
+    },
+    {
+      "name": "Trilokpuri Sanjay Lake",
+      "lat": 28.61345,
+      "lon": 77.30885
+    },
+    {
+      "name": "Tughlakabad",
+      "lat": 28.50244,
+      "lon": 77.29931
+    },
+    {
+      "name": "Udyog Nagar",
+      "lat": 28.6811,
+      "lon": 77.08085
+    },
+    {
+      "name": "Uttam Nagar East",
+      "lat": 28.62485,
+      "lon": 77.06529
+    },
+    {
+      "name": "Uttam Nagar West",
+      "lat": 28.62176,
+      "lon": 77.05571
+    },
+    {
+      "name": "Vaishali",
+      "lat": 28.64974,
+      "lon": 77.33959
+    },
+    {
+      "name": "Vasant Kunj",
+      "lat": 28.52913,
+      "lon": 77.14808
+    },
+    {
+      "name": "Vasant Vihar",
+      "lat": 28.55783,
+      "lon": 77.16112
+    },
+    {
+      "name": "Vidhan Sabha",
+      "lat": 28.68632,
+      "lon": 77.22173
+    },
+    {
+      "name": "Vinobapuri",
+      "lat": 28.56587,
+      "lon": 77.2493
+    },
+    {
+      "name": "Vishwa Vidyalaya",
+      "lat": 28.69508,
+      "lon": 77.21475
+    },
+    {
+      "name": "Welcome (Pink Line)",
+      "lat": 28.6724,
+      "lon": 77.27702
+    },
+    {
+      "name": "Welcome (Red Line)",
+      "lat": 28.67179,
+      "lon": 77.27785
+    },
+    {
+      "name": "Yamuna Bank",
+      "lat": 28.62331,
+      "lon": 77.26801
+    },
+    {
+      "name": "Yamuna Vihar",
+      "lat": 28.70238,
+      "lon": 77.27731
+    },
+    {
+      "name": "Yashobhoomi Dwarka Sector 25",
+      "lat": 28.55083,
+      "lon": 77.04531
+    }
+  ]
+}
