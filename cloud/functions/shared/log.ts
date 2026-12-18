@@ -3,7 +3,7 @@
  * Logs carry the correlation id and never tokens, keys or precise coordinates.
  */
 
-export const METRIC_NAMESPACE = process.env.METRIC_NAMESPACE ?? "AEROSCOPE/dev";
+export const METRIC_NAMESPACE = process.env.METRIC_NAMESPACE ?? "CLEARAIR/dev";
 
 type Level = "debug" | "info" | "warn" | "error";
 const LEVELS: Record<Level, number> = { debug: 10, info: 20, warn: 30, error: 40 };
@@ -45,7 +45,7 @@ export function createLogger(base: Record<string, unknown> = {}): Logger {
   };
 }
 
-export const log = createLogger({ service: process.env.SERVICE_NAME ?? "aeroscope" });
+export const log = createLogger({ service: process.env.SERVICE_NAME ?? "clearair" });
 
 /**
  * Emits one EMF metric line. Dimensions stay low-cardinality (function,
@@ -53,7 +53,7 @@ export const log = createLogger({ service: process.env.SERVICE_NAME ?? "aeroscop
  */
 export function metric(name: string, value = 1, dimensions: Record<string, string> = {}, unit = "Count"): void {
   if (process.env.METRICS_DISABLED === "1") return;
-  const dims = { Service: process.env.SERVICE_NAME ?? "aeroscope", ...dimensions };
+  const dims = { Service: process.env.SERVICE_NAME ?? "clearair", ...dimensions };
   console.log(
     JSON.stringify({
       _aws: {

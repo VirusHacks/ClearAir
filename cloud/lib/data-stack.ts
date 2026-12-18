@@ -8,7 +8,7 @@ import * as cognito from "aws-cdk-lib/aws-cognito";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
-import type { StageConfig } from "./config";
+import { metricNamespace, resourceName, serviceName, type StageConfig } from "./config";
 import { makeFunction } from "./function";
 
 export interface DataStackProps extends StackProps {
@@ -36,8 +36,8 @@ export class DataStack extends Stack {
   constructor(scope: Construct, id: string, props: DataStackProps) {
     super(scope, id, props);
     const { config } = props;
-    const name = (s: string) => `aeroscope-${config.stage}-${s}`;
-    const namespace = `AEROSCOPE/${config.stage}`;
+    const name = (s: string) => resourceName(config.stage, s);
+    const namespace = metricNamespace(config.stage);
 
     const table = (id: string, partitionKey: string, sortKey: string | null, pitr: boolean) =>
       new dynamodb.Table(this, id, {
@@ -86,7 +86,7 @@ export class DataStack extends Stack {
         timeout: Duration.seconds(5),
         logRetentionDays: config.logRetentionDays,
         namespace,
-        serviceName: "aeroscope-auth",
+        serviceName: serviceName("auth"),
       });
     const define = fn("DefineAuthChallenge", "defineAuthChallenge", "Watch pairing: CUSTOM_AUTH state machine");
     const create = fn("CreateAuthChallenge", "createAuthChallenge", "Watch pairing: issues the challenge");

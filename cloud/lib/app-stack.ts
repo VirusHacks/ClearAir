@@ -26,7 +26,7 @@ import * as subs from "aws-cdk-lib/aws-sns-subscriptions";
 import * as sqs from "aws-cdk-lib/aws-sqs";
 import type { Construct } from "constructs";
 import { DOMAIN_EVENTS } from "../../types/api";
-import type { StageConfig } from "./config";
+import { keyParameterName, metricNamespace, resourceName, serviceName, type StageConfig } from "./config";
 import type { DataStack } from "./data-stack";
 import { CLOUD_ROOT, makeFunction } from "./function";
 
@@ -44,8 +44,8 @@ export class AppStack extends Stack {
   constructor(scope: Construct, id: string, props: AppStackProps) {
     super(scope, id, props);
     const { config, data } = props;
-    const name = (s: string) => `aeroscope-${config.stage}-${s}`;
-    const namespace = `AEROSCOPE/${config.stage}`;
+    const name = (s: string) => resourceName(config.stage, s);
+    const namespace = metricNamespace(config.stage);
     const origins = [config.webUrl, ...config.devOrigins];
 
     // Existing /infra tables (read only).
@@ -109,7 +109,7 @@ export class AppStack extends Stack {
         memorySize,
         logRetentionDays: config.logRetentionDays,
         namespace,
-        serviceName: `aeroscope-${entry}`,
+        serviceName: serviceName(entry),
       });
     const readCity = (f: NodejsFunction) => {
       zones?.grantReadData(f);
@@ -196,7 +196,7 @@ export class AppStack extends Stack {
     // ---------------------------------------------------------------- Live air quality (ingestion)
     // API keys are SecureString parameters created once by the operator (see cloud/README.md);
     // CloudFormation cannot create SecureStrings, and keys never belong in code or context.
-    const keyParam = (n: string) => `/aeroscope/${config.stage}/${n}`;
+    const keyParam = (n: string) => keyParameterName(config.stage, n);
     const keyParams = { openaq: keyParam("openaq-api-key"), dataGovIn: keyParam("data-gov-in-api-key"), firms: keyParam("firms-map-key") };
     const ingestFn = makeFunction(this, "AirIngest", {
       entry: "air-ingest",
@@ -214,7 +214,7 @@ export class AppStack extends Stack {
       timeout: Duration.seconds(60),
       logRetentionDays: config.logRetentionDays,
       namespace,
-      serviceName: "aeroscope-air-ingest",
+      serviceName: serviceName("air-ingest"),
     });
     data.airSnapshots.grantReadWriteData(ingestFn);
     data.airArchive.grantPut(ingestFn);
@@ -379,13 +379,13 @@ export class AppStack extends Stack {
     for (const f of allFns) alarm(`${f.node.id}Errors`, f.metricErrors({ period: fiveMin }), 1, `${f.node.id} Lambda errors`);
     alarm("RealtimeDlqMessages", realtimeDlq.metricApproximateNumberOfMessagesVisible({ period: fiveMin }), 1, "Real-time events failed after retries");
     alarm("NotifierDlqMessages", notifierDlq.metricApproximateNumberOfMessagesVisible({ period: fiveMin }), 1, "Alert notifications failed after retries");
-    alarm("PushFailures", custom("PushFailures", "aeroscope-notifier"), 5, "APNs deliveries through SNS are failing");
+    alarm("PushFailures", custom("PushFailures", serviceName("notifier")), 5, "APNs deliveries through SNS are failing");
     alarm("RealtimeRuleFailures", new cloudwatch.Metric({ namespace: "AWS/Events", metricName: "FailedInvocations", dimensionsMap: { EventBusName: bus.eventBusName, RuleName: realtimeRule.ruleName }, statistic: "Sum", period: fiveMin }), 1, "EventBridge could not invoke the real-time publisher");
     alarm("AlertRuleFailures", new cloudwatch.Metric({ namespace: "AWS/Events", metricName: "FailedInvocations", dimensionsMap: { EventBusName: bus.eventBusName, RuleName: alertRule.ruleName }, statistic: "Sum", period: fiveMin }), 1, "EventBridge could not invoke the notifier");
 
     // Live data must stay fresh: no successful ingestion in 90 minutes pages the operator.
     const ingestMetric = (metricName: string, statistic = "Sum", period = Duration.minutes(30)) =>
-      new cloudwatch.Metric({ namespace, metricName, dimensionsMap: { Service: "aeroscope-air-ingest" }, statistic, period });
+      new cloudwatch.Metric({ namespace, metricName, dimensionsMap: { Service: serviceName("air-ingest") }, statistic, period });
     new cloudwatch.Alarm(this, "LiveDataStale", {
       alarmName: name("LiveDataStale"),
       alarmDescription: "No live air-quality snapshot stored for 90 minutes: readings fall back to the scenario model",
@@ -408,9 +408,9 @@ export class AppStack extends Stack {
         title: "Live data: ingestion runs / failures / sources down",
         left: [ingestMetric("IngestSuccess"), ingestMetric("IngestFailures")],
         right: [
-          new cloudwatch.Metric({ namespace, metricName: "SourceUnavailable", dimensionsMap: { Service: "aeroscope-air-ingest", Source: "openaq" }, statistic: "Sum", period: Duration.minutes(30), label: "OpenAQ down" }),
-          new cloudwatch.Metric({ namespace, metricName: "SourceUnavailable", dimensionsMap: { Service: "aeroscope-air-ingest", Source: "cpcb" }, statistic: "Sum", period: Duration.minutes(30), label: "CPCB down" }),
-          new cloudwatch.Metric({ namespace, metricName: "SourceUnavailable", dimensionsMap: { Service: "aeroscope-air-ingest", Source: "open-meteo" }, statistic: "Sum", period: Duration.minutes(30), label: "CAMS down" }),
+          new cloudwatch.Metric({ namespace, metricName: "SourceUnavailable", dimensionsMap: { Service: serviceName("air-ingest"), Source: "openaq" }, statistic: "Sum", period: Duration.minutes(30), label: "OpenAQ down" }),
+          new cloudwatch.Metric({ namespace, metricName: "SourceUnavailable", dimensionsMap: { Service: serviceName("air-ingest"), Source: "cpcb" }, statistic: "Sum", period: Duration.minutes(30), label: "CPCB down" }),
+          new cloudwatch.Metric({ namespace, metricName: "SourceUnavailable", dimensionsMap: { Service: serviceName("air-ingest"), Source: "open-meteo" }, statistic: "Sum", period: Duration.minutes(30), label: "CAMS down" }),
         ],
         width: 12,
       }),
@@ -420,25 +420,25 @@ export class AppStack extends Stack {
       new cloudwatch.GraphWidget({ title: "Lambda duration (p90, ms)", left: allFns.map((f) => f.metricDuration({ period: fiveMin, statistic: "p90", label: f.node.id })), width: 12 }),
       new cloudwatch.GraphWidget({
         title: "Alerts: evaluated / raised / de-duplicated",
-        left: [custom("AlertEvaluations", "aeroscope-trips-api", { Source: "dashboard" }), custom("AlertEvaluations", "aeroscope-trips-api", { Source: "device" })],
-        right: [custom("AlertsDeduplicated", "aeroscope-trips-api")],
+        left: [custom("AlertEvaluations", serviceName("trips-api"), { Source: "dashboard" }), custom("AlertEvaluations", serviceName("trips-api"), { Source: "device" })],
+        right: [custom("AlertsDeduplicated", serviceName("trips-api"))],
         width: 12,
       }),
       new cloudwatch.GraphWidget({
         title: "Notifications",
-        left: [custom("PushAttempts", "aeroscope-notifier", { Platform: "watchOS" }), custom("PushesSent", "aeroscope-notifier", { Platform: "watchOS" }), custom("PushSkipped", "aeroscope-notifier")],
-        right: [custom("PushFailures", "aeroscope-notifier", { Platform: "watchOS", Reason: "Error" })],
+        left: [custom("PushAttempts", serviceName("notifier"), { Platform: "watchOS" }), custom("PushesSent", serviceName("notifier"), { Platform: "watchOS" }), custom("PushSkipped", serviceName("notifier"))],
+        right: [custom("PushFailures", serviceName("notifier"), { Platform: "watchOS", Reason: "Error" })],
         width: 12,
       }),
       new cloudwatch.GraphWidget({
         title: "Routing (Amazon Location / demo)",
-        left: [custom("RouteRequests", "aeroscope-routes-api", { Provider: "amazon-location" }), custom("RouteRequests", "aeroscope-alerts-api", { Provider: "amazon-location" })],
-        right: [custom("RouteFailures", "aeroscope-routes-api", { Provider: "amazon-location" }), custom("RouteRateLimited", "aeroscope-routes-api")],
+        left: [custom("RouteRequests", serviceName("routes-api"), { Provider: "amazon-location" }), custom("RouteRequests", serviceName("alerts-api"), { Provider: "amazon-location" })],
+        right: [custom("RouteFailures", serviceName("routes-api"), { Provider: "amazon-location" }), custom("RouteRateLimited", serviceName("routes-api"))],
         width: 12,
       }),
       new cloudwatch.GraphWidget({
         title: "Real-time & event delivery",
-        left: [custom("RealtimePublished", "aeroscope-realtime-publisher", { Type: "trip.location.updated" }), custom("RealtimePublished", "aeroscope-realtime-publisher", { Type: "alert.created" })],
+        left: [custom("RealtimePublished", serviceName("realtime-publisher"), { Type: "trip.location.updated" }), custom("RealtimePublished", serviceName("realtime-publisher"), { Type: "alert.created" })],
         right: [realtimeDlq.metricApproximateNumberOfMessagesVisible({ label: "real-time DLQ" }), notifierDlq.metricApproximateNumberOfMessagesVisible({ label: "notifier DLQ" })],
         width: 12,
       }),

@@ -1,8 +1,8 @@
 {
-  "name": "aeroscope-cloud",
+  "name": "clearair-cloud",
   "private": true,
   "type": "module",
-  "description": "AEROSCOPE AWS backend: CDK app (infrastructure) and TypeScript Lambda functions shared by the web dashboard, iPhone companion and Apple Watch.",
+  "description": "ClearAir AWS backend: CDK app (infrastructure) and TypeScript Lambda functions shared by the web dashboard, iPhone companion and Apple Watch.",
   "engines": {
     "node": ">=22"
   },

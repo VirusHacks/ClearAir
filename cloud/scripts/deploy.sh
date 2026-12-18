@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Deploys the AEROSCOPE CDK stacks with the AWS CLI only — no `cdk deploy`,
+# Deploys the ClearAir CDK stacks with the AWS CLI only — no `cdk deploy`,
 # no CDK bootstrap. Every change goes through a CloudFormation change set
 # that is printed for review; nothing is applied without --execute.
 #
 #   scripts/deploy.sh                      # synth, upload assets, create + show change sets (no changes applied)
-#   scripts/deploy.sh --execute Data       # apply the reviewed change set for Aeroscope-<stage>-Data
+#   scripts/deploy.sh --execute Data       # apply the reviewed change set for ClearAir-<stage>-Data
 #   scripts/deploy.sh --execute App        # then the App stack (it imports values from Data)
 #   STAGE=dev AWS_PROFILE=… scripts/deploy.sh
 #
@@ -29,8 +29,8 @@ fi
 export AWS_ACCOUNT_ID="${AWS_ACCOUNT_ID:-$(aws sts get-caller-identity --query Account --output text)}"
 REGION="$(node -p "require('./cdk.json').context.stages['$STAGE'].region")"
 BUCKET="$(node -p "require('./cdk.json').context.stages['$STAGE'].assetsBucket.replace('{account}', process.env.AWS_ACCOUNT_ID)")"
-STACKS=("Aeroscope-$STAGE-Data" "Aeroscope-$STAGE-App" "Aeroscope-$STAGE-Web")
-TAGS=(Key=Project,Value=AEROSCOPE "Key=Environment,Value=$STAGE" Key=ManagedBy,Value=AWS-CDK)
+STACKS=("ClearAir-$STAGE-Data" "ClearAir-$STAGE-App" "ClearAir-$STAGE-Web")
+TAGS=(Key=Project,Value=ClearAir "Key=Environment,Value=$STAGE" Key=ManagedBy,Value=AWS-CDK)
 STATE_DIR="cdk.out/.changesets"
 
 aws_() { aws --region "$REGION" "$@"; }
@@ -40,7 +40,7 @@ stack_status() {
 }
 
 WEB_CDN="$(node -p "require('./cdk.json').context.stages['$STAGE'].webCdn !== false")"
-WEB_ASSETS_BUCKET="aeroscope-web-$STAGE-$AWS_ACCOUNT_ID"
+WEB_ASSETS_BUCKET="clearair-web-$STAGE-$AWS_ACCOUNT_ID"
 sync_web_assets() {
   [[ "$WEB_CDN" == "true" ]] && return 0
   aws_ s3api head-bucket --bucket "$WEB_ASSETS_BUCKET" >/dev/null 2>&1 || { echo "   (web assets bucket not created yet)"; return 0; }
@@ -51,7 +51,7 @@ sync_web_assets() {
 }
 
 if [[ -n "$EXECUTE" ]]; then
-  STACK="Aeroscope-$STAGE-$TARGET"
+  STACK="ClearAir-$STAGE-$TARGET"
   CS_FILE="$STATE_DIR/$STACK"
   [[ -f "$CS_FILE" ]] || { echo "No reviewed change set for $STACK. Run scripts/deploy.sh first." >&2; exit 1; }
   CS="$(cat "$CS_FILE")"
@@ -85,7 +85,7 @@ sync_web_assets
 echo "== Synthesizing (local only; no AWS calls)"
 rm -rf cdk.out
 CDK_OUTDIR=cdk.out CDK_CONTEXT_JSON="$(node -p "JSON.stringify({...require('./cdk.json').context, stage: '$STAGE'})")" \
-  npx tsx bin/aeroscope.ts >/dev/null
+  npx tsx bin/clearair.ts >/dev/null
 mkdir -p "$STATE_DIR"
 
 for STACK in "${STACKS[@]}"; do
@@ -103,7 +103,7 @@ for STACK in "${STACKS[@]}"; do
       continue
     fi
     if [[ "$PACKAGING" == "zip" ]]; then
-      ZIP="$(mktemp -t aeroscope).zip"
+      ZIP="$(mktemp -t clearair).zip"
       (cd "cdk.out/$SRC" && zip -qr -X "$ZIP" .)
       aws_ s3 cp "$ZIP" "s3://$BUCKET/$KEY" --only-show-errors
       rm -f "$ZIP"
@@ -113,7 +113,7 @@ for STACK in "${STACKS[@]}"; do
     echo "   + $KEY"
   done
 
-  TEMPLATE_KEY="aeroscope-cdk/$STAGE/templates/$STACK-$(shasum -a 256 "cdk.out/$STACK.template.json" | cut -c1-16).json"
+  TEMPLATE_KEY="clearair-cdk/$STAGE/templates/$STACK-$(shasum -a 256 "cdk.out/$STACK.template.json" | cut -c1-16).json"
   aws_ s3 cp "cdk.out/$STACK.template.json" "s3://$BUCKET/$TEMPLATE_KEY" --only-show-errors
   TEMPLATE_URL="https://$BUCKET.s3.$REGION.amazonaws.com/$TEMPLATE_KEY"
 
@@ -125,22 +125,22 @@ for STACK in "${STACKS[@]}"; do
   fi
   TYPE=UPDATE
   [[ "$STATUS" == "NONE" || "$STATUS" == "REVIEW_IN_PROGRESS" ]] && TYPE=CREATE
-  if [[ "$TYPE" == "CREATE" && "$STACK" == *-App ]] && [[ "$(stack_status "Aeroscope-$STAGE-Data")" != *COMPLETE ]]; then
+  if [[ "$TYPE" == "CREATE" && "$STACK" == *-App ]] && [[ "$(stack_status "ClearAir-$STAGE-Data")" != *COMPLETE ]]; then
     echo "   App stack waits for the Data stack: execute Data first, then re-run this script."
     continue
   fi
-  if [[ "$TYPE" == "CREATE" && "$STACK" == *-Web ]] && [[ "$(stack_status "Aeroscope-$STAGE-App")" != *COMPLETE ]]; then
+  if [[ "$TYPE" == "CREATE" && "$STACK" == *-Web ]] && [[ "$(stack_status "ClearAir-$STAGE-App")" != *COMPLETE ]]; then
     echo "   Web stack waits for the App stack: execute App first, then re-run this script."
     continue
   fi
-  CS="aeroscope-$(date -u +%Y%m%d%H%M%S)"
+  CS="clearair-$(date -u +%Y%m%d%H%M%S)"
   echo "== $STACK: creating $TYPE change set $CS"
   aws_ cloudformation create-change-set \
     --stack-name "$STACK" --change-set-name "$CS" --change-set-type "$TYPE" \
     --template-url "$TEMPLATE_URL" \
     --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND \
     --tags "${TAGS[@]}" \
-    --description "AEROSCOPE $STAGE deploy" >/dev/null
+    --description "ClearAir $STAGE deploy" >/dev/null
   if ! aws_ cloudformation wait change-set-create-complete --stack-name "$STACK" --change-set-name "$CS" 2>/dev/null; then
     REASON="$(aws_ cloudformation describe-change-set --stack-name "$STACK" --change-set-name "$CS" --query StatusReason --output text)"
     echo "   No change set: $REASON"

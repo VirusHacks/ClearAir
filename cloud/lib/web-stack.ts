@@ -1,5 +1,5 @@
 /**
- * The AEROSCOPE website: the Next.js standalone server on Lambda (Lambda Web
+ * The ClearAir website: the Next.js standalone server on Lambda (Lambda Web
  * Adapter, response streaming through a function URL) behind CloudFront.
  * Static assets are cached at the edge; pages and API routes are not.
  *
@@ -17,7 +17,7 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
-import type { StageConfig } from "./config";
+import { PROJECT, type StageConfig } from "./config";
 import { REPO_ROOT } from "./function";
 
 export const WEB_BUNDLE_DIR = path.join(REPO_ROOT, "infra", "web", ".build", "app");
@@ -31,7 +31,7 @@ export interface WebStackProps extends StackProps {
 }
 
 /** Static-asset bucket name (deterministic, so the build can point assetPrefix at it before the stack exists). */
-export const webAssetsBucketName = (stage: string, account: string) => `aeroscope-web-${stage}-${account}`;
+export const webAssetsBucketName = (stage: string, account: string) => `${PROJECT.slug}-web-${stage}-${account}`;
 
 export function webBundleExists(): boolean {
   return fs.existsSync(path.join(WEB_BUNDLE_DIR, "server.js"));
@@ -46,7 +46,7 @@ export class WebStack extends Stack {
 
     const logGroup = new logs.LogGroup(this, "WebLogs", { retention: logs.RetentionDays.TWO_WEEKS });
     const fn = new lambda.Function(this, "WebServer", {
-      description: "AEROSCOPE website (Next.js standalone on the Lambda Web Adapter)",
+      description: "ClearAir website (Next.js standalone on the Lambda Web Adapter)",
       code: lambda.Code.fromAsset(WEB_BUNDLE_DIR),
       handler: "run.sh",
       runtime: lambda.Runtime.NODEJS_22_X,
@@ -91,7 +91,7 @@ export class WebStack extends Stack {
     const origin = new origins.FunctionUrlOrigin(fnUrl, { readTimeout: Duration.seconds(30) });
 
     const distribution = new cloudfront.Distribution(this, "Distribution", {
-      comment: `AEROSCOPE web (${config.stage})`,
+      comment: `ClearAir web (${config.stage})`,
       httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
       priceClass: cloudfront.PriceClass.PRICE_CLASS_200, // includes India edge locations
       defaultBehavior: {

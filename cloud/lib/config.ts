@@ -4,6 +4,27 @@
  */
 import type { App } from "aws-cdk-lib";
 
+/**
+ * ClearAir's AWS identity. Every deployed name (stacks, tables, functions,
+ * buckets, metrics, SSM parameters) derives from these, so a ClearAir deploy can
+ * never touch Aura's `Aeroscope-*` stacks in the same account. Wire names the
+ * apps depend on (the `x-aeroscope-client` header, the `aeroscope` AppSync
+ * namespace, the `aeroscopeAlert` push key) are unchanged until the watch moves.
+ */
+export const PROJECT = { stackPrefix: "ClearAir", slug: "clearair", metricRoot: "CLEARAIR", tag: "ClearAir" } as const;
+
+/** `clearair-<stage>-<suffix>`: tables, functions, buses and other per-stage resources. */
+export const resourceName = (stage: string, suffix: string) => `${PROJECT.slug}-${stage}-${suffix}`;
+
+/** CloudWatch namespace for custom metrics, alarms and dashboards. */
+export const metricNamespace = (stage: string) => `${PROJECT.metricRoot}/${stage}`;
+
+/** Lambda service name, also the `Service` metric dimension. */
+export const serviceName = (entry: string) => `${PROJECT.slug}-${entry}`;
+
+/** SecureString parameter holding a provider API key. */
+export const keyParameterName = (stage: string, key: string) => `/${PROJECT.slug}/${stage}/${key}`;
+
 export interface StageConfig {
   stage: string;
   region: string;

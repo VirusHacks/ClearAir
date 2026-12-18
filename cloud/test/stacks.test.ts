@@ -30,7 +30,7 @@ describe("data stack", () => {
 
   it("has a Cognito app client for the Android app: email + password, no secret", () => {
     template.hasResourceProperties("AWS::Cognito::UserPoolClient", {
-      ClientName: "aeroscope-test-android",
+      ClientName: "clearair-test-android",
       GenerateSecret: false,
       ExplicitAuthFlows: Match.arrayWith(["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]),
     });

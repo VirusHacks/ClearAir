@@ -102,9 +102,9 @@ EventBridge rule (every 30 min)
 API keys are free and stored as SecureString parameters (CloudFormation cannot create these, so create them once per account):
 
 ```bash
-aws ssm put-parameter --region ap-south-1 --name /aeroscope/prod/openaq-api-key      --type SecureString --value '<openaq key>'
-aws ssm put-parameter --region ap-south-1 --name /aeroscope/prod/data-gov-in-api-key --type SecureString --value '<data.gov.in key>'
-aws ssm put-parameter --region ap-south-1 --name /aeroscope/prod/firms-map-key       --type SecureString --value '<NASA FIRMS MAP_KEY>'
+aws ssm put-parameter --region ap-south-1 --name /clearair/prod/openaq-api-key      --type SecureString --value '<openaq key>'
+aws ssm put-parameter --region ap-south-1 --name /clearair/prod/data-gov-in-api-key --type SecureString --value '<data.gov.in key>'
+aws ssm put-parameter --region ap-south-1 --name /clearair/prod/firms-map-key       --type SecureString --value '<NASA FIRMS MAP_KEY>'
 # After deploying, run one ingestion instead of waiting for the schedule:
 aws lambda invoke --region ap-south-1 --function-name <AirIngestFunction output> /dev/stdout
 ```
@@ -115,7 +115,7 @@ Every provider call is charged to a per-provider budget (`lib/live-data/budget.t
 
 ## Deployment
 
-The CDK entry point is `bin/aeroscope.ts`. This CDK app is Aura's production backend; the older SAM templates in `infra/` and `watch/backend/` are superseded by it.
+The CDK entry point is `bin/clearair.ts`. Every deployed name comes from `PROJECT` in `lib/config.ts` (`ClearAir-<stage>-*` stacks), so it never collides with Aura's `Aeroscope-*` stacks; the older SAM templates in `infra/` and `watch/backend/` are superseded by it.
 
 ```bash
 cd cloud

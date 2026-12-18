@@ -1,5 +1,5 @@
 {
-  "app": "npx tsx bin/aeroscope.ts",
+  "app": "npx tsx bin/clearair.ts",
   "output": "cdk.out",
   "watch": {
     "include": [
@@ -14,10 +14,8 @@
     "stages": {
       "prod": {
         "region": "ap-south-1",
-        "webUrl": "https://bmad7lp4cp7i3yxud5igrpmmlm0oosbf.lambda-url.ap-south-1.on.aws",
-        "devOrigins": [
-          "http://localhost:3000"
-        ],
+        "webUrl": "http://localhost:3000",
+        "devOrigins": [],
         "zonesTableName": "",
         "scenariosTableName": "",
         "baselineProvenance": "demo",
@@ -26,7 +24,7 @@
         "apnsPlatformArnProduction": "",
         "fcmPlatformArn": "",
         "alarmEmail": "",
-        "assetsBucket": "aeroscope-assets-{account}-ap-south-1",
+        "assetsBucket": "clearair-assets-{account}-ap-south-1",
         "logRetentionDays": 14,
         "locationRetentionDays": 30,
         "webCdn": false
