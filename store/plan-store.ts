@@ -79,7 +79,7 @@ export function airView(answer: TripAnswer | null, slider: SliderPosition): AirV
   const now = answer.timeline[0];
   const view = (h: TimelineHour): AirView => ({ basis: h.basis, time: h.time, samples: h.samples, worst: h.worst, pm25: h.pm25, visibilityM: h.visibilityM, fogLevel: h.fogLevel });
   if (slider.kind === "clean") {
-    if (slider.index < 1) return view(now);
+    if (slider.index < 1 || !now.worst || now.pm25 === null) return view(now);
     // The same view at AQI 50: an illustration of a clean day, not a forecast. Fog stays as it is.
     return {
       ...view(now),

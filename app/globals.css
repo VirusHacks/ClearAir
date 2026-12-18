@@ -24,6 +24,18 @@
   color-scheme: light;
 }
 
+@media (prefers-color-scheme: dark) {
+  .ca-map {
+    --ink: #e9eef5;
+    --ink-2: #c3ccd8;
+    --panel: rgba(13, 19, 31, 0.94);
+    --panel-solid: #111827;
+    --line: rgba(255, 255, 255, 0.14);
+    --hover: rgba(255, 255, 255, 0.09);
+    color-scheme: dark;
+  }
+}
+
 :root[data-lighting="night"] {
   --ink: #e9eef5;
   --ink-2: #c3ccd8;

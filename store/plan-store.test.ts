@@ -60,3 +60,10 @@ describe("airView: what the scene draws for the slider position", () => {
     expect(airView(null, { kind: "later", index: 0 })).toBeNull();
   });
 });
+
+it("never substitutes a green comparison route for missing readings", () => {
+  const missing = planTrip({ from: LAJPAT, to: CP, mode: "auto", leaveAt: null, now: NOW, snapshot: null, metro: METRO });
+  const view = airView(missing, { kind: "clean", index: 1 })!;
+  expect(view.worst).toBeNull();
+  expect(view.samples.every((s) => s.aqi === null)).toBe(true);
+});

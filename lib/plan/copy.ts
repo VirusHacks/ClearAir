@@ -3,6 +3,7 @@
  * "Words"): help people breathe in less, never promise "safe", "healthy" or
  * "clean air"; sentence first, number second; always name the basis.
  */
+import { CLEAN_DAY_AQI } from "../design/tokens";
 import type { AqiCategory } from "../../types/air-quality";
 import { DENSE_FOG_VISIBILITY_M, FOG_VISIBILITY_M, FORECAST_MAX_AGE_H, HIGH_EVIDENCE, LEAVE_LATER_HOURS, MEDIUM_EVIDENCE, METRO_NEAR_KM, type TripMode } from "./config";
 import type { PlannedAction } from "./actions";
@@ -151,7 +152,92 @@ export const MAP_TEXT = {
   unavailable: "The 3D map of Delhi can't be shown in this browser.",
   /** Screen-reader heading for the map screen. */
   heading: "ClearAir: a 3D map of central Delhi",
+  from: "From",
+  to: "To",
+  loading: "Loading your trip…",
+  failed: "Couldn't load your trip",
+  /** Testing only, until the trip input arrives (Stage 5). */
+  noTrip: "Open /app?from=lat,lon&to=lat,lon to see a trip",
+  legendTitle: "On the map",
+  smog: "Smog",
+  smogKey: "Brown haze and specks",
+  fog: "Fog",
+  fogKey: "Cool grey veil",
+  route: "Your route",
+  routeKey: "Coloured by the air at each point",
+  noReading: "No reliable PM2.5 reading",
+  fogUnknown: "Fog forecast unavailable",
+  compareLabel: "Compare the air on your trip",
+  later: "Later today",
+  clean: "Clean day",
+  today: "Today",
+  now: "Now",
+  cleanValue: `Clean day (AQI ${CLEAN_DAY_AQI})`,
+  cleanNote: `AQI ${CLEAN_DAY_AQI} illustration, not a forecast`,
+  laterOvernight: "Next hours",
+  noComparison: "No reading to compare",
+  illustration: "Illustration",
+  stationSource: "Stations",
+  fogSource: "Open-Meteo",
+  airSource: "CAMS + stations",
+  forecast: "Forecast",
+  test: "Test data",
+  unknownAge: "Age unavailable",
 };
+
+/** The smog line of the legend: the route's PM2.5 and its basis. */
+export function smogValue(pm25: number | null, basis: "now" | "forecast" | "clean"): string {
+  if (pm25 === null) return MAP_TEXT.noReading;
+  const v = `PM2.5 ${Math.round(pm25)} µg/m³ on your route`;
+  return basis === "now" ? `${v} (stations)` : basis === "forecast" ? `${v} (forecast)` : `${v} (illustration)`;
+}
+
+/** The fog line of the legend: visibility is always a forecast. */
+export function fogValue(visibilityM: number | null): string {
+  if (visibilityM === null) return MAP_TEXT.fogUnknown;
+  return visibilityM >= 1000 ? `Visibility ${(visibilityM / 1000).toFixed(visibilityM >= 10_000 ? 0 : 1)} km (forecast)` : `Visibility ${visibilityM} m (forecast)`;
+}
+
+export function forecastSource(source: string, issuedAt: string | null, generatedAt: string): string {
+  const minutes = issuedAt ? (Date.parse(generatedAt) - Date.parse(issuedAt)) / 60000 : NaN;
+  return `${source} · ${Number.isFinite(minutes) ? readingAge(minutes) : MAP_TEXT.unknownAge}`;
+}
+
+export function isTomorrow(time: string, now: string): boolean {
+  const day = (t: string) => Math.floor((Date.parse(t) + IST_OFFSET_MS) / 86_400_000);
+  return day(time) > day(now);
+}
+
+function forecastClock(time: string, now: string) {
+  return `${isTomorrow(time, now) ? "tomorrow " : ""}${clock(new Date(time))}`;
+}
+
+/** What the map is showing: now, a forecast hour or the clean-day illustration. */
+export function viewBasis(basis: "now" | "forecast" | "clean", time: string, now = time): string {
+  if (basis === "now") return MAP_TEXT.now;
+  if (basis === "forecast") return `Forecast for ${forecastClock(time, now)}`;
+  return MAP_TEXT.cleanNote;
+}
+
+/** The worst air on the route, as a word and a number (colour is never alone). */
+export function routeWorst(worst: AqiSummary | null): string {
+  return worst ? `${worst.category} · AQI ${worst.aqi} at worst` : NO_RELIABLE_READING;
+}
+
+/** Slider position, read out: "Now", "7 pm (forecast)", "Today", "Clean day (AQI 50)". */
+export function sliderValue(kind: "later" | "clean", index: number, time: string, now = time): string {
+  if (kind === "clean") return index >= 1 ? MAP_TEXT.cleanValue : MAP_TEXT.today;
+  return index === 0 ? MAP_TEXT.now : `${forecastClock(time, now)} (forecast)`;
+}
+
+export function readingAge(ageMin: number): string {
+  return ageMin < 0.5 ? "Just now" : `${duration(ageMin)} ago`;
+}
+
+/** Under a station pin: its reading and how old it is. */
+export function stationPinText(aqi: number, category: string, ageMin: number): string {
+  return `${category} ${aqi} · read ${duration(ageMin)} ago`;
+}
 
 /** Shown with any answer built from a development fixture. */
 export const TEST_DATA_LABEL = "Test data, not a real reading";

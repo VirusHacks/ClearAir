@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlannedAction } from "./actions";
-import { SCHOOL_TEXT, SCHOOL_NOTE, actionText, clock, duration, evidenceText, fogText, headline, reasons, schoolText } from "./copy";
+import { MAP_TEXT, SCHOOL_TEXT, SCHOOL_NOTE, TEST_DATA_LABEL, actionText, clock, duration, evidenceText, fogText, fogValue, headline, reasons, routeWorst, schoolText, sliderValue, smogValue, stationPinText, viewBasis } from "./copy";
 import { METRO } from "./fixtures";
 import type { FogResult } from "./fog";
 import { TRIP_MODES } from "./config";
@@ -42,6 +42,15 @@ describe("card lines", () => {
     expect(reasons.open(0, 33)).toBe("The whole trip is enclosed.");
   });
 
+  it("map legend lines name their basis", () => {
+    expect(smogValue(245.4, "now")).toBe("PM2.5 245 µg/m³ on your route (stations)");
+    expect(smogValue(245.4, "forecast")).toMatch(/\(forecast\)$/);
+    expect(fogValue(100)).toBe("Visibility 100 m (forecast)");
+    expect(viewBasis("forecast", "2026-12-19T13:30:00Z")).toBe("Forecast for 7 pm");
+    expect(viewBasis("clean", "")).toMatch(/not a forecast/);
+    expect(stationPinText(342, "Very Poor", 40)).toBe("Very Poor 342 · read 40 min ago");
+  });
+
   it("labels a forecast as a forecast", () => {
     expect(headline({ aqi: 342, category: "Very Poor" }, new Date("2026-12-19T05:00:00Z"))).toBe("Very Poor on your trip (forecast for 10:30 am)");
   });
@@ -79,6 +88,10 @@ describe("words", () => {
       reasons.route("straight-line"),
     );
     for (const v of Object.values(reasons)) if (typeof v === "string") out.push(v);
+    out.push(...Object.values(MAP_TEXT), TEST_DATA_LABEL);
+    for (const b of ["now", "forecast", "clean"] as const) out.push(smogValue(120, b), viewBasis(b, "2026-12-19T13:30:00Z"));
+    out.push(smogValue(null, "now"), fogValue(100), fogValue(4500), fogValue(20_000), fogValue(null), routeWorst({ aqi: 342, category: "Very Poor" }), routeWorst(null));
+    out.push(sliderValue("later", 0, "2026-12-19T13:30:00Z"), sliderValue("later", 3, "2026-12-19T13:30:00Z"), sliderValue("clean", 0, ""), sliderValue("clean", 1, ""), stationPinText(342, "Very Poor", 40));
     return out;
   }
 
@@ -94,4 +107,19 @@ describe("words", () => {
       expect(s).not.toMatch(/undefined|NaN|null/);
     }
   });
+});
+
+it("distinguishes forecasts after midnight in India from later today", () => {
+  const now = "2026-12-19T18:00:00Z";
+  const tomorrow = "2026-12-19T19:00:00Z";
+  expect(sliderValue("later", 1, tomorrow, now)).toMatch(/tomorrow/i);
+  expect(viewBasis("forecast", tomorrow, now)).toMatch(/tomorrow/i);
+  expect(viewBasis("forecast", now, "2026-12-19T17:30:00Z")).not.toMatch(/tomorrow/i);
+});
+
+it("shows the source and age for both forecasts independently of the slider time", async () => {
+  const { forecastSource } = await import("./copy");
+  expect(forecastSource("CAMS", "2026-12-19T01:30:00Z", "2026-12-19T02:00:00Z")).toMatch(/CAMS.*30 min ago/);
+  expect(forecastSource("Open-Meteo", "2026-12-19T01:55:00Z", "2026-12-19T02:00:00Z")).toMatch(/Open-Meteo.*5 min ago/);
+  expect(forecastSource("CAMS", null, "2026-12-19T02:00:00Z")).not.toMatch(/0 min|NaN/);
 });
