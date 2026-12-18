@@ -46,6 +46,8 @@ export const MAX_CLOCK_SKEW_MIN = 15;
 
 /** Mask: the trip's worst AQI is at least this (Poor, 201+) and some minutes are in the open. */
 export const MASK_MIN_AQI = 201;
+/** Open time shorter than this (rounded) does not count for the mask. */
+export const MIN_OPEN_MINUTES = 1;
 /** Enclosed mode: the trip's worst AQI is at least this and the mode is open. */
 export const ENCLOSED_MIN_AQI = 201;
 /** Enclosed mode needs a metro station this close to both ends. */
