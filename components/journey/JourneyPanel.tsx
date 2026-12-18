@@ -2,10 +2,12 @@
 
 import { lazy, Suspense, useState } from "react";
 import { ArrowLeft, Camera, CloudFog, Eye, Navigation, Layers, Pause, Play, RotateCcw, Wind } from "lucide-react";
+import { AQI_BANDS } from "@/lib/aqi";
+import { UNKNOWN_SEGMENT } from "@/lib/journey/winter";
 import { getAqiCategory } from "@/lib/aqi";
 import { useShallow } from "zustand/react/shallow";
 import { AirSlider } from "@/components/app/AirSlider";
-import { JOURNEY as J, MAP_TEXT, PHONE, fogValue, forecastSource, readingAge, routeWorst, viewBasis } from "@/lib/plan/copy";
+import { JOURNEY as J, MAP_TEXT, MODE_NAMES, PHONE, fogValue, forecastSource, readingAge, viewBasis } from "@/lib/plan/copy";
 import { AqiValue } from "@/components/ui/Aqi";
 import { airView, usePlanStore } from "@/store/plan-store";
 import { useJourney } from "@/store/journey";
@@ -27,6 +29,8 @@ export function JourneyPanel({ exit }: { exit: () => void }) {
     })),
   );
   const winter = useJourney((s) => s.winter);
+  const layer = useJourney((s) => s.layer);
+  const mode = usePlanStore((s) => s.trip.mode);
   const track = useJourney((s) => s.track);
   const [air, setAir] = useState(false);
   const answer = usePlanStore((s) => s.answer)!;
@@ -48,30 +52,33 @@ export function JourneyPanel({ exit }: { exit: () => void }) {
   return (
     <div className="ca-journey">
       <div className="ca-top">
-        <div className="jr-title flex items-center gap-2">
-          <button className="ca-icon aq-panel" aria-label={J.exit} onClick={exit}>
-            <ArrowLeft size={20} />
-          </button>
+        <button className="ca-chip aq-panel jr-back" onClick={exit}>
+          <ArrowLeft size={17} />
+          {J.back}
+        </button>
+        <div className="jr-title mt-2 flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[21px] font-bold tracking-tight">{j.street || J.road}</h1>
-            <p className="truncate text-xs text-[var(--ink-2)]">{j.rail ? J.rail : J.estimate}</p>
+            <p className="truncate text-xs text-[var(--ink-2)]">
+              {j.rail ? J.metro : J.mode(MODE_NAMES[mode])} · {J.estimate}
+            </p>
           </div>
           {answer.test && <strong className="jr-badge">{PHONE.test}</strong>}
         </div>
-        <div className="aq-panel jr-air mt-3 w-fit max-w-full px-3 py-2 text-xs leading-4">
+        <div className="aq-panel jr-air mt-2 w-fit max-w-full px-3 py-2 text-xs leading-4" aria-live="polite">
           <div className="flex flex-wrap items-center gap-1.5 font-semibold">
             {aqi != null ? (
               <>
                 {getAqiCategory(aqi)} · {PHONE.aq} <AqiValue aqi={aqi} />
               </>
             ) : (
-              routeWorst(null)
+              J.noReading
             )}
             <span>{v.basis === "clean" ? MAP_TEXT.illustration : viewBasis(v.basis, v.time, answer.generatedAt)}</span>
           </div>
-          {source && v.basis !== "clean" && (
+          {source && v.basis !== "clean" && aqi != null && (
             <p>
-              {j.sample < 0 ? J.worst : J.sample} · {source}
+              {j.sample < 0 ? J.worstHere : J.sample} · {source}
             </p>
           )}
           <p>
@@ -79,6 +86,21 @@ export function JourneyPanel({ exit }: { exit: () => void }) {
             {!winter &&
               v.visibilityM !== null &&
               ` · ${forecastSource(answer.test ? PHONE.test : MAP_TEXT.fogSource, answer.fog.issuedAt, answer.generatedAt)}`}
+          </p>
+          <p className="jr-legend">
+            {layer === "aqi" ? (
+              <>
+                {AQI_BANDS.map((b) => (
+                  <i key={b.category} style={{ background: b.color }} title={b.category} />
+                ))}
+                <i className="jr-gap" style={{ background: UNKNOWN_SEGMENT }} />
+                <span>
+                  {J.aqiNote} {J.gap}: grey.
+                </span>
+              </>
+            ) : (
+              <span>{layer === "natural" ? J.naturalNote : J.particlesNote}</span>
+            )}
           </p>
         </div>
       </div>
@@ -90,6 +112,13 @@ export function JourneyPanel({ exit }: { exit: () => void }) {
             </Suspense>
           )}
           <div className="ml-auto flex flex-col items-end gap-2">
+            <div className="aq-panel jr-layers flex gap-0.5 p-1" role="group" aria-label={J.layers}>
+              {(["natural", "particles", "aqi"] as const).map((name) => (
+                <button key={name} aria-pressed={layer === name} onClick={() => update({ layer: name })}>
+                  {name === "natural" ? J.natural : name === "particles" ? J.particles : J.aqiLayer}
+                </button>
+              ))}
+            </div>
             <button className="aq-panel ca-link px-3" aria-pressed={winter} onClick={() => update({ winter: !winter })}>
               <CloudFog size={17} />
               {J.winter}
@@ -145,7 +174,7 @@ export function JourneyPanel({ exit }: { exit: () => void }) {
           </select>
           <button
             className="ca-link flex items-center gap-1 px-2 rounded-lg"
-            aria-label={air ? J.back : J.air}
+            aria-label={air ? J.playback : J.air}
             aria-pressed={air}
             onClick={() => setAir(!air)}
           >

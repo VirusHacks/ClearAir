@@ -316,7 +316,15 @@ export const JOURNEY = {
   street: "Street", follow: "Follow", above: "Aerial", rail: "Metro overview",
   play: "Play", pause: "Pause", replay: "Replay", speed: "Playback speed", seek: "Journey progress",
   estimate: "Estimated streets · illustrative scenery", road: "Central Delhi", view: "Camera view",
-  air: "Compare air", airLabel: "Air", back: "Playback", sample: "Nearest trip sample", worst: "Trip worst",
+  air: "Compare air", airLabel: "Air", sample: "Nearest trip sample", worst: "Trip worst",
+  layers: "How to show the air", natural: "Natural", particles: "Particles", aqiLayer: "AQI",
+  naturalNote: "Haze follows PM2.5 on your trip. How it really looks depends on light and weather.",
+  particlesNote: "Particles are illustrative: more of them means more PM2.5, not a count.",
+  aqiNote: "The path is coloured by the trip reading nearest each street.",
+  gap: "No reading near this street", noReading: "No reliable reading here",
+  worstHere: "Trip worst · this street is away from the planned line",
+  mode: (name: string) => `${name} · preview`, metro: "Metro · schematic between stations",
+  back: "Back to trip", playback: "Playback",
   note: "This preview follows nearby mapped streets. The trip planner estimates its route separately. Air comes from the nearest trip sample or the trip’s worst reading where the paths diverge. Use a navigation app for directions.",
 };
 

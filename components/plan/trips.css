@@ -108,3 +108,10 @@
 .ca-tag{font-size:11px;font-weight:650;border-radius:999px;padding:2px 8px;background:var(--hover);color:var(--ink-2);display:inline-flex;align-items:center;gap:3px}
 .ca-best{background:var(--ice);color:var(--on-ice)}
 .ca-unknown{border:1px dashed var(--line-strong);border-radius:6px;padding:0 6px;font-weight:550;color:var(--ink-2)}
+.ca-journey .jr-back{min-height:40px;border-radius:999px;padding:0 14px 0 10px;font-size:14px;gap:6px}
+.ca-journey .jr-legend{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:4px;max-width:290px}
+.ca-journey .jr-legend i{width:12px;height:6px;border-radius:2px;display:inline-block}
+.ca-journey .jr-legend .jr-gap{margin-left:4px;background-image:repeating-linear-gradient(90deg,transparent 0 2px,#0003 2px 4px)}
+.ca-journey .jr-legend span{flex-basis:100%}
+.ca-journey .jr-layers button{min-height:36px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:650}
+.ca-journey .jr-layers button[aria-pressed=true]{background:#284650;color:var(--glow)}

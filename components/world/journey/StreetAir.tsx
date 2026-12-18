@@ -98,8 +98,9 @@ export function StreetAir({ track, halos }: { track: Track; halos: Halos }) {
     visible = usePageVisible();
   const sample = useJourney((s) => s.sample);
   const winter = useJourney((s) => s.winter);
+  const layer = useJourney((s) => s.layer);
   const pm = (sample < 0 ? view?.pm25 : view?.samples[sample]?.pm25) ?? null;
-  const { haze, mist, unknown, particles } = winterAir(pm, view?.visibilityM ?? null, winter);
+  const { haze, mist, unknown, particles } = winterAir(pm, view?.visibilityM ?? null, winter, layer);
   const pass = useMemo(() => createPass(track), [track]);
   useEffect(() => () => pass.dispose(), [pass]);
   useEffect(() => {

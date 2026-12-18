@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Track } from "@/lib/journey/path";
+import type { AirLayer } from "@/lib/journey/winter";
 import type { TripAnswer } from "@/lib/plan/types";
 import { departureSlider, usePlanStore } from "./plan-store";
 
@@ -13,6 +14,8 @@ interface Journey {
   street: string;
   rail: boolean;
   winter: boolean;
+  /** Kept across previews: a person's choice of how to see the air. */
+  layer: AirLayer;
   sample: number;
   status: "idle" | "loading" | "error" | "ready";
   start(answer: TripAnswer): Promise<void>;
@@ -29,6 +32,7 @@ export const useJourney = create<Journey>((set) => ({
   street: "",
   rail: false,
   winter: false,
+  layer: "particles",
   sample: -1,
   status: "idle",
   async start(answer) {

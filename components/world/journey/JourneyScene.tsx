@@ -15,6 +15,7 @@ import { createHalos } from "./halos";
 import { Cabin } from "./Cabin";
 import { StreetAir } from "./StreetAir";
 import { Streets } from "./Streets";
+import { AqiPath } from "./AqiPath";
 
 const ease = (v: number) => v * v * (3 - 2 * v);
 const eyeHeight = { walk: 0.165, metro: 0.165, car: 0.128, auto: 0.14, bus: 0.225, twowheeler: 0.155 };
@@ -28,6 +29,7 @@ export function JourneyScene({ track, assets }: { track: Track; assets: GeoAsset
   const mode = usePlanStore((s) => s.trip.mode);
   const samples = usePlanStore((s) => s.answer?.samples);
   const points = useMemo(() => samples?.map((p) => delhiToWorld(p.lat, p.lon)) ?? [], [samples]);
+  const layer = useJourney((s) => s.layer);
   const reduced = useReducedMotion(),
     visible = usePageVisible();
   const flight = useRef(0);
@@ -112,6 +114,7 @@ export function JourneyScene({ track, assets }: { track: Track; assets: GeoAsset
       <StreetAir track={track} halos={halos} />
       <Cabin mode={mode} />
       <Streets halos={halos} track={track} assets={assets} />
+      {layer === "aqi" && <AqiPath track={track} assets={assets} points={points} />}
     </>
   );
 }
