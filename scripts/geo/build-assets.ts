@@ -1,17 +1,20 @@
 /**
- * Step 2 of the Mumbai geography pipeline: turns the raw downloads in
- * .cache/geo/mumbai (fetch-sources.ts) into the compact assets the 3D world
- * loads from public/geo/mumbai/.
+ * Step 2 of the geography pipeline: turns a city's raw downloads (its cache
+ * folder, filled by fetch-sources.ts) into the compact assets the 3D world
+ * loads from public/geo/<city>/.
  *
- *   node scripts/mumbai/build-assets.ts
+ *   node scripts/geo/build-assets.ts <city>
  *
- * Every output uses one projection (lib/cities/mumbai-bounds.ts: local
+ * Every output uses the city's projection (lib/cities/projection.ts: local
  * equirectangular, 1 world unit = 10 m, +X east, −Z north), so coastline,
  * roads, rail, buildings, zones, stations and user positions all line up.
+ * What is built depends on the city's features (scripts/geo/cities/): a
+ * feature that is off still writes its file, empty, so every city loads the
+ * same way.
  *
  * Outputs
  *   meta.json          extents, raster sizes, tile index, attribution, counts
- *   ground.png         land-cover colours (RGB), ~11 m per pixel; ground-2k.png for small screens
+ *   ground.png         land-cover colours (RGB); ground-2k.png at half size for small screens
  *   shore.png          signed distance to the coastline (land > 128), drives the land edge and sea shading
  *   zones.png          zone index per 80 m cell (land-only Voronoi of the zone anchors)
  *   terrain.bin        terrain heights (decimetres) every 100 m
@@ -26,19 +29,12 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { ShapeUtils, Vector2 } from "three";
 import { packGeoBin } from "../../lib/cities/geo-bin.ts";
-import {
-  METRES_PER_UNIT,
-  MUMBAI_GEO_BOUNDS as GB,
-  MUMBAI_WORLD as W,
-  TERRAIN_EXAGGERATION,
-  mumbaiToGeo,
-  mumbaiToWorld,
-  terrainHeight,
-  type TerrainGrid,
-} from "../../lib/cities/mumbai-bounds.ts";
-import { MUMBAI_ZONES } from "../../data/mumbai-zones.ts";
+import { METRES_PER_UNIT, TERRAIN_EXAGGERATION, terrainHeight, type TerrainGrid } from "../../lib/cities/projection.ts";
+import { cityFromArgs } from "./cities/index.ts";
+import { clipWaysToBounds } from "./lib/clip.ts";
 import { BuildingMesh, Buf, RibbonMesh } from "./lib/mesh.ts";
 import {
   areaRings,
@@ -49,6 +45,7 @@ import {
   parseLevels,
   parseMetres,
   pointInRing,
+  setProjection,
   signedArea,
   simplifyLine,
   simplifyRing,
@@ -61,30 +58,58 @@ import {
 import { decodePng, encodePng } from "./lib/png.ts";
 import { Grid, contourRings, distanceField } from "./lib/raster.ts";
 
+const CITY = cityFromArgs();
+const F = CITY.features;
+const GB = CITY.bounds;
+const W = CITY.projection.world;
+const project = CITY.projection.toWorld;
+const toGeo = CITY.projection.toGeo;
+setProjection(project);
+
 const ROOT = process.cwd();
-const CACHE = join(ROOT, ".cache/geo/mumbai");
-const OUT = join(ROOT, "public/geo/mumbai");
+const CACHE = join(ROOT, CITY.cacheDir);
+const OUT = join(ROOT, CITY.outDir);
 const t0 = Date.now();
 const log = (msg: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${msg}`);
 
+// Never delete a city's built assets when its downloads are not here to rebuild them.
+if (!existsSync(CACHE) || !existsSync(join(CACHE, "terrain"))) {
+  console.error(`${CACHE} is missing or incomplete: run node scripts/geo/fetch-sources.ts ${CITY.id} first. ${CITY.outDir} was left untouched.`);
+  process.exit(1);
+}
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, "tiles"), { recursive: true });
 
 const write = (name: string, data: Uint8Array | Buffer | string) => {
+  // Cities with a tight size budget ship their binaries gzip-compressed (<name>.bin.gz).
+  if (CITY.gzipBinaries && name.endsWith(".bin") && typeof data !== "string") {
+    const gz = gzipSync(data, { level: 9 });
+    writeFileSync(join(OUT, `${name}.gz`), gz);
+    return gz.byteLength;
+  }
   writeFileSync(join(OUT, name), data);
   return typeof data === "string" ? Buffer.byteLength(data) : data.byteLength;
+};
+/** Triangle indices: 16-bit when the city asks for compact indices and they fit, else as built (32-bit). */
+const indices = (a: Uint32Array): Uint32Array | Uint16Array => {
+  if (!CITY.compactIndices) return a;
+  let max = 0;
+  for (const v of a) if (v > max) max = v;
+  return max < 65536 ? Uint16Array.from(a) : a;
 };
 const round = (v: number, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
 const json = (v: unknown) => JSON.stringify(v, (_, x) => (typeof x === "number" ? round(x, 2) : x));
 
 // ─── Ground raster ────────────────────────────────────────────────────────────
-const GROUND_H = 4096;
+const GROUND_H = CITY.groundRows;
 const CELL = W.depth / GROUND_H;
 const GROUND_W = Math.ceil(W.width / CELL);
 const G = new Grid(GROUND_W, GROUND_H, W.minX, W.minZ, CELL);
 log(`ground raster ${GROUND_W}×${GROUND_H} @ ${CELL.toFixed(3)} units (${(CELL * METRES_PER_UNIT).toFixed(1)} m)`);
 
 const layer = (name: string) => loadElements(join(CACHE, `${name}.json`));
+/** Line layers (roads, rail, rivers), cut at the city's edge where it asks for that. */
+const lineLayer = (name: string) => (CITY.clipLinesToBounds ? clipWaysToBounds(layer(name), GB) : layer(name));
 
 // ─── 1. Land / sea from the OSM coastline ─────────────────────────────────────
 // Coastline ways have land on the left. Rasterise them as a barrier, split the
@@ -96,7 +121,7 @@ const layer = (name: string) => loadElements(join(CACHE, `${name}.json`));
 const SEA = 1;
 const BARRIER = 2;
 const sea = new Uint8Array(G.size);
-const coast = layer("coastline").filter((e): e is OsmWay => e.type === "way");
+const coast = F.coast ? layer("coastline").filter((e): e is OsmWay => e.type === "way") : [];
 for (const way of coast) {
   const pts = toWorld(way.geometry ?? []);
   for (let k = 1; k < pts.length; k++) G.line(pts[k - 1], pts[k], (i) => (sea[i] = BARRIER));
@@ -236,7 +261,7 @@ for (let r = 0; r < tRows; r++) {
   for (let c = 0; c < tCols; c++) {
     const x = W.minX + c * TCELL;
     const z = W.minZ + r * TCELL;
-    const g = mumbaiToGeo(x, z);
+    const g = toGeo(x, z);
     const i = r * tCols + c;
     const gi = G.index(Math.min(W.maxX - 0.01, x), Math.min(W.maxZ - 0.01, z));
     tLand[i] = gi >= 0 && !isSea(gi) ? 1 : 0;
@@ -286,6 +311,14 @@ heights = morph(morph(heights, 2, "min"), 2, "max");
       blurred[y * tCols + x] = s / n;
     }
   heights = blurred;
+}
+// Inland cities: heights above the area's lowest point (the sea level does not appear).
+let terrainBaseM = 0;
+if (CITY.terrainBase === "lowest-point") {
+  terrainBaseM = Infinity;
+  for (const h of heights) terrainBaseM = Math.min(terrainBaseM, h);
+  for (let i = 0; i < heights.length; i++) heights[i] -= terrainBaseM;
+  log(`terrain rebased to the lowest point, ${terrainBaseM.toFixed(1)} m above sea level`);
 }
 // Land never sits below the sea surface; sea cells sit just below it.
 for (let i = 0; i < heights.length; i++) heights[i] = tLand[i] ? Math.max(1.2, heights[i]) : Math.min(-1, Math.max(-6, heights[i]));
@@ -371,7 +404,7 @@ write(
     }
     if (lake.area > 200_000) meta.push({ name: lake.name, level: lake.level, area: Math.round(lake.area), centre: centroid(lake.outers[0]) });
   }
-  write("lakes.bin", packGeoBin({ lakes: meta }, { pos: pos.out(), idx: idx.out() }));
+  write("lakes.bin", packGeoBin({ lakes: meta }, { pos: pos.out(), idx: indices(idx.out()) }));
 }
 
 // ─── 4. Land-cover colours ───────────────────────────────────────────────────
@@ -401,6 +434,13 @@ const COLORS = {
   rail: hex("#9a9083"),
   sea: hex("#9fc6cb"),
 };
+// Quieter cities: land-cover colours mixed toward their own grey.
+if (CITY.groundSaturation < 1) {
+  for (const c of Object.values(COLORS)) {
+    const grey = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    for (let k = 0; k < 3; k++) c[k] = Math.round(grey + (c[k] - grey) * CITY.groundSaturation);
+  }
+}
 // Class codes for later sampling (trees, rooftop props).
 const C = { land: 1, commercial: 2, industrial: 3, railway: 4, construction: 5, aerodrome: 6, apron: 7, runway: 8, park: 9, forest: 10, wetland: 11, beach: 12, water: 13, building: 14, road: 15, scrub: 16, reserve: 17 } as const;
 const cls = new Uint8Array(G.size);
@@ -473,7 +513,7 @@ for (const e of waterEls) {
   const t = e.tags ?? {};
   if (t.water === "river" || t.waterway === "riverbank" || t.water === "canal" || t.water === "pond" || t.water === "basin") paintArea(e, COLORS.water, C.water);
 }
-const rivers = layer("rivers").filter((e): e is OsmWay => e.type === "way");
+const rivers = lineLayer("rivers").filter((e): e is OsmWay => e.type === "way");
 for (const r of rivers) {
   const w = r.tags?.waterway === "river" ? 2.6 : r.tags?.waterway === "canal" ? 1.6 : 0.9;
   G.stroke(toWorld(r.geometry ?? []), w, paintFn(COLORS.water, C.water));
@@ -509,7 +549,7 @@ const deckProfile = (t: Record<string, string>, s: number, len: number) => {
   return deck * Math.min(e(s), e(len - s));
 };
 
-const roadEls = layer("roads").filter((e): e is OsmWay => e.type === "way");
+const roadEls = lineLayer("roads").filter((e): e is OsmWay => e.type === "way");
 const majorRoads = new RibbonMesh();
 const piers = new Buf(Float32Array);
 const lights = new Buf(Float32Array);
@@ -558,8 +598,8 @@ for (const way of roadEls) {
   }
   // Street lights along fast roads (lit at night); the Queen's Necklace and Sea Link get their own.
   const name = t.name ?? "";
-  if (/^Marine Drive$|Netaji Subhash/i.test(name)) necklace.push(pts);
-  if (/Sea Link/i.test(name)) seaLink.push(pts);
+  if (F.specialLighting?.necklace.test(name)) necklace.push(pts);
+  if (F.specialLighting?.seaLink.test(name)) seaLink.push(pts);
   if (cls === "motorway" || cls === "trunk" || cls === "primary") {
     const every = cls === "primary" ? 6 : 5;
     let acc = 0;
@@ -582,7 +622,7 @@ for (const way of roadEls) {
     const entry = { len: (prev?.len ?? 0) + total, best: prev && prev.best.length > total ? prev.best : { at: mid, angle: Math.atan2(nxt[1] - mid[1], nxt[0] - mid[0]), cls, length: total } };
     namedLength.set(name, entry);
   }
-  if (cls !== "minor") {
+  if (cls !== "minor" && F.transitRoutes) {
     const flat: number[] = [];
     let acc = 0;
     for (let k = 0; k < pts.length; k++) {
@@ -613,16 +653,17 @@ write(
   "roads.bin",
   packGeoBin(
     { classes: Object.fromEntries(Object.entries(ROAD).map(([k, v]) => [k, v.code])), labels: roadLabels.sort((a, b) => b.length - a.length).slice(0, 80) },
-    { pos: majorRoads.pos.out(), uv: majorRoads.uv.out(), tag: majorRoads.tag.out(), idx: majorRoads.idx.out(), piers: piers.out(), lights: lights.out(), necklace: necklaceLamps.out() },
+    { pos: majorRoads.pos.out(), uv: majorRoads.uv.out(), tag: majorRoads.tag.out(), idx: indices(majorRoads.idx.out()), piers: piers.out(), lights: lights.out(), necklace: necklaceLamps.out() },
   ),
 );
 log(`roads: ${roadEls.length} major ways → ${majorRoads.verts} verts, ${piers.count / 6} piers, ${lights.count / 4 + necklaceLamps.count / 4} lights`);
 
 // Rail and metro.
-const railEls = layer("rail").filter((e): e is OsmWay => e.type === "way");
+const railEls = lineLayer("rail").filter((e): e is OsmWay => e.type === "way");
 const railMesh = new RibbonMesh();
 const railPiers = new Buf(Float32Array);
 type RailKind = "suburban" | "metro" | "monorail";
+let undergroundWays = 0;
 const railGraph: { kind: RailKind; pts: [number, number, number][] }[] = [];
 for (const way of railEls) {
   const t = way.tags ?? {};
@@ -630,10 +671,12 @@ for (const way of railEls) {
   const service = t.service;
   if (kind === "suburban" && service && service !== "spur") continue;
   if (kind === "metro" && service && service !== "crossover") continue;
-  if (isTunnel(t)) continue;
+  // Underground metro is drawn at street level in its own style, where the city asks for it.
+  const underground = isTunnel(t);
+  if (underground && !(F.undergroundMetro && kind === "metro")) continue;
   const pts = simplifyLine(toWorld(way.geometry ?? []), 0.05);
   if (pts.length < 2) continue;
-  const elevated = kind !== "suburban" ? isBridge(t) || Number(t.layer) > 0 || kind === "monorail" : isBridge(t);
+  const elevated = !underground && (kind !== "suburban" ? isBridge(t) || Number(t.layer) > 0 || kind === "monorail" : isBridge(t));
   const deck = kind === "monorail" ? 1.3 : kind === "metro" ? 1.45 : 0.7;
   const yAt = (x: number, z: number, s: number, len: number) => {
     const g = Math.max(ground(x, z), 0);
@@ -642,7 +685,12 @@ for (const way of railEls) {
     const e = (v: number) => (ramp <= 0 ? 1 : Math.min(1, Math.max(0, v / ramp)));
     return g + 0.07 + deck * Math.min(e(s), e(len - s));
   };
-  railMesh.add(pts, { width: kind === "monorail" ? 0.25 : 0.32, y: yAt, tag: (kind === "suburban" ? 0 : kind === "metro" ? 1 : 2) + (elevated ? 8 : 0), maxSegment: 4 });
+  // Underground lines are a schematic band (8 m), wide enough to follow from the overview.
+  railMesh.add(pts, { width: underground ? 0.8 : kind === "monorail" ? 0.25 : 0.32, y: yAt, tag: (kind === "suburban" ? 0 : kind === "metro" ? 1 : 2) + (elevated ? 8 : 0) + (underground ? 16 : 0), maxSegment: 4 });
+  if (underground) {
+    undergroundWays++;
+    continue;
+  }
   if (!elevated) G.stroke(pts, 0.45, paintFn(COLORS.rail, C.road));
   if (elevated && kind !== "suburban") {
     let acc = 0;
@@ -670,8 +718,8 @@ for (const way of railEls) {
     }),
   });
 }
-write("rail.bin", packGeoBin({ kinds: { suburban: 0, metro: 1, monorail: 2 } }, { pos: railMesh.pos.out(), uv: railMesh.uv.out(), tag: railMesh.tag.out(), idx: railMesh.idx.out(), piers: railPiers.out() }));
-log(`rail: ${railGraph.length} track ways, ${railPiers.count / 6} viaduct piers`);
+write("rail.bin", packGeoBin({ kinds: { suburban: 0, metro: 1, monorail: 2 }, elevated: 8, underground: 16 }, { pos: railMesh.pos.out(), uv: railMesh.uv.out(), tag: railMesh.tag.out(), idx: indices(railMesh.idx.out()), piers: railPiers.out() }));
+log(`rail: ${railGraph.length} track ways, ${undergroundWays} underground metro ways at street level, ${railPiers.count / 6} viaduct piers`);
 
 // ─── 6. Transit routes for the animated trains (illustrative, not tracking) ──
 const stationEls = layer("stations").filter((e): e is OsmNode => e.type === "node" && !!e.tags?.name);
@@ -686,7 +734,7 @@ for (const s of stationEls) {
   const t = s.tags ?? {};
   if (t.railway !== "station" && t.railway !== "halt") continue; // bare public_transport=station is often a bus station
   const kind: RailKind = t.monorail === "yes" || t.station === "monorail" ? "monorail" : t.subway === "yes" || t.station === "subway" || t.light_rail === "yes" || /metro/i.test(t.network ?? "") ? "metro" : "suburban";
-  const at = mumbaiToWorld(s.lat, s.lon);
+  const at = project(s.lat, s.lon);
   const name = stationName(t);
   if (stations.some((o) => o.name === name && o.kind === kind && Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 30)) continue;
   stations.push({ name, kind, at });
@@ -694,23 +742,9 @@ for (const s of stationEls) {
 /** Route termini by exact name among every station-like node (some, like Vashi, carry no railway tag). */
 const terminus = (name: string): V2 | null => {
   const hit = stationEls.find((s) => stationName(s.tags ?? {}).toLowerCase() === name.toLowerCase() && s.tags?.station !== "subway" && s.tags?.station !== "monorail");
-  return hit ? mumbaiToWorld(hit.lat, hit.lon) : null;
+  return hit ? project(hit.lat, hit.lon) : null;
 };
 
-interface RouteDef {
-  id: string;
-  name: string;
-  line: string;
-  kind: RailKind;
-  color: string;
-  from: string;
-  to: string;
-}
-const ROUTES: RouteDef[] = [
-  { id: "western", name: "Western line", line: "Churchgate – Dahisar", kind: "suburban", color: "#d9573b", from: "Churchgate", to: "Dahisar" },
-  { id: "central", name: "Central line", line: "CSMT – Thane", kind: "suburban", color: "#d8a32b", from: "Mumbai CSMT", to: "Thane" },
-  { id: "harbour", name: "Harbour line", line: "CSMT – Vashi", kind: "suburban", color: "#3a7fc2", from: "Mumbai CSMT", to: "Vashi" },
-];
 const keyOf = (p: [number, number, number]) => `${Math.round(p[0] * 20)},${Math.round(p[2] * 20)}`;
 function buildGraph(kinds: RailKind[]) {
   const nodes = new Map<string, [number, number, number]>();
@@ -819,9 +853,9 @@ const stopsAlong = (path: [number, number, number][], kind: RailKind) => {
   return { length: s[s.length - 1], stops: stops.sort((a, b) => a.s - b.s) };
 };
 const transitRoutes: { id: string; name: string; line: string; kind: RailKind; color: string; path: number[]; length: number; stops: { name: string; s: number }[] }[] = [];
-{
+if (F.transitRoutes) {
   const suburban = buildGraph(["suburban"]);
-  for (const r of ROUTES) {
+  for (const r of F.transitRoutes.suburban) {
     const a = terminus(r.from);
     const b = terminus(r.to);
     if (!a || !b) {
@@ -901,7 +935,7 @@ write("transit.json", json({ routes: transitRoutes, stations: stations.map((s) =
 log(`transit: ${transitRoutes.map((r) => `${r.id} ${(r.length / 100).toFixed(1)} km/${r.stops.length} stops`).join(", ")}; ${trafficLanes.length} traffic lanes`);
 
 // ─── 7. Buildings ────────────────────────────────────────────────────────────
-const TILE = 400;
+const TILE = CITY.tileUnits;
 const tileCols = Math.ceil(W.width / TILE);
 const tileRows = Math.ceil(W.depth / TILE);
 const tileOrigin = (c: number, r: number): V2 => [W.minX + (c + 0.5) * TILE, W.minZ + (r + 0.5) * TILE];
@@ -947,7 +981,23 @@ const typeCode = (b: string) => {
   const i = TYPES.indexOf(t);
   return i < 0 ? 0 : i;
 };
-const STYLE = { low: 0, mid: 1, tower: 2, shed: 3, heritage: 4, dense: 5 } as const;
+const STYLE = { low: 0, mid: 1, tower: 2, shed: 3, heritage: 4, dense: 5, school: 6, office: 7 } as const;
+// Schools and offices (cities that highlight them): school types, any building on a school or college
+// campus, office buildings and government offices.
+const campuses: { ring: V2[]; minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
+if (F.highlightSchoolsAndOffices) {
+  for (const e of layer("schools")) {
+    if (e.type === "node") continue;
+    for (const ring of areaRings(e).outers) {
+      const xs = ring.map((p) => p[0]);
+      const zs = ring.map((p) => p[1]);
+      campuses.push({ ring, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) });
+    }
+  }
+}
+const onCampus = (p: V2) => campuses.some((c) => p[0] >= c.minX && p[0] <= c.maxX && p[1] >= c.minZ && p[1] <= c.maxZ && pointInRing(p[0], p[1], c.ring));
+let schoolCount = 0;
+let officeCount = 0;
 let buildingCount = 0;
 let estimatedCount = 0;
 let farCount = 0;
@@ -997,8 +1047,15 @@ for (const f of files) {
     if (estimated) estimatedCount++;
     const T = TYPES[code];
     const heritage = !!t.historic || !!t.heritage || t["building:architecture"] !== undefined;
-    const style =
-      T === "industrial" || T === "warehouse" || (T === "transport" && h < 14)
+    const school = F.highlightSchoolsAndOffices && (T === "school" || T === "college" || T === "university" || onCampus(c));
+    const office = F.highlightSchoolsAndOffices && !school && (T === "office" || T === "civic" || t.office !== undefined);
+    if (school) schoolCount++;
+    if (office) officeCount++;
+    const style = school
+      ? STYLE.school
+      : office
+        ? STYLE.office
+        : T === "industrial" || T === "warehouse" || (T === "transport" && h < 14)
         ? STYLE.shed
         : heritage
           ? STYLE.heritage
@@ -1022,12 +1079,12 @@ for (const f of files) {
     // Footprint shadow on the ground texture gives the overview its density.
     G.fill([outer, ...holes], paintFn(COLORS.building, C.building, 0.85));
     // Overview LOD: tall or large buildings (simplified harder).
-    if (h >= 22 || areaM2 >= 1800) {
+    if (CITY.overviewBuildings && (h >= 22 || areaM2 >= 1800)) {
       const farOuter = simplifyRing(outerRaw, 0.5);
       if (farOuter.length >= 3 && tile.far.add({ outer: farOuter, holes: [], base, top, style, shade })) farCount++;
     }
     // Rooftop water tanks on low and mid-rise roofs (a Mumbai signature); deterministic.
-    if ((style === STYLE.low || style === STYLE.mid || style === STYLE.dense) && hash01(e.id, 3) < (style === STYLE.dense ? 0.35 : 0.7)) {
+    if (F.rooftopTanks && (style === STYLE.low || style === STYLE.mid || style === STYLE.dense) && hash01(e.id, 3) < (style === STYLE.dense ? 0.35 : 0.7)) {
       const n = areaM2 > 400 ? 2 + Math.floor(hash01(e.id, 4) * 3) : 1;
       for (let k = 0; k < n; k++) {
         const ox = (hash01(e.id, 10 + k) - 0.5) * Math.sqrt(areaM2) * 0.05;
@@ -1039,14 +1096,16 @@ for (const f of files) {
   }
 }
 log(`buildings: ${buildingCount} (${estimatedCount} with estimated height), ${farCount} in the overview LOD, ${tiles.size} tiles`);
+if (F.highlightSchoolsAndOffices) log(`highlighted: ${schoolCount} school buildings (${campuses.length} campus outlines), ${officeCount} office buildings`);
 
 // Minor streets (per tile, near LOD) and their paint in the ground texture.
-const minorEls = layer("minorRoads").filter((e): e is OsmWay => e.type === "way");
+const minorEls = lineLayer("minorRoads").filter((e): e is OsmWay => e.type === "way");
 for (const way of minorEls) {
   if (isTunnel(way.tags)) continue;
   const pts = simplifyLine(toWorld(way.geometry ?? []), 0.08);
   if (pts.length < 2) continue;
   G.stroke(pts, 0.5, paintFn(COLORS.minor, C.road));
+  if (!F.minorStreetMeshes) continue;
   const mid = pts[Math.floor(pts.length / 2)];
   tileFor(mid[0], mid[1]).roads.add(pts, { width: ROAD.minor.width, y: (x, z) => ground(x, z) + ROAD.minor.lift, tag: ROAD.minor.code, maxSegment: 8 });
 }
@@ -1056,7 +1115,7 @@ log(`minor streets: ${minorEls.length}`);
 // Kinds: 0 broadleaf, 1 palm, 2 mangrove, 3 forest canopy.
 const farTrees = new Buf(Float32Array);
 let treeCount = 0;
-{
+if (F.trees) {
   const step = 2.6;
   for (let z = W.minZ + step / 2; z < W.maxZ; z += step) {
     for (let x = W.minX + step / 2; x < W.maxX; x += step) {
@@ -1147,12 +1206,12 @@ for (const [id, t] of tiles) {
     {
       bPos: near.pos.out(),
       bAttr: near.attr.out(),
-      bIdx: near.idx.out(),
+      bIdx: indices(near.idx.out()),
       bTri: near.triStart.out(),
       bInfo: new Uint16Array(t.info),
       rPos: rq,
       rUv: t.roads.uv.out(),
-      rIdx: t.roads.idx.out(),
+      rIdx: indices(t.roads.idx.out()),
       props: pq,
       trees: tq,
     },
@@ -1180,12 +1239,12 @@ const concat = <T extends Int16Array | Uint8Array | Uint32Array>(parts: T[], Cto
   }
   return out;
 };
-const farBytes = write("buildings-far.bin", packGeoBin({ scale: [0.1, 0.02], ranges: farRanges }, { pos: concat(farPos, Int16Array), attr: concat(farAttr, Uint8Array), idx: concat(farIdx, Uint32Array) }));
+const farBytes = write("buildings-far.bin", packGeoBin({ scale: [0.1, 0.02], ranges: farRanges }, { pos: concat(farPos, Int16Array), attr: concat(farAttr, Uint8Array), idx: indices(concat(farIdx, Uint32Array)) }));
 log(`tiles: ${(tileBytes / 1e6).toFixed(1)} MB across ${tiles.size}; overview buildings ${(farBytes / 1e6).toFixed(1)} MB`);
 
 // ─── 10. Ground texture ──────────────────────────────────────────────────────
 const groundBytes = write("ground.png", encodePng(G.w, G.h, 3, rgb));
-{
+if (CITY.smallGround) {
   const w2 = Math.floor(G.w / 2);
   const h2 = Math.floor(G.h / 2);
   const small = new Uint8Array(w2 * h2 * 3);
@@ -1200,7 +1259,8 @@ const groundBytes = write("ground.png", encodePng(G.w, G.h, 3, rgb));
 log(`ground texture: ${(groundBytes / 1e6).toFixed(1)} MB`);
 
 // ─── 11. Coast walls (the diorama edge) ──────────────────────────────────────
-{
+if (!F.coast) write("coast.bin", packGeoBin({}, { pos: new Float32Array(0), idx: new Uint32Array(0) }));
+else {
   const step = 4; // ground cells per contour cell
   const cw = Math.floor(G.w / step);
   const ch = Math.floor(G.h / step);
@@ -1237,17 +1297,22 @@ log(`ground texture: ${(groundBytes / 1e6).toFixed(1)} MB`);
       segments++;
     }
   }
-  write("coast.bin", packGeoBin({}, { pos: pos.out(), idx: idx.out() }));
+  write("coast.bin", packGeoBin({}, { pos: pos.out(), idx: indices(idx.out()) }));
   log(`coast walls: ${rings.length} rings, ${segments} segments`);
 }
 
 // ─── 12. Zones (land-only Voronoi) ───────────────────────────────────────────
 const ZCELL = 8;
+if (!F.zones) {
+  write("zones.png", encodePng(1, 1, 1, new Uint8Array(1)));
+  write("zones.json", json({ cell: ZCELL, cols: 1, rows: 1, x0: W.minX, z0: W.minZ, method: "No air-quality zones for this city", zones: [] }));
+} else {
+const ZONES = F.zones.anchors;
 const zw = Math.ceil(W.width / ZCELL);
 const zh = Math.ceil(W.depth / ZCELL);
 const zoneMap = new Uint8Array(zw * zh);
-const anchors = MUMBAI_ZONES.map((z) => mumbaiToWorld(z.lat, z.lon));
-const MAX_ZONE_REACH = 380; // 3.8 km: farther land stays outside every zone
+const anchors = ZONES.map((z) => project(z.lat, z.lon));
+const MAX_ZONE_REACH = F.zones.reachUnits; // Mumbai: 380 = 3.8 km; farther land stays outside every zone
 for (let y = 0; y < zh; y++)
   for (let x = 0; x < zw; x++) {
     const wx = W.minX + (x + 0.5) * ZCELL;
@@ -1266,7 +1331,7 @@ for (let y = 0; y < zh; y++)
     zoneMap[y * zw + x] = best + 1;
   }
 write("zones.png", encodePng(zw, zh, 1, zoneMap));
-const zonesOut = MUMBAI_ZONES.map((z, k) => {
+const zonesOut = ZONES.map((z, k) => {
   const rings = contourRings(zw, zh, (x, y) => zoneMap[y * zw + x] === k + 1);
   let cells = 0;
   let sx = 0;
@@ -1287,10 +1352,10 @@ const zonesOut = MUMBAI_ZONES.map((z, k) => {
       const a = zoneMap[y * zw + x];
       const b = zoneMap[y * zw + x + 1];
       const c = y < zh - 1 ? zoneMap[(y + 1) * zw + x] : 0;
-      if (a === k + 1 && b && b !== a) neighbours.add(MUMBAI_ZONES[b - 1].id);
-      if (b === k + 1 && a && a !== b) neighbours.add(MUMBAI_ZONES[a - 1].id);
-      if (a === k + 1 && c && c !== a) neighbours.add(MUMBAI_ZONES[c - 1].id);
-      if (c === k + 1 && a && a !== c) neighbours.add(MUMBAI_ZONES[a - 1].id);
+      if (a === k + 1 && b && b !== a) neighbours.add(ZONES[b - 1].id);
+      if (b === k + 1 && a && a !== b) neighbours.add(ZONES[a - 1].id);
+      if (a === k + 1 && c && c !== a) neighbours.add(ZONES[c - 1].id);
+      if (c === k + 1 && a && a !== c) neighbours.add(ZONES[a - 1].id);
     }
   const anchor = anchors[k];
   return {
@@ -1311,64 +1376,29 @@ log(`zones: ${zonesOut.length}, ${zonesOut.filter((z) => z.areaKm2 === 0).length
 // Cross-check zone anchors against OSM place nodes of the same name.
 {
   const places = layer("places").filter((e): e is OsmNode => e.type === "node");
-  for (const z of MUMBAI_ZONES) {
+  for (const z of ZONES) {
     const key = z.name.toLowerCase().replace(/ \(.*\)/, "");
     const hits = places.filter((p) => (p.tags?.name ?? "").toLowerCase() === key || (p.tags?.["name:en"] ?? "").toLowerCase() === key);
     if (!hits.length) continue;
-    const d = Math.min(...hits.map((p) => Math.hypot(...(mumbaiToWorld(p.lat, p.lon).map((v, i) => v - mumbaiToWorld(z.lat, z.lon)[i]) as V2)))) * METRES_PER_UNIT;
+    const d = Math.min(...hits.map((p) => Math.hypot(...(project(p.lat, p.lon).map((v, i) => v - project(z.lat, z.lon)[i]) as V2)))) * METRES_PER_UNIT;
     if (d > 1500) console.warn(`  zone ${z.id}: OSM place "${z.name}" is ${(d / 1000).toFixed(1)} km from the anchor`);
   }
 }
+}
 
 // ─── 13. Landmarks (positions verified against OSM where found) ──────────────
-interface LandmarkSpec {
-  id: string;
-  name: string;
-  match: RegExp;
-  fallback: [number, number];
-  kind: string;
-  zone: string;
-  description: string;
-}
-const LANDMARKS: LandmarkSpec[] = [
-  { id: "gateway", name: "Gateway of India", match: /^Gateway of India$/i, fallback: [18.922, 72.8347], kind: "gateway", zone: "mum-colaba", description: "Basalt arch on the Apollo Bunder waterfront (1924); ferries leave for Elephanta from the jetties beside it." },
-  { id: "taj", name: "Taj Mahal Palace", match: /Taj Mahal Palace/i, fallback: [18.9217, 72.8332], kind: "taj", zone: "mum-colaba", description: "Indo-Saracenic hotel (1903) facing the harbour, with its red central dome." },
-  { id: "csmt", name: "Chhatrapati Shivaji Maharaj Terminus", match: /^Chhatrapati Shivaji Maharaj Terminus$|^CSMT$|^Chhatrapati Shivaji Terminus$/i, fallback: [18.9398, 72.8355], kind: "csmt", zone: "mum-fort", description: "Victorian Gothic railway terminus (1888), a UNESCO World Heritage Site and the Central and Harbour lines' southern end." },
-  { id: "churchgate", name: "Churchgate station", match: /^Churchgate$/i, fallback: [18.9353, 72.8274], kind: "station", zone: "mum-churchgate", description: "Southern terminus of the Western line." },
-  { id: "crawford", name: "Crawford Market", match: /Crawford Market|Mahatma Jyotiba Phule Mandai/i, fallback: [18.9474, 72.8342], kind: "market", zone: "mum-fort", description: "Norman-Gothic covered market (1869) for fruit, vegetables and wholesale goods." },
-  { id: "marine-drive", name: "Marine Drive", match: /^Marine Drive$/i, fallback: [18.9432, 72.8231], kind: "promenade", zone: "mum-marine-lines", description: "3.6 km seafront boulevard around Back Bay; its street lights form the Queen's Necklace at night." },
-  { id: "nariman", name: "Nariman Point", match: /^Nariman Point$/i, fallback: [18.9256, 72.8242], kind: "skyline", zone: "mum-churchgate", description: "Office towers on reclaimed land at the southern tip of Marine Drive." },
-  { id: "haji-ali", name: "Haji Ali Dargah", match: /Haji Ali Dargah|^Haji Ali$/i, fallback: [18.9827, 72.8089], kind: "haji-ali", zone: "mum-mahalaxmi", description: "Mosque and tomb (1431) on an islet, reached by a causeway that floods at high tide." },
-  { id: "racecourse", name: "Mahalaxmi Racecourse", match: /Mahalaxmi Race/i, fallback: [18.9822, 72.8197], kind: "racecourse", zone: "mum-mahalaxmi", description: "Oval racecourse (1883) and one of the largest open spaces in South Mumbai." },
-  { id: "sealink", name: "Bandra–Worli Sea Link", match: /Rajiv Gandhi Sea Link|Bandra.Worli Sea Link/i, fallback: [19.0365, 72.8173], kind: "sealink", zone: "mum-worli", description: "5.6 km cable-stayed bridge across Mahim Bay (2009) linking Worli and Bandra." },
-  { id: "bandra-fort", name: "Bandra Fort", match: /Bandra Fort|Castella de Aguada/i, fallback: [19.0418, 72.8186], kind: "fort", zone: "mum-bandra", description: "Portuguese watch fort (1640) at Land's End overlooking the Sea Link." },
-  { id: "shivaji-park", name: "Shivaji Park", match: /^Shivaji Park$/i, fallback: [19.0269, 72.8384], kind: "park", zone: "mum-dadar", description: "Large public ground in Dadar, the city's cricket nursery." },
-  { id: "dadar", name: "Dadar station", match: /^Dadar$/i, fallback: [19.0186, 72.843], kind: "station", zone: "mum-dadar", description: "Interchange between the Western and Central lines, one of the busiest stations in the network." },
-  { id: "juhu", name: "Juhu Beach", match: /^Juhu Beach$/i, fallback: [19.0988, 72.8265], kind: "beach", zone: "mum-juhu", description: "6 km beach on the Arabian Sea." },
-  { id: "airport", name: "CSMI Airport Terminal 2", match: /Terminal 2|T2/i, fallback: [19.0988, 72.8742], kind: "airport", zone: "mum-airport", description: "Chhatrapati Shivaji Maharaj International Airport: Terminal 2 and the crossing runways 09/27 and 14/32." },
-  { id: "bkc", name: "Bandra Kurla Complex", match: /^Bandra Kurla Complex$/i, fallback: [19.0662, 72.8679], kind: "skyline", zone: "mum-bkc", description: "Planned business district with banks, consulates and the Jio World Centre." },
-  { id: "powai", name: "Powai Lake", match: /^Powai Lake$/i, fallback: [19.1265, 72.9054], kind: "lake", zone: "mum-powai", description: "Artificial lake (1891) between IIT Bombay and Hiranandani Gardens." },
-  { id: "iitb", name: "IIT Bombay", match: /Indian Institute of Technology Bombay|^IIT Bombay$/i, fallback: [19.1334, 72.9133], kind: "campus", zone: "mum-powai", description: "Indian Institute of Technology Bombay campus on the shore of Powai Lake." },
-  { id: "vihar", name: "Vihar Lake", match: /^Vihar Lake$/i, fallback: [19.1545, 72.9082], kind: "lake", zone: "mum-sgnp", description: "Reservoir (1860) inside the national park supplying part of the city's water." },
-  { id: "tulsi", name: "Tulsi Lake", match: /^Tulsi Lake$/i, fallback: [19.1909, 72.9142], kind: "lake", zone: "mum-sgnp", description: "Reservoir in Sanjay Gandhi National Park." },
-  { id: "kanheri", name: "Kanheri Caves", match: /Kanheri/i, fallback: [19.2081, 72.9067], kind: "heritage", zone: "mum-sgnp", description: "Buddhist rock-cut caves (1st century BCE onward) in the national park's hills." },
-  { id: "atal-setu", name: "Atal Setu", match: /^Atal Setu$/i, fallback: [18.9966, 72.9255], kind: "bridge", zone: "mum-sewri", description: "21.8 km Mumbai Trans Harbour Link from Sewri to Nhava Sheva (2024)." },
-  { id: "worli", name: "Worli skyline", match: /^World One$|^Palais Royale$/i, fallback: [19.0055, 72.8236], kind: "skyline", zone: "mum-lower-parel", description: "Worli and Lower Parel supertall residential towers." },
-  { id: "port", name: "Mumbai Port", match: /^Mumbai Port$|^Mumbai Port Trust$|^Indira Dock$/i, fallback: [18.948, 72.8445], kind: "port", zone: "mum-mazgaon", description: "Indira and Victoria docks on the harbour side of the island." },
-  { id: "wankhede", name: "Wankhede Stadium", match: /^Wankhede/i, fallback: [18.9389, 72.8258], kind: "stadium", zone: "mum-churchgate", description: "International cricket stadium near Marine Drive." },
-  { id: "trombay", name: "Trombay industrial area", match: /Bhabha Atomic Research Centre|^BARC$/i, fallback: [19.0118, 72.9218], kind: "industrial", zone: "mum-trombay", description: "Refineries, fertiliser plants and the BARC campus on the Trombay peninsula. Facilities are shown as land use only; no emissions are assigned to them." },
-];
-{
+if (!F.landmarks) write("landmarks.json", json({ landmarks: [], seaLink: [], runways: runways.map((r) => ({ ref: r.ref, width: r.width, pts: r.pts.flat() })) }));
+else {
   const els = layer("landmarks");
-  const out = LANDMARKS.map((l) => {
-    const fb = mumbaiToWorld(l.fallback[0], l.fallback[1]);
+  const out = F.landmarks.map((l) => {
+    const fb = project(l.fallback[0], l.fallback[1]);
     let best: { at: V2; d: number; osm: string } | null = null;
     for (const e of els) {
       const n = e.tags?.name ?? "";
       const en = e.tags?.["name:en"] ?? "";
       if (!l.match.test(n) && !l.match.test(en)) continue;
       let at: V2 | null = null;
-      if (e.type === "node") at = mumbaiToWorld(e.lat, e.lon);
+      if (e.type === "node") at = project(e.lat, e.lon);
       else {
         const { outers } = areaRings(e);
         if (outers.length) at = centroid(outers[0]);
@@ -1434,7 +1464,9 @@ class MinHeap {
 }
 
 // ─── 14. Maritime paths (water-only, A* on a coarse grid) ────────────────────
-{
+if (!F.maritime) write("maritime.json", json({ routes: [], anchorages: [] }));
+else {
+  const M = F.maritime;
   const MC = 6;
   const mw = Math.ceil(W.width / MC);
   const mh = Math.ceil(W.depth / MC);
@@ -1501,20 +1533,12 @@ class MinHeap {
     for (let i = t; i >= 0; i = prev[i]) path.push([W.minX + ((i % mw) + 0.5) * MC, W.minZ + (Math.floor(i / mw) + 0.5) * MC]);
     return simplifyLine(path.reverse(), 2.5);
   };
-  const P = (lat: number, lon: number) => mumbaiToWorld(lat, lon);
-  const routes = [
-    { id: "ferry-elephanta", kind: "ferry", name: "Gateway – Elephanta ferry", from: P(18.9215, 72.8362), to: P(18.9615, 72.9285) },
-    { id: "ferry-mandwa", kind: "ferry", name: "Gateway – Mandwa ferry (leaves the map)", from: P(18.9215, 72.8362), to: P(18.885, 72.875) },
-    { id: "cargo-port", kind: "cargo", name: "Cargo ship to Indira Dock", from: P(18.89, 72.88), to: P(18.945, 72.852) },
-    { id: "tanker-jnpt", kind: "cargo", name: "Tanker in the harbour channel", from: P(18.95, 72.95), to: P(18.9, 72.87) },
-    { id: "fishing-versova", kind: "fishing", name: "Versova fishing boats", from: P(19.135, 72.808), to: P(19.12, 72.79) },
-    { id: "fishing-sassoon", kind: "fishing", name: "Sassoon Dock fishing boats", from: P(18.912, 72.828), to: P(18.9, 72.81) },
-    { id: "fishing-worli", kind: "fishing", name: "Worli Koliwada boats", from: P(19.025, 72.814), to: P(19.02, 72.795) },
-  ]
+  const routes = M.routes
+    .map((r) => ({ ...r, from: project(...r.from), to: project(...r.to) }))
     .map((r) => ({ ...r, path: astar(r.from as V2, r.to as V2) }))
     .filter((r) => r.path && r.path.length >= 2)
     .map((r) => ({ id: r.id, kind: r.kind, name: r.name, path: r.path!.flat() }));
-  const anchorages = [P(18.93, 72.865), P(18.915, 72.86), P(18.945, 72.88), P(18.96, 72.9), P(18.905, 72.885)].filter((p) => {
+  const anchorages = M.anchorages.map((p) => project(p[0], p[1])).filter((p) => {
     const gi = G.index(p[0], p[1]);
     return gi >= 0 && isSea(gi);
   });
@@ -1528,20 +1552,23 @@ write(
   JSON.stringify(
     {
       version: 1,
+      city: CITY.id,
       generatedAt: new Date().toISOString(),
-      projection: { kind: "local-equirectangular", origin: { lat: 19.07, lon: 72.88 }, metresPerUnit: METRES_PER_UNIT, axes: "+x east, −z north" },
+      projection: { kind: "local-equirectangular", origin: CITY.origin, metresPerUnit: METRES_PER_UNIT, axes: "+x east, −z north" },
+      terrain: { base: CITY.terrainBase, baseMetresAboveSeaLevel: Math.round(terrainBaseM * 10) / 10 },
       world: W,
       ground: { width: G.w, height: G.h, cell: CELL, shoreScale: SHORE_SCALE },
+      binaries: CITY.gzipBinaries ? "gzip" : "plain",
       tile: { size: TILE, cols: tileCols, rows: tileRows, index: tileIndex.sort((a, b) => a.id.localeCompare(b.id)) },
-      counts: { buildings: buildingCount, estimatedHeights: estimatedCount, overviewBuildings: farCount, trees: treeCount, lakes: lakes.length, majorRoads: roadEls.length, minorRoads: minorEls.length, railWays: railGraph.length, stations: stations.length },
-      attribution: [
-        "© OpenStreetMap contributors (ODbL): coastline, roads, rail, buildings, land use, places",
-        "Terrain: AWS Terrain Tiles (Mapzen terrarium; SRTM and other public sources)",
-      ],
+      counts: { buildings: buildingCount, estimatedHeights: estimatedCount, overviewBuildings: farCount, trees: treeCount, lakes: lakes.length, majorRoads: roadEls.length, minorRoads: minorEls.length, railWays: railGraph.length, undergroundMetroWays: undergroundWays, stations: stations.length, schoolBuildings: schoolCount, officeBuildings: officeCount },
+      attribution: CITY.attribution,
       notes: [
         "Building heights come from OSM height / building:levels where tagged; all others are estimated from building type and footprint and flagged as estimated.",
         "Trees, rooftop tanks, street lights and moving vehicles are illustrative props placed from land use, not surveyed objects.",
         `Terrain heights are exaggerated ${TERRAIN_EXAGGERATION}× and smoothed to remove building spikes from the surface model.`,
+        ...(CITY.terrainBase === "lowest-point" ? [`Terrain heights are measured from the area's lowest point (${terrainBaseM.toFixed(0)} m above sea level).`] : []),
+        ...(F.undergroundMetro ? ["Underground metro lines are drawn at street level, dashed."] : []),
+        ...(F.highlightSchoolsAndOffices ? ["Schools: school, college and university buildings and any building on a school or college campus. Offices: office and government buildings."] : []),
       ],
     },
     null,

@@ -128,7 +128,7 @@ they do in Delhi, from live data only.
   - that time does not count toward exposure;
   - zone lists show the zone as `UNAVAILABLE` with `aqi: null`, never as clean.
 - **Routes.** Mumbai's zone neighbours are generated from the land-only Voronoi
-  zone map (`scripts/mumbai/build-commute.ts` writes `data/mumbai-commute.ts`):
+  zone map (`scripts/geo/build-commute.ts` writes `data/mumbai-commute.ts`):
   51 zones, 113 links, all connected over land. Route comparison answers 503
   "No fresh readings to compare routes" when either end has no reading. The
   cleaner route avoids zones without a reading, and time spent in them is
@@ -150,8 +150,8 @@ The browser never calls OpenStreetMap or the terrain service. Two scripts run
 offline, and the result is static files in `public/geo/mumbai/`.
 
 ```bash
-node --no-warnings scripts/mumbai/fetch-sources.ts            # downloads to .cache/geo/mumbai (Overpass + terrain tiles)
-node --no-warnings scripts/mumbai/build-assets.ts             # about 70 s; writes public/geo/mumbai/
+node --no-warnings scripts/geo/fetch-sources.ts mumbai       # downloads to .cache/geo/mumbai (Overpass + terrain tiles)
+node --no-warnings scripts/geo/build-assets.ts mumbai         # about 70 s; writes public/geo/mumbai/
 ```
 
 - **`fetch-sources.ts`:** takes `osm`, `elevation`, a layer name or `buildings`.

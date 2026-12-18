@@ -11,7 +11,7 @@ Product direction: [docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) 
 | `app/` | Next.js routes: landing page, Delhi 3D map (`/map`), Mumbai 3D map (`/map/mumbai`) and API routes |
 | `components/` | 3D world, dashboard, landing site, Mumbai map UI and live/watch panels |
 | `lib/`, `types/`, `store/`, `data/` | AQI logic, geometry, live-data pipeline, city registry, state and city data |
-| `public/geo/` | Prebuilt Mumbai geography (built by `scripts/mumbai/`) |
+| `public/geo/` | Prebuilt geography for Mumbai and the Delhi pilot area (built by `scripts/geo/`, one config per city in `scripts/geo/cities/`) |
 | `cloud/` | AWS CDK backend: ingestion, data API, trips, alerts, routes, identity, realtime, web hosting |
 | `infra/` | Earlier SAM data API (superseded by `cloud/`); `infra/web/build.sh` still packages the website |
 | `watch/` | Apple Watch app, iPhone companion, shared Swift package and a local watch backend |

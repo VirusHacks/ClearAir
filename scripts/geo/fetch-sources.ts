@@ -1,24 +1,30 @@
 /**
- * Step 1 of the Mumbai geography pipeline: downloads the raw source data once
- * into .cache/geo/mumbai/ (git-ignored). Re-running skips anything already
+ * Step 1 of the geography pipeline: downloads a city's raw source data once
+ * into its cache folder (git-ignored). Re-running skips anything already
  * downloaded, so the public servers are hit only for missing pieces.
  *
- *   node scripts/mumbai/fetch-sources.ts
+ *   node scripts/geo/fetch-sources.ts <city> [elevation | osm | buildings | <layer>]
+ *
+ * Cities and their layers are in scripts/geo/cities/.
  *
  * Sources
  * - OpenStreetMap via the Overpass API (© OpenStreetMap contributors, ODbL):
- *   coastline, water, green and land-use areas, roads, railways, stations,
- *   building footprints (tiled so each query stays small) and named landmarks.
+ *   the city's layers (coastline, water, green and land-use areas, roads,
+ *   railways, stations, schools…) and building footprints, tiled so each
+ *   query stays small.
  * - AWS Terrain Tiles (terrarium PNG; SRTM-based composite, public) for terrain.
  *
  * The browser never calls these services: step 2 (build-assets.ts) turns the
- * cache into compact files under public/geo/mumbai/.
+ * cache into compact files under the city's public folder.
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { MUMBAI_GEO_BOUNDS as B, MUMBAI_BUILDING_BOUNDS as BB } from "../../lib/cities/mumbai-bounds.ts";
+import { cityFromArgs } from "./cities/index.ts";
 
-const CACHE = join(process.cwd(), ".cache/geo/mumbai");
+const CITY = cityFromArgs();
+const B = CITY.bounds;
+const BB = CITY.buildingBounds;
+const CACHE = join(process.cwd(), CITY.cacheDir);
 mkdirSync(CACHE, { recursive: true });
 
 const ENDPOINTS = [
@@ -27,7 +33,7 @@ const ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
 ];
 export const ELEVATION_ZOOM = 12;
-const UA = "aeroscope-geo-preprocess/1.0 (offline, one-time extract)";
+const UA = "clearair-geo-preprocess/1.0 (offline, one-time extract)";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function tryEndpoint(endpoint: string, query: string): Promise<unknown> {
@@ -76,47 +82,8 @@ async function overpass(query: string, label: string): Promise<unknown> {
 }
 
 const bbox = (b: { minLat: number; minLon: number; maxLat: number; maxLon: number }) => `${b.minLat},${b.minLon},${b.maxLat},${b.maxLon}`;
-const FULL = bbox(B);
 
-const LAYERS: Record<string, string> = {
-  coastline: `way["natural"="coastline"](${FULL});`,
-  water: `(
-    way["natural"="water"](${FULL}); relation["natural"="water"](${FULL});
-    way["waterway"="riverbank"](${FULL}); way["landuse"="reservoir"](${FULL}); relation["landuse"="reservoir"](${FULL});
-    way["landuse"="basin"](${FULL});
-  );`,
-  rivers: `way["waterway"~"^(river|canal|stream)$"](${FULL});`,
-  green: `(
-    way["leisure"~"^(park|garden|golf_course|pitch|stadium|playground|nature_reserve)$"](${FULL});
-    relation["leisure"~"^(park|garden|golf_course|nature_reserve)$"](${FULL});
-    way["landuse"~"^(forest|grass|recreation_ground|meadow|cemetery|village_green|farmland|orchard)$"](${FULL});
-    relation["landuse"~"^(forest|grass|recreation_ground|meadow)$"](${FULL});
-    way["natural"~"^(wood|wetland|scrub|grassland|beach|sand|heath)$"](${FULL});
-    relation["natural"~"^(wood|wetland|scrub|beach)$"](${FULL});
-    relation["boundary"="protected_area"](${FULL}); relation["boundary"="national_park"](${FULL});
-  );`,
-  landuse: `(
-    way["landuse"~"^(industrial|commercial|retail|railway|port|construction|brownfield|military|landfill)$"](${FULL});
-    relation["landuse"~"^(industrial|commercial|retail|port|military|landfill)$"](${FULL});
-    way["aeroway"~"^(aerodrome|runway|taxiway|apron|terminal)$"](${FULL});
-    relation["aeroway"="aerodrome"](${FULL});
-  );`,
-  roads: `way["highway"~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link)$"](${FULL});`,
-  minorRoads: `way["highway"~"^(residential|unclassified|tertiary_link|living_street)$"](${bbox(BB)});`,
-  rail: `(
-    way["railway"~"^(rail|subway|light_rail|monorail|narrow_gauge)$"](${FULL});
-  );`,
-  stations: `(
-    node["railway"~"^(station|halt)$"](${FULL});
-    node["public_transport"="station"](${FULL});
-  );`,
-  places: `node["place"~"^(suburb|neighbourhood|quarter)$"](${FULL});`,
-  landmarks: `(
-    nwr["name"~"Gateway of India|Taj Mahal Palace|Chhatrapati Shivaji Maharaj Terminus|Churchgate|Crawford Market|Haji Ali|Mahalaxmi Race|Bandra Fort|Bandra-Worli Sea Link|Rajiv Gandhi Sea Link|Shivaji Park|Mount Mary|Siddhivinayak|Wankhede|Rajabai|Bombay Stock Exchange|Flora Fountain|Hutatma Chowk|Asiatic Society|Atal Setu|Mumbai Trans Harbour|Antilia|Global Vipassana|Juhu Beach|Powai Lake|Vihar Lake|Tulsi Lake|Indian Institute of Technology Bombay|Kanheri|Nehru Science|Dharavi|Bhabha Atomic|Elephanta|Marine Drive|Girgaon Chowpatty|Hiranandani|Palladium|World One|Nariman Point|Air India Building|Mumbai Port|Ballard Estate|Sassoon Dock|Colaba Causeway|Prince of Wales|Chhatrapati Shivaji Maharaj Vastu|Mumbai University|Jio World|Phoenix|Mahim Fort|Worli Fort|Afghan Church|Bombay High Court|Mantralaya|Oval Maidan|Azad Maidan|Brabourne"](${FULL});
-  );`,
-};
-
-function buildingTiles(step = 0.04) {
+function buildingTiles(step = CITY.buildingTileDeg) {
   const tiles: { id: string; b: { minLat: number; minLon: number; maxLat: number; maxLon: number } }[] = [];
   for (let lat = BB.minLat; lat < BB.maxLat - 1e-9; lat += step) {
     for (let lon = BB.minLon; lon < BB.maxLon - 1e-9; lon += step) {
@@ -168,11 +135,11 @@ async function fetchElevation(z = ELEVATION_ZOOM) {
 }
 
 async function main() {
-  const only = process.argv[2];
+  const only = process.argv[3];
   if (!only || only === "elevation") await fetchElevation();
-  for (const [name, body] of Object.entries(LAYERS)) {
+  for (const [name, body] of Object.entries(CITY.layers)) {
     if (only && only !== name && only !== "osm") continue;
-    await fetchLayer(name, body, name === "stations" || name === "places" ? "out body qt;" : "out body geom qt;");
+    await fetchLayer(name, body, CITY.pointLayers.includes(name) ? "out body qt;" : "out body geom qt;");
   }
   if (!only || only === "buildings" || only === "osm") {
     mkdirSync(join(CACHE, "buildings"), { recursive: true });

@@ -1,6 +1,5 @@
 /** OpenStreetMap (Overpass `out geom`) parsing helpers for the geography pipeline. */
 import { existsSync, readFileSync } from "node:fs";
-import { mumbaiToWorld } from "../../../lib/cities/mumbai-bounds.ts";
 
 export type V2 = [number, number];
 
@@ -37,8 +36,18 @@ export function loadElements(file: string): OsmElement[] {
   return (JSON.parse(readFileSync(file, "utf8")) as { elements?: OsmElement[] }).elements ?? [];
 }
 
-export const toWorld = (pts: readonly (OsmPoint | null)[]): V2[] =>
-  pts.filter((p): p is OsmPoint => p !== null).map((p) => mumbaiToWorld(p.lat, p.lon));
+let project: ((lat: number, lon: number) => V2) | null = null;
+
+/** Sets the city projection used by toWorld (and so by areaRings). Call once, before parsing. */
+export function setProjection(fn: (lat: number, lon: number) => V2) {
+  project = fn;
+}
+
+export const toWorld = (pts: readonly (OsmPoint | null)[]): V2[] => {
+  if (!project) throw new Error("setProjection() must be called before toWorld()");
+  const p = project;
+  return pts.filter((q): q is OsmPoint => q !== null).map((q) => p(q.lat, q.lon));
+};
 
 const key = (p: V2) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`;
 
