@@ -68,13 +68,18 @@ const point = (raw: string | null): GeoPoint | null => {
   return m ? roundPoint({ lat: Number(m[1]), lon: Number(m[2]) }) : null;
 };
 
-/** A trip from the page URL (/app?from=lat,lon&to=lat,lon[&mode=…&fixture=…]): for testing until Stage 5's input. */
+/** Manual links work on both planner entry points. */
 export function tripFromParams(params: URLSearchParams): { trip: Partial<TripInput>; fixture: string | null } | null {
   const from = point(params.get("from"));
   const to = point(params.get("to"));
   if (!from || !to) return null;
   const mode = params.get("mode");
   const trip: Partial<TripInput> = { from, to, ...((TRIP_MODES as readonly string[]).includes(mode ?? "") ? { mode: mode as TripMode } : {}) };
+  if (params.get("purpose") === "school") trip.purpose = "school";
+  const leave = params.get("leave");
+  if (leave && /^\d{4}-\d{2}-\d{2}T/.test(leave) && Number.isFinite(Date.parse(leave))) {
+    trip.leaveAt = new Date(leave).toISOString();
+  }
   return { trip, fixture: params.get("fixture") };
 }
 
@@ -109,6 +114,7 @@ export function departureSlider(answer: TripAnswer | null): SliderPosition {
 interface PlanState {
   places: Partial<Record<Place, GeoPoint>>;
   savePlace(place: Place): void;
+  clearPlan(): void;
   trip: TripInput;
   answer: TripAnswer | null;
   /** "empty": there is no trip to load yet. */
@@ -123,6 +129,19 @@ interface PlanState {
   load(): Promise<void>;
 }
 
+const emptyTrip: TripInput = { from: null, to: null, mode: "metro", leaveAt: null };
+
+export function rememberedPlan({ trip, places }: Pick<PlanState, "trip" | "places">) {
+  return {
+    places,
+    trip: {
+      ...trip,
+      from: !trip.gps && trip.from ? roundPoint(trip.from) : null,
+      to: trip.to && roundPoint(trip.to),
+    },
+  };
+}
+
 let inflight: AbortController | null = null;
 
 export const usePlanStore = create<PlanState>()(
@@ -134,7 +153,11 @@ export const usePlanStore = create<PlanState>()(
         if (!trip.to) return;
         set({ places: { ...places, [place]: roundPoint(trip.to) }, trip: { ...trip, purpose: place === "school" ? "school" : undefined } });
       },
-      trip: { from: null, to: null, mode: "metro", leaveAt: null },
+      clearPlan: () => {
+        inflight?.abort();
+        set({ trip: emptyTrip, places: {}, answer: null, error: null, status: "empty", slider: departureSlider(null) });
+      },
+      trip: emptyTrip,
       answer: null,
       status: "idle",
       error: null,
@@ -181,7 +204,7 @@ export const usePlanStore = create<PlanState>()(
       // window.localStorage: on the server there is none (Node 26 has its own localStorage global; not that).
       storage: createJSONStorage(() => window.localStorage),
       // Remember manual pins and saved destinations, never a GPS fix or an answer.
-      partialize: (s) => ({ places: s.places, trip: { ...s.trip, from: !s.trip.gps && s.trip.from ? roundPoint(s.trip.from) : null, to: s.trip.to && roundPoint(s.trip.to) } }),
+      partialize: rememberedPlan,
     },
   ),
 );

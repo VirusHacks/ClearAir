@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CLEAN_DAY_AQI, CLEAN_DAY_PM25 } from "../lib/design/tokens";
 import { planTrip } from "../lib/plan/trip";
 import { CP, LAJPAT, METRO, NOW, fog, snapshot } from "../lib/plan/fixtures";
-import { airView, roundPoint, tripFromParams, tripQuery } from "./plan-store";
+import { airView, rememberedPlan, usePlanStore, roundPoint, tripFromParams, tripQuery } from "./plan-store";
 
 const answer = planTrip({ from: LAJPAT, to: CP, mode: "auto", leaveAt: null, now: NOW, snapshot: snapshot({ fog: fog([100, 300, ...Array(23).fill(8000)]) }), metro: METRO });
 
@@ -70,4 +70,42 @@ it("never substitutes a green comparison route for missing readings", () => {
 
 it("sends school purpose only for a school destination", () => {
   expect(tripQuery({ from: LAJPAT, to: CP, mode: "walk", leaveAt: null, purpose: "school" })).toContain("purpose=school");
+});
+
+describe("home on this device", () => {
+  it("keeps purpose and departure from a manual link", () => {
+    const params = new URLSearchParams("from=28.613,77.229&to=28.632,77.219&purpose=school&leave=2026-12-19T03:00:00Z");
+    expect(tripFromParams(params)?.trip).toMatchObject({ purpose: "school", leaveAt: "2026-12-19T03:00:00.000Z" });
+  });
+
+  it("remembers a destination but never the device origin, including after saving School", () => {
+    const state = usePlanStore.getState();
+    state.setTrip({ from: LAJPAT, gps: true, to: CP });
+    state.savePlace("school");
+    const saved = rememberedPlan(usePlanStore.getState());
+    expect(saved.trip).toMatchObject({ from: null, gps: true, to: CP, purpose: "school" });
+    expect(saved.places).toEqual({ school: CP });
+    state.setTrip({ from: { lat: 28.61324, lon: 77.22912 } });
+    expect(rememberedPlan(usePlanStore.getState()).trip).toMatchObject({ from: { lat: 28.613, lon: 77.229 }, gps: false });
+  });
+
+  it("clears the plan and saved places even if a pending answer arrives afterwards", async () => {
+    const state = usePlanStore.getState();
+    state.setTrip({ from: LAJPAT, to: CP, mode: "walk" });
+    state.savePlace("office");
+    let finish!: (response: Response) => void;
+    vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => { finish = resolve; }));
+    try {
+      const loading = state.load();
+      expect(usePlanStore.getState().status).toBe("loading");
+      state.clearPlan();
+      finish(Response.json(answer));
+      await loading;
+      expect(usePlanStore.getState()).toMatchObject({
+        places: {}, trip: { from: null, to: null, leaveAt: null, mode: "metro" }, answer: null, status: "empty",
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
