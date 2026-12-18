@@ -16,6 +16,7 @@ export interface TripRequest {
   mode: TripMode;
   /** Null: leave now. A past time is allowed (the answer is then for now). */
   leaveAt: Date | null;
+  purpose?: "school";
 }
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -52,5 +53,6 @@ export function parseTripQuery(query: Readonly<Record<string, string | undefined
     if (t - now.getTime() > MAX_LEAVE_AHEAD_H * 3600_000) return { ok: false, error: `leave must be within ${MAX_LEAVE_AHEAD_H} h (the forecast does not go further)` };
     leaveAt = new Date(t);
   }
-  return { ok: true, value: { from: from.value, to: to.value, mode: modeRaw as TripMode, leaveAt } };
+  if (query.purpose !== undefined && query.purpose !== "school") return { ok: false, error: "purpose must be school" };
+  return { ok: true, value: { from: from.value, to: to.value, mode: modeRaw as TripMode, leaveAt, ...(query.purpose ? { purpose: query.purpose } : {}) } };
 }

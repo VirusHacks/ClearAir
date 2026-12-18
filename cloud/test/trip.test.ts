@@ -120,3 +120,10 @@ describe("amazonTripRouter", () => {
     expect(await amazonTripRouter(empty)({ lat: 28.567, lon: 77.243 }, { lat: 28.632, lon: 77.219 }, "car")).toBeNull();
   });
 });
+
+it("GET /v1/trip returns a school answer only when requested", async () => {
+  const w = world();
+  const response = await w.call("GET", TRIP + "&purpose=school", { user: null });
+  expect(response.body).toMatchObject({ school: { activity: "all-indoors" } });
+  expect((await w.call("GET", TRIP, { user: null })).body).toMatchObject({ school: null });
+});

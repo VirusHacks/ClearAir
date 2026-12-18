@@ -31,7 +31,7 @@ export async function tripResponse(
 ): Promise<{ status: 200; body: TripAnswer } | { status: 400; body: { error: string } }> {
   const parsed = parseTripQuery(query, deps.now);
   if (!parsed.ok) return { status: 400, body: { error: parsed.error } };
-  const { from, to, mode, leaveAt } = parsed.value;
+  const { from, to, mode } = parsed.value;
 
   const [snapshot, road] = await Promise.all([
     deps.snapshot().catch((err: unknown) => {
@@ -46,6 +46,6 @@ export async function tripResponse(
       : Promise.resolve(null),
   ]);
 
-  const answer = planTrip({ from, to, mode, leaveAt, now: deps.now, snapshot, metro: DELHI_METRO, road });
+  const answer = planTrip({ ...parsed.value, now: deps.now, snapshot, metro: DELHI_METRO, road });
   return { status: 200, body: deps.test ? { ...answer, test: deps.test } : answer };
 }

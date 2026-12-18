@@ -52,3 +52,10 @@ describe("tripResponse", () => {
     expect(DELHI_METRO.some((s) => s.name === "Rajiv Chowk")).toBe(true);
   });
 });
+
+it("passes school purpose to the planner and rejects unknown purposes", async () => {
+  const deps = { now: NOW, snapshot: async () => snapshot() };
+  const res = await tripResponse({ ...query, purpose: "school" }, deps);
+  expect(res.body).toMatchObject({ school: { activity: "all-indoors" } });
+  expect((await tripResponse({ ...query, purpose: "park" }, deps)).status).toBe(400);
+});
