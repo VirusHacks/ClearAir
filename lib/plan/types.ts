@@ -17,6 +17,9 @@ export const EVIDENCE_RANK: Readonly<Record<EvidenceLevel, number>> = { high: 3,
 export interface UsedStation {
   id: string;
   name: string;
+  /** Where the station is (a public monitoring site), for its pin on the map. */
+  lat: number;
+  lon: number;
   distanceKm: number;
   ageMin: number;
   aqi: number;
@@ -105,6 +108,21 @@ export interface SchoolAnswer {
   note: string;
 }
 
+/** The air on the route at one hour, for the map's "now ↔ later today" slider. */
+export interface TimelineHour {
+  /** ISO time: now for the first entry, then the start of each forecast hour. */
+  time: string;
+  basis: "now" | "forecast";
+  /** The air at each sampled point, in the same order as TripAnswer.samples. Null: no reliable reading. */
+  samples: { aqi: number | null; pm25: number | null }[];
+  worst: AqiSummary | null;
+  /** Time-weighted mean PM2.5 along the route, µg/m³: drives the haze. Null when any point has no reliable reading. */
+  pm25: number | null;
+  /** City-wide visibility forecast for this hour, metres (one series for the whole area). Null: not forecast. */
+  visibilityM: number | null;
+  fogLevel: FogLevel;
+}
+
 /** Everything the card, the "Why?" sheet and the watch need for one trip. */
 export interface TripAnswer {
   version: 1;
@@ -146,7 +164,11 @@ export interface TripAnswer {
   /** Plain sentences explaining every action given or withheld. */
   reasons: string[];
   /** The air at each sampled point (500 m apart), for drawing the route. */
-  samples: { lat: number; lon: number; aqi: number | null; evidence: EvidenceLevel }[];
+  samples: { lat: number; lon: number; aqi: number | null; pm25: number | null; evidence: EvidenceLevel }[];
+  /** Now, then each forecast hour to the end of the day (India time; at least 3 more hours). */
+  timeline: TimelineHour[];
   stations: UsedStation[];
   sources: { label: string; attribution: string }[];
+  /** Present only on development fixtures: this is not a real reading. */
+  test?: { fixture: string; label: string };
 }

@@ -69,6 +69,8 @@ export function pointAir(at: GeoPoint, snapshot: LiveSnapshot | null, now: Date,
     const stations: UsedStation[] = near.map((x) => ({
       id: x.s.id,
       name: x.s.name,
+      lat: Math.round(x.s.lat * 1e4) / 1e4,
+      lon: Math.round(x.s.lon * 1e4) / 1e4,
       distanceKm: round1(x.d),
       ageMin: Math.max(0, Math.round(x.age)),
       aqi: aqiOf(x.s.pm25 ?? null, x.s.pm10 ?? null)!,

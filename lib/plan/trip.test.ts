@@ -231,3 +231,59 @@ describe("planTrip: words", () => {
     for (const a of answers) expect(JSON.stringify(a)).not.toMatch(/\bsafe|\bhealthy|clean air/i);
   });
 });
+
+describe("planTrip: what the map draws", () => {
+  it("gives PM2.5 at every point and where each station is", () => {
+    const a = plan();
+    expect(a.samples.every((s) => typeof s.pm25 === "number")).toBe(true);
+    for (const s of a.stations) {
+      expect(s.lat).toBeGreaterThan(28.4);
+      expect(s.lon).toBeGreaterThan(76.8);
+    }
+  });
+
+  it("a timeline from now to the end of the day in India, hour by hour, labelled forecast after now", () => {
+    const a = plan();
+    const t = a.timeline;
+    expect(t[0]).toMatchObject({ time: NOW.toISOString(), basis: "now" });
+    expect(t[0].samples.map((s) => s.aqi)).toEqual(a.samples.map((s) => s.aqi));
+    // 08:00 IST: whole forecast hours 03:00Z … 18:00Z (23:30 IST) follow.
+    expect(t.slice(1).map((h) => h.time)).toEqual(Array.from({ length: 16 }, (_, i) => new Date(Date.UTC(2026, 11, 19, 3 + i)).toISOString()));
+    expect(t.slice(1).every((h) => h.basis === "forecast")).toBe(true);
+    expect(t.every((h) => h.samples.length === a.samples.length)).toBe(true);
+  });
+
+  it("follows the forecast: air and haze change by hour", () => {
+    const a = plan({ snapshot: snapshot({ zones: withFactors([1, 1, 0.4, 0.4, 2, 2, 2]) }) });
+    const [now, , better, , worse] = a.timeline;
+    expect(better.worst!.aqi).toBeLessThan(now.worst!.aqi);
+    expect(worse.worst!.aqi).toBeGreaterThan(now.worst!.aqi);
+    expect(better.pm25!).toBeLessThan(now.pm25!);
+    expect(now.pm25!).toBeGreaterThan(150);
+  });
+
+  it("gives the city-wide visibility forecast for each hour, and fog never changes the air", () => {
+    const foggy = plan({ snapshot: snapshot({ fog: fog([80, 150, 400, 900, 5000, ...Array(20).fill(8000)]) }) });
+    const clear = plan();
+    expect(foggy.timeline.slice(0, 5).map((h) => h.visibilityM)).toEqual([80, 150, 400, 900, 5000]);
+    expect(foggy.timeline.slice(0, 5).map((h) => h.fogLevel)).toEqual(["dense", "dense", "fog", "clear", "clear"]);
+    expect(foggy.timeline.map((h) => h.samples)).toEqual(clear.timeline.map((h) => h.samples));
+  });
+
+  it("no forecast (or a stale one): later hours have no reading, never good air", () => {
+    const old = snapshot({ generatedAt: new Date(NOW.getTime() - 13 * 3600_000).toISOString() });
+    const a = plan({ snapshot: old });
+    expect(a.timeline[0].worst).not.toBeNull();
+    for (const h of a.timeline.slice(1)) {
+      expect(h.worst).toBeNull();
+      expect(h.pm25).toBeNull();
+      expect(h.samples.every((s) => s.aqi === null)).toBe(true);
+    }
+  });
+
+  it("near midnight there are still a few hours to compare", () => {
+    const late = new Date("2026-12-19T18:00:00Z"); // 23:30 IST
+    const s = snapshot({ generatedAt: late.toISOString(), stations: Object.values(ROUTE_STATIONS).map((st) => ({ ...st(), observedAt: "2026-12-19T17:40:00Z" })) });
+    expect(plan({ now: late, snapshot: s }).timeline.length).toBeGreaterThanOrEqual(4);
+  });
+});

@@ -11,12 +11,12 @@ import type { LiveSnapshot } from "../../types/live";
 import { chooseActions, findLeaveLater, metroBothEnds, type LeaveLater } from "./actions";
 import { ENCLOSED_MIN_AQI, FORECAST_FROM_MIN, FORECAST_MAX_AGE_H, LEAVE_LATER_HOURS, MASK_MIN_AQI, OPEN_MODES, SCHOOL_HOURS_IST, type TripMode } from "./config";
 import { NO_RELIABLE_READING, SCHOOL_NOTE, SOURCE_TEXT, actionText, evidenceText, fogText, headline, reasons as R, schoolText } from "./copy";
-import { fogOnTrip } from "./fog";
+import { fogLevelFor, fogOnTrip } from "./fog";
 import { forecastFactor, pointAir, scaleAir } from "./point";
 import { buildLegs } from "./route";
 import { schoolActivity, schoolHours } from "./school";
 import { openMinutes, sampleLegs, summarize, type TimedPoint } from "./trip-air";
-import { ADVICE_LEVELS, type AqiSummary, type MetroStation, type PointAir, type RoutedPath, type SchoolAnswer, type TripAnswer, type UsedStation } from "./types";
+import { ADVICE_LEVELS, type TimelineHour, type AqiSummary, type MetroStation, type PointAir, type RoutedPath, type SchoolAnswer, type TripAnswer, type UsedStation } from "./types";
 
 export interface PlanInput {
   from: GeoPoint;
@@ -35,6 +35,9 @@ export interface PlanInput {
 }
 
 const HOUR = 3600_000;
+const IST_OFFSET = 5.5 * HOUR;
+/** The "later today" slider always has at least this many forecast hours, even late at night. */
+const MIN_TIMELINE_HOURS = 3;
 const round1 = (v: number) => Math.round(v * 10) / 10;
 const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
 const summary = (aqi: number): AqiSummary => ({ aqi, category: getAqiCategory(aqi) });
@@ -64,6 +67,45 @@ function usedStations(air: readonly PointAir[]): UsedStation[] {
     }
   });
   return [...byId.values()].sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
+/** Now, then the start of each forecast hour until midnight in India (at least MIN_TIMELINE_HOURS of them). */
+function timelineTimes(now: Date): Date[] {
+  const midnight = Math.floor((now.getTime() + IST_OFFSET) / (24 * HOUR)) * 24 * HOUR - IST_OFFSET + 24 * HOUR;
+  const out = [now];
+  for (let t = Math.floor(now.getTime() / HOUR) * HOUR + HOUR; t < midnight || out.length <= MIN_TIMELINE_HOURS; t += HOUR) out.push(new Date(t));
+  return out;
+}
+
+function timeline(points: readonly TimedPoint[], base: readonly PointAir[], input: PlanInput, fresh: boolean): TimelineHour[] {
+  const { snapshot, now } = input;
+  return timelineTimes(now).map((time, k) => {
+    const air = k === 0 ? [...base] : airAt(points, base, snapshot, time, fresh);
+    const trip = summarize(points.map((p, i) => ({ ...p, air: air[i] })));
+    let pm25: number | null = null;
+    if (trip.worst !== null) {
+      let w = 0;
+      let sum = 0;
+      air.forEach((a, i) => {
+        if (a.pm25 === null) return;
+        const m = Math.max(points[i].minutes, 1e-6);
+        w += m;
+        sum += a.pm25 * m;
+      });
+      pm25 = w > 0 ? Math.round((sum / w) * 10) / 10 : null;
+    }
+    // One visibility series for the whole area; a stale or missing forecast is "unknown", never clear.
+    const fog = fogOnTrip(snapshot?.fog, time, time, now);
+    return {
+      time: time.toISOString(),
+      basis: k === 0 ? "now" : "forecast",
+      samples: air.map((a) => ({ aqi: a.aqi, pm25: a.pm25 })),
+      worst: trip.worst === null ? null : summary(trip.worst),
+      pm25,
+      visibilityM: fog.minVisibilityM,
+      fogLevel: fog.minVisibilityM === null ? "unknown" : fogLevelFor(fog.minVisibilityM),
+    };
+  });
 }
 
 function school(input: PlanInput, fresh: boolean): SchoolAnswer {
@@ -188,7 +230,8 @@ export function planTrip(input: PlanInput): TripAnswer {
     evidence: { level: trip.evidence, text: evidenceText(trip.evidence, stations.length, oldest, !snapshot), stationCount: stations.length, oldestReadingMin: oldest },
     school: input.purpose === "school" ? school(input, fresh) : null,
     reasons,
-    samples: points.map((p, i) => ({ lat: round4(p.at.lat), lon: round4(p.at.lon), aqi: atLeave[i].aqi, evidence: atLeave[i].evidence })),
+    samples: points.map((p, i) => ({ lat: round4(p.at.lat), lon: round4(p.at.lon), aqi: atLeave[i].aqi, pm25: atLeave[i].pm25, evidence: atLeave[i].evidence })),
+    timeline: timeline(points, base, input, fresh),
     stations,
     sources,
   };
