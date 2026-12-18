@@ -177,9 +177,11 @@ Tasks:
    - Today ↔ clean day: the same view at AQI 50
 5. Camera: frame From, To and the route when the trip changes (setLookAt in Controls.tsx). Under prefers-reduced-motion, cut instead of flying and don't animate particles.
 6. For testing only: /app?from=…&to=… loads a trip from the URL (the real input UI is Stage 5).
+7. Test air on demand. Live air may be Moderate on the day you work, so add a development-only switch, /api/trip?…&fixture=very-poor, plus one for a clean day. It answers from the recorded snapshots in lib/plan/fixtures.ts. It must be impossible to enable in a production build, and the response must be labelled as test data.
+8. The fog forecast is one city-wide series (snapshot fog.hourly, from Stage 2), so the fog layer covers the whole pilot area. Don't vary it by street.
 
 Done when:
-- Screenshots at phone size of the same trip at AQI ~50, ~200 and ~400, and with visibility 100 m vs clear. Smog and fog must be distinguishable. Report the paths.
+- Screenshots at phone size of the same trip at AQI ~50, ~200 and ~400 (using the fixture switch where live air doesn't reach them), and with visibility 100 m vs clear. Smog and fog must be distinguishable. Report the paths.
 - Moving the slider visibly changes the air on the route.
 - Particles stop when the tab is hidden and under reduced motion.
 - Still smooth at phone size with CPU 4× slowdown.
@@ -216,7 +218,7 @@ Tasks:
    - the chips and "Why?"
    All text comes from lib/plan/copy.ts.
 4. The "Why?" sheet: the stations used with distance and reading age, the forecast notes, sources and attribution.
-5. The school card, when the destination is a saved School: the outdoor PE answer, the air over school hours, fog, and how sure.
+5. The school card, when the destination is a saved School: the outdoor PE answer, the air over school hours, fog, and how sure. planTrip already supports purpose: "school" (Stage 2), but neither endpoint passes it yet. Add &purpose=school to lib/plan/request.ts and both endpoints, with tests.
 6. States that must look deliberate:
    - loading
    - "No reliable reading"
@@ -231,7 +233,7 @@ Tasks:
    - keyboard and screen-reader usable
    - the map aria-hidden
 
-Done when (test in a real browser at 390 × 844 and report screenshots):
+Done when (test in a real browser at 390 × 844 and report screenshots; use the Stage 4 fixture switch to show the Very Poor states):
 - First run with location allowed: one tap on a destination → card in under 3 seconds.
 - First run with location refused: two taps (From, To) → card.
 - Reopening the page remembers the trip.
