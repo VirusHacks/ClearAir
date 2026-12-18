@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { CLEAN_DAY_AQI, CLEAN_DAY_PM25 } from "../lib/design/tokens";
+import { planTrip } from "../lib/plan/trip";
+import { CP, LAJPAT, METRO, NOW, fog, snapshot } from "../lib/plan/fixtures";
+import { airView, roundPoint, tripFromParams, tripQuery } from "./plan-store";
+
+const answer = planTrip({ from: LAJPAT, to: CP, mode: "auto", leaveAt: null, now: NOW, snapshot: snapshot({ fog: fog([100, 300, ...Array(23).fill(8000)]) }), metro: METRO });
+
+describe("trip input", () => {
+  it("rounds coordinates to 3 decimals (about 100 m) before anything is kept or sent", () => {
+    expect(roundPoint({ lat: 28.56789, lon: 77.24312 })).toEqual({ lat: 28.568, lon: 77.243 });
+  });
+
+  it("builds the /api/trip query from rounded coordinates only", () => {
+    expect(tripQuery({ from: { lat: 28.56789, lon: 77.24312 }, to: CP, mode: "metro", leaveAt: null })).toBe("from=28.568%2C77.243&to=28.632%2C77.219&mode=metro");
+    expect(tripQuery({ from: LAJPAT, to: CP, mode: "auto", leaveAt: "2026-12-19T05:00:00.000Z" }, "very-poor")).toBe(
+      "from=28.567%2C77.243&to=28.632%2C77.219&mode=auto&leave=2026-12-19T05%3A00%3A00.000Z&fixture=very-poor",
+    );
+    expect(tripQuery({ from: null, to: CP, mode: "auto", leaveAt: null })).toBeNull();
+  });
+
+  it("reads a trip from the page URL (testing only), rounding and ignoring junk", () => {
+    const t = tripFromParams(new URLSearchParams("from=28.56712,77.2431&to=28.632,77.219&mode=walk&fixture=poor"));
+    expect(t).toEqual({ trip: { from: { lat: 28.567, lon: 77.243 }, to: { lat: 28.632, lon: 77.219 }, mode: "walk" }, fixture: "poor" });
+    expect(tripFromParams(new URLSearchParams("from=abc&to=28.632,77.219"))).toBeNull();
+    expect(tripFromParams(new URLSearchParams("from=28.5,77.2&to=28.6,77.2&mode=rocket"))?.trip.mode).toBeUndefined();
+  });
+});
+
+describe("airView: what the scene draws for the slider position", () => {
+  it("now: the answer's points, its PM2.5 and this hour's visibility", () => {
+    const v = airView(answer, { kind: "later", index: 0 })!;
+    expect(v.basis).toBe("now");
+    expect(v.samples).toEqual(answer.timeline[0].samples);
+    expect(v.pm25).toBe(answer.timeline[0].pm25);
+    expect(v.visibilityM).toBe(100);
+  });
+
+  it("later today: a forecast hour, labelled forecast", () => {
+    const v = airView(answer, { kind: "later", index: 1 })!;
+    expect(v.basis).toBe("forecast");
+    expect(v.time).toBe(answer.timeline[1].time);
+    expect(v.visibilityM).toBe(300);
+  });
+
+  it("clamps the slider to the timeline", () => {
+    expect(airView(answer, { kind: "later", index: 999 })!.time).toBe(answer.timeline[answer.timeline.length - 1].time);
+  });
+
+  it("clean day: the same view at AQI 50, fog unchanged, labelled as an illustration", () => {
+    const v = airView(answer, { kind: "clean", index: 1 })!;
+    expect(v.basis).toBe("clean");
+    expect(v.samples.every((s) => s.aqi === CLEAN_DAY_AQI && s.pm25 === CLEAN_DAY_PM25)).toBe(true);
+    expect(v.pm25).toBe(CLEAN_DAY_PM25);
+    expect(v.visibilityM).toBe(airView(answer, { kind: "later", index: 0 })!.visibilityM);
+    expect(airView(answer, { kind: "clean", index: 0 })!.basis).toBe("now");
+  });
+
+  it("nothing to draw without an answer", () => {
+    expect(airView(null, { kind: "later", index: 0 })).toBeNull();
+  });
+});
