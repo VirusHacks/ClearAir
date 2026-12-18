@@ -1,0 +1,341 @@
+{
+ "version": 1,
+ "city": "delhi",
+ "generatedAt": "2026-12-18T11:06:02.927Z",
+ "projection": {
+  "kind": "local-equirectangular",
+  "origin": {
+   "lat": 28.63,
+   "lon": 77.231
+  },
+  "metresPerUnit": 10,
+  "axes": "+x east, −z north"
+ },
+ "terrain": {
+  "base": "lowest-point",
+  "baseMetresAboveSeaLevel": 197.7
+ },
+ "world": {
+  "minX": -498.31666453319593,
+  "maxX": 498.3166645333348,
+  "minZ": -497.58300000001884,
+  "maxZ": 497.5829999999795,
+  "width": 996.6333290665307,
+  "depth": 995.1659999999983
+ },
+ "ground": {
+  "width": 2052,
+  "height": 2048,
+  "cell": 0.4859208984374992,
+  "shoreScale": 60
+ },
+ "binaries": "gzip",
+ "tile": {
+  "size": 200,
+  "cols": 5,
+  "rows": 5,
+  "index": [
+   {
+    "id": "0_0",
+    "c": 0,
+    "r": 0,
+    "centre": [
+     -398.31666453319593,
+     -397.58300000001884
+    ],
+    "buildings": 1507,
+    "bytes": 205307
+   },
+   {
+    "id": "0_1",
+    "c": 0,
+    "r": 1,
+    "centre": [
+     -398.31666453319593,
+     -197.58300000001884
+    ],
+    "buildings": 4774,
+    "bytes": 393586
+   },
+   {
+    "id": "0_2",
+    "c": 0,
+    "r": 2,
+    "centre": [
+     -398.31666453319593,
+     2.416999999981158
+    ],
+    "buildings": 1172,
+    "bytes": 107259
+   },
+   {
+    "id": "0_3",
+    "c": 0,
+    "r": 3,
+    "centre": [
+     -398.31666453319593,
+     202.41699999998116
+    ],
+    "buildings": 411,
+    "bytes": 55669
+   },
+   {
+    "id": "0_4",
+    "c": 0,
+    "r": 4,
+    "centre": [
+     -398.31666453319593,
+     402.41699999998116
+    ],
+    "buildings": 712,
+    "bytes": 114492
+   },
+   {
+    "id": "1_0",
+    "c": 1,
+    "r": 0,
+    "centre": [
+     -198.31666453319593,
+     -397.58300000001884
+    ],
+    "buildings": 648,
+    "bytes": 88814
+   },
+   {
+    "id": "1_1",
+    "c": 1,
+    "r": 1,
+    "centre": [
+     -198.31666453319593,
+     -197.58300000001884
+    ],
+    "buildings": 1626,
+    "bytes": 192162
+   },
+   {
+    "id": "1_2",
+    "c": 1,
+    "r": 2,
+    "centre": [
+     -198.31666453319593,
+     2.416999999981158
+    ],
+    "buildings": 1329,
+    "bytes": 204005
+   },
+   {
+    "id": "1_3",
+    "c": 1,
+    "r": 3,
+    "centre": [
+     -198.31666453319593,
+     202.41699999998116
+    ],
+    "buildings": 470,
+    "bytes": 77323
+   },
+   {
+    "id": "1_4",
+    "c": 1,
+    "r": 4,
+    "centre": [
+     -198.31666453319593,
+     402.41699999998116
+    ],
+    "buildings": 942,
+    "bytes": 109570
+   },
+   {
+    "id": "2_0",
+    "c": 2,
+    "r": 0,
+    "centre": [
+     1.683335466804067,
+     -397.58300000001884
+    ],
+    "buildings": 587,
+    "bytes": 72419
+   },
+   {
+    "id": "2_1",
+    "c": 2,
+    "r": 1,
+    "centre": [
+     1.683335466804067,
+     -197.58300000001884
+    ],
+    "buildings": 776,
+    "bytes": 110066
+   },
+   {
+    "id": "2_2",
+    "c": 2,
+    "r": 2,
+    "centre": [
+     1.683335466804067,
+     2.416999999981158
+    ],
+    "buildings": 828,
+    "bytes": 143065
+   },
+   {
+    "id": "2_3",
+    "c": 2,
+    "r": 3,
+    "centre": [
+     1.683335466804067,
+     202.41699999998116
+    ],
+    "buildings": 626,
+    "bytes": 87616
+   },
+   {
+    "id": "2_4",
+    "c": 2,
+    "r": 4,
+    "centre": [
+     1.683335466804067,
+     402.41699999998116
+    ],
+    "buildings": 747,
+    "bytes": 138936
+   },
+   {
+    "id": "3_0",
+    "c": 3,
+    "r": 0,
+    "centre": [
+     201.68333546680407,
+     -397.58300000001884
+    ],
+    "buildings": 195,
+    "bytes": 44675
+   },
+   {
+    "id": "3_1",
+    "c": 3,
+    "r": 1,
+    "centre": [
+     201.68333546680407,
+     -197.58300000001884
+    ],
+    "buildings": 193,
+    "bytes": 28948
+   },
+   {
+    "id": "3_2",
+    "c": 3,
+    "r": 2,
+    "centre": [
+     201.68333546680407,
+     2.416999999981158
+    ],
+    "buildings": 177,
+    "bytes": 26908
+   },
+   {
+    "id": "3_3",
+    "c": 3,
+    "r": 3,
+    "centre": [
+     201.68333546680407,
+     202.41699999998116
+    ],
+    "buildings": 203,
+    "bytes": 27150
+   },
+   {
+    "id": "3_4",
+    "c": 3,
+    "r": 4,
+    "centre": [
+     201.68333546680407,
+     402.41699999998116
+    ],
+    "buildings": 788,
+    "bytes": 91891
+   },
+   {
+    "id": "4_0",
+    "c": 4,
+    "r": 0,
+    "centre": [
+     401.68333546680407,
+     -397.58300000001884
+    ],
+    "buildings": 320,
+    "bytes": 99995
+   },
+   {
+    "id": "4_1",
+    "c": 4,
+    "r": 1,
+    "centre": [
+     401.68333546680407,
+     -197.58300000001884
+    ],
+    "buildings": 242,
+    "bytes": 70432
+   },
+   {
+    "id": "4_2",
+    "c": 4,
+    "r": 2,
+    "centre": [
+     401.68333546680407,
+     2.416999999981158
+    ],
+    "buildings": 917,
+    "bytes": 115896
+   },
+   {
+    "id": "4_3",
+    "c": 4,
+    "r": 3,
+    "centre": [
+     401.68333546680407,
+     202.41699999998116
+    ],
+    "buildings": 226,
+    "bytes": 46348
+   },
+   {
+    "id": "4_4",
+    "c": 4,
+    "r": 4,
+    "centre": [
+     401.68333546680407,
+     402.41699999998116
+    ],
+    "buildings": 7,
+    "bytes": 8221
+   }
+  ]
+ },
+ "counts": {
+  "buildings": 20423,
+  "estimatedHeights": 19549,
+  "overviewBuildings": 0,
+  "trees": 8415,
+  "lakes": 39,
+  "majorRoads": 2808,
+  "minorRoads": 6757,
+  "railWays": 362,
+  "undergroundMetroWays": 30,
+  "stations": 48,
+  "schoolBuildings": 388,
+  "officeBuildings": 177
+ },
+ "attribution": [
+  "© OpenStreetMap contributors (ODbL): roads, rail and metro, buildings, schools, land use, water",
+  "Terrain: AWS Terrain Tiles (Mapzen terrarium; SRTM and other public sources)"
+ ],
+ "notes": [
+  "Building heights come from OSM height / building:levels where tagged; all others are estimated from building type and footprint and flagged as estimated.",
+  "Trees, rooftop tanks, street lights and moving vehicles are illustrative props placed from land use, not surveyed objects.",
+  "Terrain heights are exaggerated 1.5× and smoothed to remove building spikes from the surface model.",
+  "Terrain heights are measured from the area's lowest point (198 m above sea level).",
+  "Underground metro lines are drawn at street level, dashed.",
+  "Schools: school, college and university buildings and any building on a school or college campus. Offices: office and government buildings."
+ ]
+}
