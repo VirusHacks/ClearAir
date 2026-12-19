@@ -3,9 +3,11 @@ import { useMemo } from "react";
 import { DELHI_WORLD } from "@/lib/cities/delhi-bounds";
 import type { GeoAssets } from "./assets";
 import { groundY } from "./geo";
+import { useGeoPack } from "@/store/geo-pack";
 
 /** Follow terrain along the same pilot rectangle used by the local picker. */
 export function PilotBoundary({assets}:{assets:GeoAssets}){
+  const central = useGeoPack((s) => s.pack === "central");
   const points=useMemo(()=>{
     const {minX:x0,maxX:x1,minZ:z0,maxZ:z1}=DELHI_WORLD;
     const corners=[[x0,z0],[x1,z0],[x1,z1],[x0,z1],[x0,z0]];
@@ -20,5 +22,6 @@ export function PilotBoundary({assets}:{assets:GeoAssets}){
     }
     return path;
   },[assets]);
+  if (!central) return null;
   return <Line points={points} color="#102631" dashed dashSize={18} gapSize={9} lineWidth={2.5} transparent depthTest={false} renderOrder={29} toneMapped={false}/>;
 }

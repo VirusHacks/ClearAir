@@ -13,7 +13,11 @@ export interface GeoPack {
   bounds: { minLat: number; maxLat: number; minLon: number; maxLon: number };
 }
 
-export const PACKS: readonly GeoPack[] = [{ id: "central", asset: "/geo/delhi", bounds: DELHI_GEO_BOUNDS }];
+export const PACKS: readonly GeoPack[] = [
+  { id: "central", asset: "/geo/delhi", bounds: DELHI_GEO_BOUNDS },
+  // scripts/geo/cities/delhi.ts DELHI_DISTRICT_PACKS (node scripts/geo/build-assets.ts delhi-east-delhi): 4.9 MB.
+  { id: "east-delhi", asset: "/geo/delhi-east-delhi", bounds: { minLat: 28.576, maxLat: 28.674, minLon: 77.235, maxLon: 77.342 } },
+];
 
 /** Share of the district (sampled on a grid) inside the pack's bounds. */
 export function coverage(d: District, pack: GeoPack): number {

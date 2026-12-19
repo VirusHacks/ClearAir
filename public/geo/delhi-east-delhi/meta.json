@@ -1,0 +1,462 @@
+{
+ "version": 1,
+ "city": "delhi-east-delhi",
+ "generatedAt": "2026-12-19T10:45:30.126Z",
+ "projection": {
+  "kind": "local-equirectangular",
+  "origin": {
+   "lat": 28.63,
+   "lon": 77.231
+  },
+  "metresPerUnit": 10,
+  "axes": "+x east, −z north"
+ },
+ "terrain": {
+  "base": "lowest-point",
+  "baseMetresAboveSeaLevel": 195.9
+ },
+ "world": {
+  "minX": 39.08365996344509,
+  "maxX": 1084.571563984317,
+  "minZ": -486.5256000000053,
+  "maxZ": 597.0995999999834,
+  "width": 1045.4879040208718,
+  "depth": 1083.6251999999886
+ },
+ "ground": {
+  "width": 1482,
+  "height": 1536,
+  "cell": 0.7054851562499925,
+  "shoreScale": 60
+ },
+ "binaries": "gzip",
+ "tile": {
+  "size": 200,
+  "cols": 6,
+  "rows": 6,
+  "index": [
+   {
+    "id": "0_0",
+    "c": 0,
+    "r": 0,
+    "centre": [
+     139.0836599634451,
+     -386.5256000000053
+    ],
+    "buildings": 176,
+    "bytes": 36198
+   },
+   {
+    "id": "0_1",
+    "c": 0,
+    "r": 1,
+    "centre": [
+     139.0836599634451,
+     -186.52560000000528
+    ],
+    "buildings": 319,
+    "bytes": 45936
+   },
+   {
+    "id": "0_2",
+    "c": 0,
+    "r": 2,
+    "centre": [
+     139.0836599634451,
+     13.474399999994716
+    ],
+    "buildings": 411,
+    "bytes": 63867
+   },
+   {
+    "id": "0_3",
+    "c": 0,
+    "r": 3,
+    "centre": [
+     139.0836599634451,
+     213.47439999999472
+    ],
+    "buildings": 443,
+    "bytes": 56399
+   },
+   {
+    "id": "0_4",
+    "c": 0,
+    "r": 4,
+    "centre": [
+     139.0836599634451,
+     413.4743999999947
+    ],
+    "buildings": 974,
+    "bytes": 107754
+   },
+   {
+    "id": "0_5",
+    "c": 0,
+    "r": 5,
+    "centre": [
+     139.0836599634451,
+     613.4743999999947
+    ],
+    "buildings": 1104,
+    "bytes": 105016
+   },
+   {
+    "id": "1_0",
+    "c": 1,
+    "r": 0,
+    "centre": [
+     339.0836599634451,
+     -386.5256000000053
+    ],
+    "buildings": 330,
+    "bytes": 93059
+   },
+   {
+    "id": "1_1",
+    "c": 1,
+    "r": 1,
+    "centre": [
+     339.0836599634451,
+     -186.52560000000528
+    ],
+    "buildings": 111,
+    "bytes": 39288
+   },
+   {
+    "id": "1_2",
+    "c": 1,
+    "r": 2,
+    "centre": [
+     339.0836599634451,
+     13.474399999994716
+    ],
+    "buildings": 179,
+    "bytes": 36775
+   },
+   {
+    "id": "1_3",
+    "c": 1,
+    "r": 3,
+    "centre": [
+     339.0836599634451,
+     213.47439999999472
+    ],
+    "buildings": 25,
+    "bytes": 26557
+   },
+   {
+    "id": "1_4",
+    "c": 1,
+    "r": 4,
+    "centre": [
+     339.0836599634451,
+     413.4743999999947
+    ],
+    "buildings": 99,
+    "bytes": 20970
+   },
+   {
+    "id": "1_5",
+    "c": 1,
+    "r": 5,
+    "centre": [
+     339.0836599634451,
+     613.4743999999947
+    ],
+    "buildings": 340,
+    "bytes": 68294
+   },
+   {
+    "id": "2_0",
+    "c": 2,
+    "r": 0,
+    "centre": [
+     539.0836599634451,
+     -386.5256000000053
+    ],
+    "buildings": 349,
+    "bytes": 99693
+   },
+   {
+    "id": "2_1",
+    "c": 2,
+    "r": 1,
+    "centre": [
+     539.0836599634451,
+     -186.52560000000528
+    ],
+    "buildings": 1725,
+    "bytes": 204368
+   },
+   {
+    "id": "2_2",
+    "c": 2,
+    "r": 2,
+    "centre": [
+     539.0836599634451,
+     13.474399999994716
+    ],
+    "buildings": 3081,
+    "bytes": 308827
+   },
+   {
+    "id": "2_3",
+    "c": 2,
+    "r": 3,
+    "centre": [
+     539.0836599634451,
+     213.47439999999472
+    ],
+    "buildings": 1224,
+    "bytes": 155288
+   },
+   {
+    "id": "2_4",
+    "c": 2,
+    "r": 4,
+    "centre": [
+     539.0836599634451,
+     413.4743999999947
+    ],
+    "buildings": 107,
+    "bytes": 39052
+   },
+   {
+    "id": "2_5",
+    "c": 2,
+    "r": 5,
+    "centre": [
+     539.0836599634451,
+     613.4743999999947
+    ],
+    "buildings": 0,
+    "bytes": 2108
+   },
+   {
+    "id": "3_0",
+    "c": 3,
+    "r": 0,
+    "centre": [
+     739.0836599634451,
+     -386.5256000000053
+    ],
+    "buildings": 1686,
+    "bytes": 179703
+   },
+   {
+    "id": "3_1",
+    "c": 3,
+    "r": 1,
+    "centre": [
+     739.0836599634451,
+     -186.52560000000528
+    ],
+    "buildings": 2869,
+    "bytes": 241226
+   },
+   {
+    "id": "3_2",
+    "c": 3,
+    "r": 2,
+    "centre": [
+     739.0836599634451,
+     13.474399999994716
+    ],
+    "buildings": 1443,
+    "bytes": 234417
+   },
+   {
+    "id": "3_3",
+    "c": 3,
+    "r": 3,
+    "centre": [
+     739.0836599634451,
+     213.47439999999472
+    ],
+    "buildings": 1289,
+    "bytes": 181110
+   },
+   {
+    "id": "3_4",
+    "c": 3,
+    "r": 4,
+    "centre": [
+     739.0836599634451,
+     413.4743999999947
+    ],
+    "buildings": 1527,
+    "bytes": 199501
+   },
+   {
+    "id": "3_5",
+    "c": 3,
+    "r": 5,
+    "centre": [
+     739.0836599634451,
+     613.4743999999947
+    ],
+    "buildings": 1032,
+    "bytes": 86989
+   },
+   {
+    "id": "4_0",
+    "c": 4,
+    "r": 0,
+    "centre": [
+     939.0836599634451,
+     -386.5256000000053
+    ],
+    "buildings": 2536,
+    "bytes": 262021
+   },
+   {
+    "id": "4_1",
+    "c": 4,
+    "r": 1,
+    "centre": [
+     939.0836599634451,
+     -186.52560000000528
+    ],
+    "buildings": 588,
+    "bytes": 83072
+   },
+   {
+    "id": "4_2",
+    "c": 4,
+    "r": 2,
+    "centre": [
+     939.0836599634451,
+     13.474399999994716
+    ],
+    "buildings": 424,
+    "bytes": 78429
+   },
+   {
+    "id": "4_3",
+    "c": 4,
+    "r": 3,
+    "centre": [
+     939.0836599634451,
+     213.47439999999472
+    ],
+    "buildings": 660,
+    "bytes": 126224
+   },
+   {
+    "id": "4_4",
+    "c": 4,
+    "r": 4,
+    "centre": [
+     939.0836599634451,
+     413.4743999999947
+    ],
+    "buildings": 2240,
+    "bytes": 219691
+   },
+   {
+    "id": "4_5",
+    "c": 4,
+    "r": 5,
+    "centre": [
+     939.0836599634451,
+     613.4743999999947
+    ],
+    "buildings": 1038,
+    "bytes": 96454
+   },
+   {
+    "id": "5_0",
+    "c": 5,
+    "r": 0,
+    "centre": [
+     1139.0836599634451,
+     -386.5256000000053
+    ],
+    "buildings": 209,
+    "bytes": 26117
+   },
+   {
+    "id": "5_1",
+    "c": 5,
+    "r": 1,
+    "centre": [
+     1139.0836599634451,
+     -186.52560000000528
+    ],
+    "buildings": 613,
+    "bytes": 57871
+   },
+   {
+    "id": "5_2",
+    "c": 5,
+    "r": 2,
+    "centre": [
+     1139.0836599634451,
+     13.474399999994716
+    ],
+    "buildings": 49,
+    "bytes": 21148
+   },
+   {
+    "id": "5_3",
+    "c": 5,
+    "r": 3,
+    "centre": [
+     1139.0836599634451,
+     213.47439999999472
+    ],
+    "buildings": 409,
+    "bytes": 45766
+   },
+   {
+    "id": "5_4",
+    "c": 5,
+    "r": 4,
+    "centre": [
+     1139.0836599634451,
+     413.4743999999947
+    ],
+    "buildings": 421,
+    "bytes": 47799
+   },
+   {
+    "id": "5_5",
+    "c": 5,
+    "r": 5,
+    "centre": [
+     1139.0836599634451,
+     613.4743999999947
+    ],
+    "buildings": 47,
+    "bytes": 16557
+   }
+  ]
+ },
+ "counts": {
+  "buildings": 30077,
+  "estimatedHeights": 28165,
+  "overviewBuildings": 0,
+  "trees": 7291,
+  "lakes": 42,
+  "majorRoads": 2641,
+  "minorRoads": 11106,
+  "railWays": 344,
+  "undergroundMetroWays": 25,
+  "stations": 48,
+  "schoolBuildings": 295,
+  "officeBuildings": 52
+ },
+ "attribution": [
+  "© OpenStreetMap contributors (ODbL): roads, rail and metro, buildings, schools, land use, water",
+  "Terrain: AWS Terrain Tiles (Mapzen terrarium; SRTM and other public sources)"
+ ],
+ "notes": [
+  "Building heights come from OSM height / building:levels where tagged; all others are estimated from building type and footprint and flagged as estimated.",
+  "Trees, rooftop tanks, street lights and moving vehicles are illustrative props placed from land use, not surveyed objects.",
+  "Terrain heights are exaggerated 1.5× and smoothed to remove building spikes from the surface model.",
+  "Terrain heights are measured from the area's lowest point (196 m above sea level).",
+  "Underground metro lines are drawn at street level, dashed.",
+  "Schools: school, college and university buildings and any building on a school or college campus. Offices: office and government buildings."
+ ]
+}

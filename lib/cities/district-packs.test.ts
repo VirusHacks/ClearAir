@@ -10,3 +10,7 @@ it("knows the central pack covers the old city and little of the outer districts
   expect(packFor("old-delhi")?.id).toBe("central");
   expect(packFor("outer-north-delhi")).toBeNull();
 });
+
+it("opens East Delhi in its own pack", () => {
+  expect(packFor("east-delhi")?.id).toBe("east-delhi");
+});

@@ -105,6 +105,8 @@ export function winterCopy(lang: Lang) {
       no3d: hi ? "इस ज़िले का 3D नक्शा अभी उपलब्ध नहीं।" : "3D isn't available for this district yet.",
       list: hi ? "सभी ज़िले" : "All districts",
       close: hi ? "बंद करें" : "Close",
+      back: hi ? "सभी ज़िले" : "All districts",
+      packNote: hi ? "OpenStreetMap से बनी 3D सड़कें और इमारतें। हवा और ठंड की जानकारी ज़िले के पूर्वानुमान से।" : "3D streets and buildings from OpenStreetMap. Cold and shelter details come from the district forecast and DUSIB.",
     },
     contacts: {
       title: hi ? "आपातकालीन संपर्क" : "Emergency contacts",

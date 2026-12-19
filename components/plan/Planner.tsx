@@ -12,7 +12,11 @@ import { departureSlider, usePlanStore } from "@/store/plan-store";
 import { AirLegend } from "@/components/app/AirLegend";
 import { AirSlider } from "@/components/app/AirSlider";
 import { HOME, JOURNEY, PHONE, PLACES } from "@/lib/plan/copy";
-import { DELHI_VIEW } from "@/components/world/geo/city";
+import { DELHI_VIEW, delhiPackView } from "@/components/world/geo/city";
+import { PACKS } from "@/lib/cities/district-packs";
+import { DISTRICTS } from "@/lib/cold/districts";
+import { winterCopy } from "@/lib/cold/copy";
+import { useWinter } from "@/store/winter";
 import { Home, Me, Trips } from "./Home";
 import { CityOverview } from "./winter/CityOverview";
 import { useGeoPack } from "@/store/geo-pack";
@@ -24,6 +28,42 @@ const tabs = { home: House, explore: Compass, trips: Route, me: CircleUserRound 
 
 function Credit() {
   return <p className="ca-credit">{DELHI_VIEW.attribution}</p>;
+}
+
+/** A district's 3D pack, opened from the overview: its streets, and the way back. */
+function DistrictExplore({ nav, packId }: Pick<Controls, "nav"> & { packId: string }) {
+  const lang = useWinter((s) => s.lang);
+  const t = winterCopy(lang);
+  const ready = useDelhiMapStore((s) => s.assets.ready);
+  const district = DISTRICTS.find((d) => d.id === packId);
+  const pack = PACKS.find((p) => p.id === packId)!;
+  useEffect(() => {
+    useDelhiMapStore.setState({ framePilot: false });
+  }, []);
+  return (
+    <>
+      <div className="ca-top">
+        <div className="ca-surface ca-explore" lang={lang === "hi" ? "hi" : "en"}>
+          <div className="flex items-center justify-between">
+            <h1>{district ? t.districtName(district) : packId}</h1>
+            <button className="ca-link" onClick={() => useDelhiMapStore.getState().flyTo(delhiPackView(pack).home)}>
+              <LocateFixed size={17} />
+              {HOME.recenter}
+            </button>
+          </div>
+          <p className="ca-note">{t.city.packNote}</p>
+          {!ready && <p role="status" className="ca-note">{HOME.loadingMap}</p>}
+        </div>
+      </div>
+      <div className="ca-bottom">
+        <Credit />
+        <div className="ca-surface ca-explore flex gap-2">
+          <button className="ca-chip flex-1" onClick={nav.back}><ArrowLeft size={17} />{t.city.back}</button>
+          <button className="ca-primary flex-1" onClick={() => { void useWinter.getState().loadDistrict(packId); nav.open("warm"); }}>{t.city.warmHere}</button>
+        </div>
+      </div>
+    </>
+  );
 }
 
 function Explore({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
@@ -199,6 +239,7 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
   const nav = useNavigation(p.cancelLocation);
   const { tab, view, pick } = nav.screen;
   const onMap = (tab === "explore" && !!nav.screen.map3d) || !!pick || !!view;
+  const packId = useGeoPack((s) => s.pack);
   // Trips live in the central pilot: its pack is the one shown when picking, comparing or previewing.
   useEffect(() => {
     if (pick || view) useGeoPack.getState().setPack("central");
@@ -229,7 +270,7 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
         {view ? (
           <Overlay {...tools} />
         ) : onMap ? (
-          <Explore {...tools} />
+          packId !== "central" && !pick && !unavailable ? <DistrictExplore nav={nav} packId={packId} /> : <Explore {...tools} />
         ) : (
           <div className="ca-scroll" key={tab}>
             <div className="ca-page">

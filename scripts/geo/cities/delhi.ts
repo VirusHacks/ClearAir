@@ -95,5 +95,6 @@ export const DELHI_GEO: GeoCityConfig = delhiArea("delhi", "Delhi", B);
 
 /** District packs built so far (lib/cities/district-packs.ts lists them for the app). */
 export const DELHI_DISTRICT_PACKS: Record<string, GeoCityConfig> = {
-  "delhi-east-delhi": delhiArea("delhi-east-delhi", "East Delhi", { minLat: 28.576, maxLat: 28.674, minLon: 77.235, maxLon: 77.342 }),
+  // A smaller ground texture keeps a district pack under 5 MB.
+  "delhi-east-delhi": { ...delhiArea("delhi-east-delhi", "East Delhi", { minLat: 28.576, maxLat: 28.674, minLon: 77.235, maxLon: 77.342 }), groundRows: 1536 },
 };
