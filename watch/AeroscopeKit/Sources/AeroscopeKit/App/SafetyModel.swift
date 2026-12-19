@@ -133,5 +133,7 @@ extension AeroscopeModel {
         lastMovedAt = now.addingTimeInterval(-CheckInMachine.stillAfter)
         await safetyTick()
     }
+    /// Simulator capture only: the warm-up nudge without waiting 20 cold minutes.
+    public func debugShowNudge() { showColdNudge = true }
 }
 #endif

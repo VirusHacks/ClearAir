@@ -70,6 +70,10 @@ enum DebugLaunch {
         let args = ProcessInfo.processInfo.arguments
         func value(_ key: String) -> String? { args.firstIndex(of: key).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } }
         if let p = value("-ClearAirPage") { page(p == "trip" ? .trip : p == "settings" ? .settings : .home) }
+        if args.contains("-ClearAirNudge"), model.answer != nil {
+            if model.trip == nil { model.startCommute() }
+            model.debugShowNudge()
+        }
         guard let mode = value("-ClearAirCheckIn"), model.answer != nil else { return }
         if model.trip == nil { model.startCommute() }
         switch mode {

@@ -67,6 +67,8 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Settings").font(.headline)
+                SafetySection()
+                Divider()
                 if model.commute != nil {
                     Text("Leave reminder").font(.caption2).foregroundStyle(.secondary)
                     Text(reminder.minute == nil
@@ -83,8 +85,6 @@ struct SettingsView: View {
                     }
                     if let error = reminder.error { Text(error).font(.caption2).foregroundStyle(.orange) }
                 }
-                Divider()
-                SafetySection()
                 Divider()
                 Text("Data source").font(.caption2).foregroundStyle(.secondary)
                 Text(model.commute?.fixture != nil ? "Test data" : model.backendSettings.hostLabel ?? "Not configured").font(.footnote)
