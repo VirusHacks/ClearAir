@@ -1,12 +1,12 @@
 "use client";
 
 import { useState,useEffect,useRef } from "react";
-import { BedDouble, Building2, LocateFixed, MessageCircle, Navigation, Phone, RefreshCw } from "lucide-react";
+import { LocateFixed, MessageCircle, Phone, RefreshCw } from "lucide-react";
 import { HELPLINES, winterCopy } from "@/lib/cold/copy";
 import { DISTRICTS } from "@/lib/cold/districts";
-import { directions } from "@/lib/cold/winter-ui";
 import { roundPoint } from "@/lib/plan/places";
 import { useWinter } from "@/store/winter";
+import { ShelterResults } from "./Shelter";
 
 const WHATSAPP = `https://wa.me/${HELPLINES.find((h) => h.id === "dusib-whatsapp")!.whatsapp}`;
 
@@ -77,37 +77,8 @@ export function WarmPlaces({ fromMap = false }: { fromMap?: boolean }) {
 
       {a && (
         <>
-          {a.test && <p className="ca-note">{a.test.label}</p>}
-          <h3 className="ca-warm-head">{w.area?.kind === "location" ? t.nearYou : district ? t.inDistrict(t.districtName(district)) : ""} · {t.shelters}</h3>
-          {a.sheltersAgeHours !== null && t.oldReport(a.sheltersAgeHours) && <p className="ca-note">{t.oldReport(a.sheltersAgeHours)}</p>}
-          {!a.shelters.length && <p className="ca-note">{t.noShelters}</p>}
-          <ul className="ca-places">
-            {a.shelters.map((s) => (
-              <li key={s.nsid} className="ca-place">
-                <p className="ca-place-name"><BedDouble size={17} aria-hidden />{s.name}</p>
-                <p className="ca-note">{t.km(s.distanceKm)} · {t.section[s.section] ?? t.section.other} · {t.audience[s.for]}</p>
-                <p className="ca-place-beds">{s.lastNightText[w.lang]}</p>
-                <div className="ca-place-actions">
-                  <a className="ca-primary" href="tel:14461"><Phone size={16} />{t.call("14461")}</a>
-                  {!a.test && directions(s.location) && (
-                    <a className="ca-chip" href={directions(s.location)!} target="_blank" rel="noopener noreferrer"><Navigation size={16} />{t.directions}</a>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="ca-note">{t.callFirst}</p>
-
-          <h3 className="ca-warm-head">{t.warmPlaces}</h3>
-          <ul className="ca-places">
-            {a.warmPlaces.map((p) => (
-              <li key={p.id} className="ca-place">
-                <p className="ca-place-name"><Building2 size={17} aria-hidden />{p.name}</p>
-                <p className="ca-note">{t.km(p.distanceKm)} · {t.publicPlace}</p>
-                {directions(p) && <a className="ca-chip" href={directions(p)!} target="_blank" rel="noopener noreferrer"><Navigation size={16} />{t.directions}</a>}
-              </li>
-            ))}
-          </ul>
+          <h3 className="ca-warm-head">{w.area?.kind === "location" ? t.nearYou : district ? t.inDistrict(t.districtName(district)) : ""}</h3>
+          <ShelterResults />
         </>
       )}
       <Helplines />

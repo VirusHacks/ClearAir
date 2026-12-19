@@ -53,3 +53,107 @@
 .ca-district-list{display:grid}
 .ca-district-list .ca-row{min-height:48px;text-align:left}
 .ca-district-list .ca-row[aria-pressed=true]{box-shadow:inset 3px 0 var(--ice)}
+
+/* Start: three tasks, then the helpline. */
+.ca-start-city {
+  margin-left: 6px;
+  color: var(--ink-2);
+  font-weight: 550;
+}
+.ca-start-question {
+  margin: 20px 0 8px;
+}
+.ca-start-tasks {
+  border-top: 1px solid var(--line);
+}
+.ca-start-task {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 4px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.ca-start-task > svg:first-child {
+  color: var(--ice);
+  flex-shrink: 0;
+}
+.ca-start-task strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 650;
+}
+.ca-start-task:hover {
+  background: var(--hover);
+}
+.ca-start-help {
+  margin-top: 24px;
+}
+.ca-start-help .ca-primary,
+.ca-shelter-call .ca-primary {
+  width: 100%;
+  justify-content: center;
+}
+.ca-start-notice {
+  margin-top: 12px;
+}
+.ca-start .ca-brand,
+.ca-shelter .ca-brand {
+  color: inherit;
+}
+
+/* Shelter: the call stays in view while the list scrolls. */
+.ca-shelter h1 {
+  margin-top: 12px;
+}
+.ca-shelter-call {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 10px -18px 8px;
+  padding: 10px 18px 8px;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line);
+}
+.ca-shelter-cold {
+  margin-bottom: 12px;
+}
+.ca-shelter-cold svg {
+  display: inline;
+  vertical-align: -2px;
+}
+.ca-shelter h2 {
+  margin-top: 16px;
+}
+.ca-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--panel-solid);
+}
+.ca-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--ink);
+  outline: none;
+}
+.ca-search:focus-within {
+  outline: 2px solid var(--ice);
+  outline-offset: 2px;
+}
+.ca-district-list .ca-row {
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.ca-district-list .ca-row[aria-pressed="true"] {
+  color: var(--ice);
+  font-weight: 650;
+}

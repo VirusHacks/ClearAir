@@ -44,4 +44,11 @@ describe("winter store", () => {
     await useWinter.getState().retry();
     expect(useWinter.getState().status).toBe("error");
   });
+
+  it("labels a trip's start as the trip, never as the person's own location", async () => {
+    const { useWinter } = await fresh();
+    vi.stubGlobal("fetch", async () => answer("new-delhi"));
+    await useWinter.getState().loadTripStart({ lat: 28.61324, lon: 77.22951 });
+    expect(useWinter.getState().area).toEqual({ kind: "trip" });
+  });
 });

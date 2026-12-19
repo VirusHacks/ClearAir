@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Place } from "@/store/plan-store";
 import type { End } from "./usePlanner";
 
-export type Tab = "home" | "explore" | "trips" | "me";
+/** "home" is the Trip task, "explore" is Map and "me" is Settings; the ids stay for old history entries. */
+export type Tab = "start" | "shelter" | "home" | "explore" | "trips" | "me";
 export type Panel = End | "mode" | "time" | "watch" | "why" | "remove" | "edit" | "manage" | "compare" | "share" | "warm" | "help" | "contacts";
 export type Screen = {
   tab: Tab;
@@ -18,20 +19,21 @@ export type Screen = {
   trigger?: string;
 };
 const home: Screen = { tab: "home" };
+const start: Screen = { tab: "start" };
 
 // History contains only view choices. Back never restores an older trip or GPS fix.
 export function useNavigation(onLeave: () => void) {
-  const [screen, setScreen] = useState<Screen>(home);
-  const current = useRef(home);
+  const [screen, setScreen] = useState<Screen>(start);
+  const current = useRef(start);
   const leave = useEffectEvent(onLeave);
   useEffect(() => {
-    // A reload keeps the entry's old view. The app restarts at Home, so the entry must say so,
+    // A reload keeps the entry's old view. The app restarts at Start, so the entry must say so,
     // or Back from the next sheet would reopen a sheet that is no longer showing.
-    if (window.history.state?.clearair) window.history.replaceState({ clearair: home }, "");
+    if (window.history.state?.clearair) window.history.replaceState({ clearair: start }, "");
     const pop = (e: PopStateEvent) => {
       const previous = current.current;
       leave();
-      current.current = e.state?.clearair ?? home;
+      current.current = e.state?.clearair ?? start;
       setScreen(current.current);
       requestAnimationFrame(() => {
         const target = previous.trigger && document.getElementById(previous.trigger);

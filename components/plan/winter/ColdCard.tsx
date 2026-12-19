@@ -18,7 +18,7 @@ export function ColdCard({ p, nav }: Controls) {
     const changed = s.fixture !== p.fixture;
     s.setFixture(p.fixture);
     if (s.area && !changed) return;
-    if (start) void s.loadAt(start);
+    if (start) void s.loadTripStart(start);
     else if (changed && s.area?.kind === "district") void s.loadDistrict(s.area.id);
     else void s.loadDistrict("new-delhi");
     // Load once per start point; a person's own choice (location or district) is kept.
@@ -47,7 +47,7 @@ export function ColdCard({ p, nav }: Controls) {
         </>
       )}
       <div className="ca-cold-actions">
-        <button id="ca-warm" className="ca-primary" onClick={() => nav.open("warm")}><Flame size={18} />{t.findWarm}</button>
+        <button id="ca-warm" className="ca-primary" onClick={() => nav.go({ tab: "shelter" })}><Flame size={18} />{t.findWarm}</button>
         <button id="ca-help" className="ca-chip" onClick={() => nav.open("help")}><HeartHandshake size={18} />{t.helpSomeone}</button>
       </div>
     </section>

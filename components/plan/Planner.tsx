@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./planner.css";
 import "./trips.css";
 import "./winter/winter.css";
-import { ArrowLeft, ChevronRight, CircleUserRound, Compass, House, LocateFixed, MapPinned, Route, X } from "lucide-react";
+import { ArrowLeft, BedDouble, ChevronRight, Compass, LocateFixed, MapPinned, Route, Settings, X } from "lucide-react";
 import { JourneyPanel } from "@/components/journey/JourneyPanel";
 import { useJourney } from "@/store/journey";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
@@ -18,13 +18,17 @@ import { DISTRICTS } from "@/lib/cold/districts";
 import { winterCopy } from "@/lib/cold/copy";
 import { useWinter } from "@/store/winter";
 import { Home, Me, Trips } from "./Home";
+import { Start } from "./Start";
+import { Shelter } from "./winter/Shelter";
+import { entryTab } from "@/lib/cold/entry";
 import { CityOverview } from "./winter/CityOverview";
 import { useGeoPack } from "@/store/geo-pack";
 import { Endpoints, PlaceList, TripSheet, selectPoint, type Controls } from "./TripControls";
-import { useNavigation, type Tab } from "./useNavigation";
+import { useNavigation } from "./useNavigation";
 import { useMapPicker, usePlanner } from "./usePlanner";
 
-const tabs = { home: House, explore: Compass, trips: Route, me: CircleUserRound };
+// Inside a task: Shelter, Trip, Map and Settings. Start has no tab; the brand returns to it.
+const tabs = { shelter: BedDouble, home: Route, explore: Compass, me: Settings } as const;
 
 function Credit() {
   return <p className="ca-credit">{DELHI_VIEW.attribution}</p>;
@@ -262,6 +266,16 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
   useEffect(() => {
     if (tab === "home" && p.status === "loading") root.current?.querySelector(".ca-scroll")?.scrollTo(0, 0);
   }, [p.status, tab]);
+  // A returning visitor with a saved trip goes straight to its answer, once the device's trip is read.
+  const entered = useRef(false);
+  useEffect(() => {
+    if (entered.current || p.status === "idle") return;
+    entered.current = true;
+    if (nav.screen.tab === "start" && !nav.screen.panel && entryTab(p.trip) === "home") nav.go({ tab: "home" }, true);
+  }, [p.status, p.trip, nav]);
+  const lang = useWinter((s) => s.lang);
+  const names = winterCopy(lang).entry;
+  const labels = { shelter: names.shelter, home: names.trip, explore: names.map, me: names.settings };
   const tools = { p, nav, unavailable };
   return (
     <>
@@ -274,7 +288,11 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
         ) : (
           <div className="ca-scroll" key={tab}>
             <div className="ca-page">
-              {tab === "home" ? (
+              {tab === "start" ? (
+                <Start {...tools} />
+              ) : tab === "shelter" ? (
+                <Shelter nav={nav} />
+              ) : tab === "home" ? (
                 <Home {...tools} />
               ) : tab === "trips" ? (
                 <Trips {...tools} />
@@ -286,22 +304,22 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
             </div>
           </div>
         )}
-        {!view && !pick && (
+        {!view && !pick && tab !== "start" && (
           <nav aria-label={HOME.navigation} className="ca-nav">
-            {(Object.keys(tabs) as Tab[]).map((name) => {
+            {(Object.keys(tabs) as (keyof typeof tabs)[]).map((name) => {
               const Icon = tabs[name];
               return (
                 <button
                   key={name}
                   id={`ca-nav-${name}`}
-                  aria-current={tab === name ? "page" : undefined}
+                  aria-current={tab === name || (name === "home" && tab === "trips") ? "page" : undefined}
                   onClick={() => {
                     if (tab === name && !nav.screen.map3d && !nav.screen.district) root.current?.querySelector(".ca-scroll")?.scrollTo(0, 0);
                     else nav.go({ tab: name });
                   }}
                 >
                   <Icon size={21} />
-                  {HOME[name]}
+                  {labels[name]}
                 </button>
               );
             })}

@@ -124,14 +124,15 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
   const offline = status === "offline";
   const loading = status === "loading" || status === "idle";
   const missing = answer && (!answer.air.worst || (answer.school && answer.school.aqi == null));
+  const t = winterCopy(useWinter((s) => s.lang));
   const compare = (hour?: number) => hour===undefined ? nav.open("compare") : nav.go({ tab: "home", view: "compare", hour });
   return (
     <>
       <header className="ca-header">
-        <div className="ca-brand">
+        <button id="ca-to-start" className="ca-brand" onClick={() => nav.go({ tab: "start" })} aria-label={t.entry.start}>
           <Wind size={26} strokeWidth={2.4} />
           {PHONE.brand}
-        </div>
+        </button>
         {complete && (
           <button id="ca-refresh" disabled={loading} onClick={() => void p.load()} className="ca-link">
             <RefreshCw size={15} className={loading ? "motion-safe:animate-spin" : ""} />
@@ -219,6 +220,12 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
       )}
       {/* Saved places wait for the answer so the card can't push them down while it loads. */}
       {!loading && <Shortcuts p={p} nav={nav} />}
+      {/* Trips merges into this screen in the next release; until then it stays one tap away. */}
+      <button id="ca-saved" className="ca-row mt-4" onClick={() => nav.go({ tab: "trips" })}>
+        <MapPin size={18} />
+        {t.entry.saved}
+        <ChevronRight className="ml-auto" size={17} />
+      </button>
     </>
   );
 }
@@ -274,7 +281,7 @@ export function Me({ nav, removed }: { nav: Controls["nav"]; removed: boolean })
   const lang = useWinter((s) => s.lang);
   return (
     <>
-      <h1>{HOME.me}</h1>
+      <h1>{winterCopy(lang).entry.settings}</h1>
       <section className="ca-surface">
         <h2>{HOME.local}</h2>
         <p className="my-3">{HOME.storage}</p>

@@ -12,7 +12,8 @@ import type { WinterAnswer } from "../lib/cold/handler";
 import { districtPoint, winterQuery } from "../lib/cold/winter-ui";
 import type { GeoPoint } from "../types/api";
 
-export type WinterArea = { kind: "location" } | { kind: "district"; id: string };
+/** "location" is a fix the person shared; "trip" is a trip's start, which may be anywhere. */
+export type WinterArea = { kind: "location" } | { kind: "trip" } | { kind: "district"; id: string };
 
 interface Winter {
   lang: Lang;
@@ -23,6 +24,7 @@ interface Winter {
   setLang(lang: Lang): void;
   setFixture(fixture: string | null): void;
   loadAt(point: GeoPoint): Promise<void>;
+  loadTripStart(point: GeoPoint): Promise<void>;
   loadDistrict(id: string): Promise<void>;
   retry(): Promise<void>;
   clear(): void;
@@ -62,6 +64,10 @@ export const useWinter = create<Winter>()(
         loadAt: (point) => {
           lastPoint = point;
           return load(point, { kind: "location" });
+        },
+        loadTripStart: (point) => {
+          lastPoint = point;
+          return load(point, { kind: "trip" });
         },
         loadDistrict: (id) => {
           lastPoint = districtPoint(id);
