@@ -231,6 +231,28 @@ export class AppStack extends Stack {
       schedule: events.Schedule.rate(Duration.minutes(30)),
       targets: [new targets.LambdaFunction(ingestFn, { retryAttempts: 1, maxEventAge: Duration.minutes(10) })],
     });
+    // ---------------------------------------------------------------- Night shelters (winter safety)
+    // One public DUSIB page a day → winter/shelters.json (outside the snapshots/ lifecycle rule).
+    const shelterIngestFn = makeFunction(this, "ShelterIngest", {
+      entry: "shelter-ingest",
+      description: "Daily 09:00 IST: DUSIB night-shelter occupancy → S3 winter/shelters.json",
+      environment: { STAGE: config.stage, ARCHIVE_BUCKET: data.airArchive.bucketName },
+      memorySize: 256,
+      timeout: Duration.seconds(90),
+      logRetentionDays: config.logRetentionDays,
+      namespace,
+      serviceName: serviceName("shelter-ingest"),
+    });
+    data.airArchive.grantPut(shelterIngestFn, "winter/*");
+    new events.Rule(this, "ShelterIngestSchedule", {
+      ruleName: name("shelter-ingest-schedule"),
+      description: "Refresh DUSIB shelter occupancy after its morning update (08:30 IST)",
+      schedule: events.Schedule.cron({ minute: "30", hour: "3" }),
+      targets: [new targets.LambdaFunction(shelterIngestFn, { retryAttempts: 2, maxEventAge: Duration.hours(2) })],
+    });
+    publicFn.addEnvironment("WINTER_BUCKET", data.airArchive.bucketName);
+    data.airArchive.grantRead(publicFn, "winter/*");
+
     // Every function that turns a position into a reading uses the live snapshot when it is fresh.
     for (const f of [publicFn, tripsFn, alertsFn, routesFn]) {
       f.addEnvironment("AIR_TABLE", data.airSnapshots.tableName);
@@ -334,7 +356,7 @@ export class AppStack extends Stack {
         ...(authenticated ? { authorizer: jwt } : {}),
       }));
 
-    for (const p of ["/v1/health", "/v1/client-config", "/v1/city", "/v1/air/live", "/v1/air/history", "/v1/air-quality/zones", "/v1/air-quality/zones/{zoneId}", "/v1/air-quality/current", "/v1/scenario", "/v1/trip", "/v1/pairing/{pairingId}"]) {
+    for (const p of ["/v1/health", "/v1/client-config", "/v1/city", "/v1/air/live", "/v1/air/history", "/v1/air-quality/zones", "/v1/air-quality/zones/{zoneId}", "/v1/air-quality/current", "/v1/scenario", "/v1/trip", "/v1/winter", "/v1/winter/city", "/v1/winter/shelters", "/v1/pairing/{pairingId}"]) {
       route("GET", p, publicFn, false);
     }
     route("POST", "/v1/pairing", publicFn, false);

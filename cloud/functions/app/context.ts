@@ -2,6 +2,7 @@
  * Dependencies of the API services. Each Lambda builds a context with only the
  * repositories its IAM role can reach; tests and the dev server use memory ones.
  */
+import type { ShelterData } from "../../../lib/cold/shelters";
 import { randomUUID } from "node:crypto";
 import { DEMO_DATASET } from "../../../data/demo-zones";
 import type { RoutingProviderId, Scenario } from "../../../types/api";
@@ -53,6 +54,8 @@ export interface AppContext {
   /** Road routes for GET /v1/trip (Amazon Location). Absent: trips use a straight line. */
   tripRouter?: TripDeps["road"];
   push?: PushSender;
+  /** DUSIB night shelters (daily copy). Absent: winter answers carry helplines and warm places only. */
+  shelters?: () => Promise<ShelterData | null>;
   clock: () => Date;
   newId: () => string;
   log: Logger;

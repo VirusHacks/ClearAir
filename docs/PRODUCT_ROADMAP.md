@@ -104,7 +104,7 @@ Added 19 December 2026 after Stages 6.5–8 were completed. Design: [winter safe
 
 ### Stage 9 · Live winter data (backend)
 
-Daily DUSIB shelter occupancy, hourly cold forecast per district and point, warm public places from OpenStreetMap, district boundaries, and the endpoints `/v1/winter`, `/v1/city` and `/v1/shelters`, with matching Next.js routes. The trip answer gains a `cold` block.
+Daily DUSIB shelter occupancy, hourly cold forecast per district and point, warm public places from OpenStreetMap, district boundaries, and the endpoints `/v1/winter`, `/v1/winter/city` and `/v1/winter/shelters`, with matching Next.js routes. The trip answer gains a `cold` block.
 
 **Done when** a request for a point in any Delhi district returns tonight's feels-like with its source and age, the nearest shelters with "beds used last night" and its date, and the helplines. When DUSIB is unreachable the last good data is served with its age, never blank and never presented as current. No caretaker phone numbers or coordinates appear in logs.
 

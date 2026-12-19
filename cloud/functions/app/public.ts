@@ -14,6 +14,8 @@ import type {
   Scenario,
 } from "../../../types/api";
 import { tripResponse } from "../../../lib/plan/handler";
+import { cityWinterResponse, sheltersResponse, winterResponse, type WinterDeps } from "../../../lib/cold/handler";
+import { WARM_PLACES } from "../../../lib/cold/warm";
 import { type City, airQualityZone, cityReading, readingsLabel, withLabel } from "../domain/city";
 import { resolveLocation } from "../domain/evaluate";
 import { PAIRING_TTL_SECONDS, hashSecret, newCode, newSecret, secretMatches } from "../domain/pairing";
@@ -176,6 +178,34 @@ async function trip(req: ApiRequest, ctx: AppContext) {
   return ok(res.body);
 }
 
+// ---------------------------------------------------------------- Winter (lib/cold, shared with the website's /api/winter…)
+
+/** The point is the client's, rounded to 3 decimals; it is not stored or logged. Cold is the district's forecast. */
+function winterDeps(ctx: AppContext): WinterDeps {
+  return {
+    now: ctx.clock(),
+    snapshot: async () => {
+      const s = (await ctx.air?.latest()) ?? null;
+      return s && s.city === DEFAULT_CITY ? s : null;
+    },
+    shelters: async () => (ctx.shelters ? ctx.shelters() : null),
+    warm: WARM_PLACES,
+    onError: (stage, err) => {
+      ctx.log.warn(stage === "shelters" ? "Shelter data unavailable" : "Live snapshot unavailable for winter", { error: (err as Error)?.name ?? "Error" });
+      metric("WinterFallbacks", 1, { Step: stage });
+    },
+  };
+}
+
+async function winter(req: ApiRequest, ctx: AppContext) {
+  const res = await winterResponse(req.query, winterDeps(ctx));
+  if (res.status === 400) throw new HttpError(400, res.body.error, "validation");
+  metric("WinterAnswers", 1, { Level: res.body.cold?.level ?? "unknown" });
+  return ok(res.body);
+}
+const winterCity = async (_req: ApiRequest, ctx: AppContext) => ok(await cityWinterResponse(winterDeps(ctx)));
+const winterShelters = async (_req: ApiRequest, ctx: AppContext) => ok(await sheltersResponse(winterDeps(ctx)));
+
 // ---------------------------------------------------------------- Pairing (watch side)
 
 async function startPairing(_req: ApiRequest, ctx: AppContext) {
@@ -230,6 +260,9 @@ export const publicRoutes: Route[] = [
   { method: "GET", path: "/v1/air/live", auth: false, handler: airLive },
   { method: "GET", path: "/v1/air/history", auth: false, handler: airHistory },
   { method: "GET", path: "/v1/trip", auth: false, handler: trip },
+  { method: "GET", path: "/v1/winter", auth: false, handler: winter },
+  { method: "GET", path: "/v1/winter/city", auth: false, handler: winterCity },
+  { method: "GET", path: "/v1/winter/shelters", auth: false, handler: winterShelters },
   { method: "POST", path: "/v1/pairing", auth: false, handler: startPairing },
   { method: "GET", path: "/v1/pairing/{pairingId}", auth: false, handler: pairingStatus },
 ];

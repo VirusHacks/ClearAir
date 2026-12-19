@@ -16,6 +16,14 @@
  */
 import { devFixture } from "../../lib/plan/dev-fixture";
 import { tripResponse } from "../../lib/plan/handler";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+import sheltersFile from "../../data/delhi-shelter-locations.json";
+import { createShelterLoader } from "../../lib/cold/shelter-loader";
+import { winterFixture } from "../../lib/cold/dev-fixture";
+import { cityWinterResponse, sheltersResponse, winterResponse } from "../../lib/cold/handler";
+import { WARM_PLACES } from "../../lib/cold/warm";
+const SHELTER_CACHE = resolve(import.meta.dirname, "../../.cache/winter/shelters.json");
 import { existsSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { resolve } from "node:path";
@@ -86,6 +94,14 @@ if (liveEnabled) {
   setInterval(ingest, 30 * 60_000).unref();
 }
 
+// Night shelters: DUSIB read at most once a day into ../.cache/winter (same loader as the website).
+const sheltersLoader = createShelterLoader({
+  read: async () => JSON.parse(await readFile(SHELTER_CACHE, "utf8")),
+  write: async (d) => { await mkdir(dirname(SHELTER_CACHE), { recursive: true }); await writeFile(SHELTER_CACHE, JSON.stringify(d)); },
+  fetchFn: fetch,
+  locations: sheltersFile.locations as unknown as Parameters<typeof createShelterLoader>[0]["locations"],
+});
+
 const ctx: AppContext = {
   config: { ...configFromEnv(), devMode: true, realtime: null, webUrl: process.env.WEB_URL ?? "http://localhost:3000" },
   city: new MemoryCityRepo(),
@@ -97,6 +113,7 @@ const ctx: AppContext = {
   pairing: new MemoryPairingRepo(),
   events: new MemoryEventPublisher(forward),
   routing: (city, aqi) => new ZoneGraphRoutingProvider(city, aqi),
+  shelters: () => sheltersLoader(new Date()),
   fallbackRouting: (city, aqi) => new ZoneGraphRoutingProvider(city, aqi),
   ...defaultIds,
 };
@@ -183,6 +200,16 @@ createServer(async (req, res) => {
     const demo = devFixture(apiReq.query, "development", now);
     if (!demo || "error" in demo) return send(res, 400, { error: "Unknown fixture" });
     const result = await tripResponse(apiReq.query, { now, test: demo.test, snapshot: async () => demo.snapshot });
+    return send(res, result.status, result.body);
+  }
+  if (apiReq.path.startsWith("/v1/winter") && apiReq.method === "GET" && apiReq.query.fixture) {
+    const now = ctx.clock();
+    const demo = winterFixture(apiReq.query, "development", now);
+    if (!demo || "error" in demo) return send(res, 400, { error: "Unknown fixture" });
+    const deps = { now, test: demo.test, snapshot: async () => demo.snapshot, shelters: async () => demo.shelters, warm: WARM_PLACES };
+    if (apiReq.path === "/v1/winter/city") return send(res, 200, await cityWinterResponse(deps));
+    if (apiReq.path === "/v1/winter/shelters") return send(res, 200, await sheltersResponse(deps));
+    const result = await winterResponse(apiReq.query, deps);
     return send(res, result.status, result.body);
   }
   const out = await dispatch(routes, apiReq, ctx);

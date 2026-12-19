@@ -68,8 +68,8 @@ ClearAir adds **the cold** next to air and fog, and answers three questions in u
 - **Unverified locations** (*builder's call*): a shelter whose location hasn't been checked is listed by name under its district, but never pinned on the map or given a distance. A wrong pin must never send someone the wrong way.
 - **Endpoints**, public and throttled, cloud plus a matching Next.js route for local use like `/api/trip`:
   - `GET /v1/winter?at=lat,lon`: cold now and tonight at the point, the cold level, nearest shelters and warm places with distance, and helplines.
-  - `GET /v1/city`: per district, tonight's minimum, feels-like, cold level, number of shelters, and beds used last night.
-  - `GET /v1/shelters`: a compact list of all shelters for the map.
+  - `GET /v1/winter/city`: per district, tonight's minimum, feels-like, cold level, number of shelters, and beds used last night.
+  - `GET /v1/winter/shelters`: a compact list of all shelters for the map.
 - The trip answer gains `cold` (feels-like range on the trip, cold minutes outdoors, layers advice) without changing existing fields.
 - The same privacy rules apply: 3-decimal coordinates, no coordinates in logs, `PROJECT` naming, the existing wire names.
 

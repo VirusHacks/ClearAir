@@ -60,7 +60,7 @@ Design: [winter safety design](superpowers/specs/2026-12-19-winter-safety-design
 
 | Stage | Deliverable |
 |---|---|
-| 9 | Live winter data: shelters, cold, warm places, districts, `/v1/winter`, `/v1/city`, `/v1/shelters` |
+| 9 | Live winter data: shelters, cold, warm places, districts, `/v1/winter`, `/v1/winter/city`, `/v1/winter/shelters` |
 | 10 | Watch cold glance, cold minutes, check-in, and alerts to confirmed contacts by SES email and SNS push |
 | 11 | All-Delhi district map with 3D drill-down, winter home, shelter popups, emergency contacts, Hindi |
 

@@ -17,6 +17,7 @@ import {
 } from "../repo/dynamo";
 import { EventBridgePublisher, MemoryEventPublisher } from "../services/events";
 import { SnsPushSender } from "../services/push";
+import { s3Shelters } from "../repo/shelters";
 import { type AppContext, configFromEnv, defaultIds } from "../app/context";
 
 import type { CityId } from "../../../lib/cities/registry";
@@ -44,6 +45,7 @@ export function contextFromEnv(env: NodeJS.ProcessEnv = process.env): AppContext
   const pairing = table("PAIRING_TABLE");
   const air = table("AIR_TABLE");
   const bus = table("EVENT_BUS_NAME");
+  const winter = table("WINTER_BUCKET");
   const location = config.routing === "amazon-location" ? new AmazonLocationRoutingProvider() : null;
   return {
     config,
@@ -60,6 +62,7 @@ export function contextFromEnv(env: NodeJS.ProcessEnv = process.env): AppContext
     fallbackRouting: (city, aqi) => new ZoneGraphRoutingProvider(city, aqi),
     // One route per trip (no alternatives): ClearAir does not suggest street-by-street "cleaner routes".
     tripRouter: config.routing === "amazon-location" ? amazonTripRouter(new AmazonLocationRoutingProvider(undefined, 0)) : undefined,
+    shelters: winter ? s3Shelters(winter) : undefined,
     push: config.push.sandboxArn || config.push.productionArn || config.push.fcmArn ? new SnsPushSender() : undefined,
     ...defaultIds,
   };

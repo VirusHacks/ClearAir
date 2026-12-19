@@ -412,7 +412,7 @@ Done when the Stage 8 acceptance criteria are met. Record evidence and unresolve
 ```text
 Implement only ClearAir Stage 9. Follow prompt.md "Rules for every stage". Read docs/superpowers/specs/2026-12-19-winter-safety-design.md, docs/PRODUCT_ROADMAP.md Stage 9, and "Winter safety rules" in docs/EXPERIENCE.md.
 
-Goal: the backend knows tonight's cold for any point and district in Delhi, every DUSIB shelter with last night's occupancy, warm public places and the helplines, and serves them through /v1/winter, /v1/city and /v1/shelters (cloud) and matching Next.js routes (local).
+Goal: the backend knows tonight's cold for any point and district in Delhi, every DUSIB shelter with last night's occupancy, warm public places and the helplines, and serves them through /v1/winter, /v1/winter/city and /v1/winter/shelters (cloud) and matching Next.js routes (local).
 
 Read first: lib/live-data/sources/open-meteo.ts, lib/live-data/snapshot.ts, cloud/functions/handlers/air-ingest.ts, cloud/functions/app/public.ts, cloud/lib/app-stack.ts (routes, throttling, schedules), app/api/trip/route.ts, lib/plan/handler.ts, scripts/delhi/fetch-metro.ts.
 
@@ -427,14 +427,14 @@ Tasks (tests first for every rule and parser):
 5. Warm places: scripts/delhi/fetch-warm-places.ts. 24-hour hospitals, metro and railway stations, gurdwaras from OpenStreetMap, written to data/delhi-warm-places.json with source and date.
 6. Endpoints:
    - GET /v1/winter?at=lat,lon: cold now and tonight, level, nearest 5 shelters and 5 warm places with distance, helplines.
-   - GET /v1/city: per district, tonight's minimum, feels-like, level, shelter count, beds used last night.
-   - GET /v1/shelters: a compact list.
+   - GET /v1/winter/city: per district, tonight's minimum, feels-like, level, shelter count, beds used last night.
+   - GET /v1/winter/shelters: a compact list.
    All public and throttled like /v1/trip. Reject more than 3 decimals and points outside Delhi. Never log coordinates. Next.js routes with the same contract for local development, and a development-only fixture switch labelled as test data.
 7. Add a `cold` block to TripAnswer (feels-like range, cold minutes outdoors, advice) without changing existing fields. The watch and phone keep working.
 
 Done when:
 - All web and cloud checks pass with the new tests.
-- With the dev server running, show the JSON for /v1/winter at India Gate and at a point in an outer district, /v1/city, and a trip with its cold block.
+- With the dev server running, show the JSON for /v1/winter at India Gate and at a point in an outer district, /v1/winter/city, and a trip with its cold block.
 - Stopping DUSIB access (simulated) still returns the last good shelters with their age.
 - data/delhi-districts.json, data/delhi-shelters.json (with the unmatched list) and data/delhi-warm-places.json exist with source and date.
 
