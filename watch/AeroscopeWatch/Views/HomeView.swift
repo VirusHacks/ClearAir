@@ -23,9 +23,9 @@ struct HomeView: View {
                         Text(action).font(.footnote)
                     }
                     Text(card.fog).font(.footnote).foregroundStyle(.cyan)
-                    Text(card.source).font(.caption2).foregroundStyle(.secondary)
                     if let cold = answer.cold, cold.layers { Label(cold.text, systemImage: "snowflake").font(.footnote) }
                     ColdCard()
+                    Text(card.source).font(.caption2).foregroundStyle(.secondary)
                     Button(model.trip == nil ? "Start Trip" : "View Trip") {
                         if model.trip == nil { model.startCommute() }
                         showTrip()

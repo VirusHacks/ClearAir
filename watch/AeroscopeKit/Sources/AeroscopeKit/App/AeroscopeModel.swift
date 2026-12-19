@@ -1319,6 +1319,8 @@ extension AeroscopeModel {
             guard id == refreshID else { return }
             answer = fresh
             answerFailed = false
+            // The cold where you are travels with the trip answer.
+            await refreshWinter()
             if trip?.phase == .active {
                 if commute.fixture == nil { deps.location.requestFix() }
                 else { sampleCommute(index: Int(trip?.lastSample?.zoneId ?? "") ?? 0) }

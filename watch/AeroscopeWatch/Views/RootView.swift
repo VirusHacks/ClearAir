@@ -17,7 +17,11 @@ struct RootView: View {
             }
             .tabViewStyle(.verticalPage)
         }
-        .fullScreenCover(isPresented: Binding(get: { model.checkIn.state != .idle }, set: { if !$0 { model.dismissCheckIn() } })) {
+        // Closing the question with ✕ is an answer: the wearer is responsive, so it counts as I'm OK.
+        .fullScreenCover(isPresented: Binding(get: { model.checkIn.state != .idle }, set: { shown in
+            guard !shown else { return }
+            if case .asking = model.checkIn.state { model.imOK() } else { model.dismissCheckIn() }
+        })) {
             CheckInView()
         }
         .task {

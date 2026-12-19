@@ -66,7 +66,7 @@ final class SafetyModelTests: XCTestCase {
         await model.prepareCommute()
         location.onUpdate?(LocationFix(point: GeoPoint(lat: 28.61324, lon: 77.22951), at: clock.now, accuracyMeters: 12, simulated: false))
         await model.refreshWinter()
-        let request = try XCTUnwrap(http.requests.first { $0.url?.path == "/v1/winter" })
+        let request = try XCTUnwrap(http.requests.last { $0.url?.path == "/v1/winter" }, "the latest request uses the fix")
         XCTAssertEqual(URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "at" }?.value, "28.613,77.230")
         XCTAssertEqual(request.value(forHTTPHeaderField: "x-aeroscope-client"), "watch")
         XCTAssertEqual(model.winter?.district.name, "New Delhi")
