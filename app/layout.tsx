@@ -31,12 +31,20 @@ const newsreader = Newsreader({
 export const metadata: Metadata = {
   title: PHONE.title,
   description: PHONE.description,
+  applicationName: PHONE.brand,
+  appleWebApp: { capable: true, title: PHONE.brand, statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#ece9e2",
+  viewportFit: "cover",
+  // The planner's canvas in each scheme (components/plan/planner.css).
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#edf3f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#07151f" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
