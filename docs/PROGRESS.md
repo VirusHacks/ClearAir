@@ -285,3 +285,45 @@ Done in one session at the user's request ("continue with all the UI stages"). S
 - No physical phone, screen-reader session or participant walkthrough (Stage 8's user research) was done. Those need people and devices.
 - Desktop is a centred phone column, not a two-pane layout.
 - Stage 7 (deploy, recorded mornings) is still to do, with approval for every AWS action.
+
+## Stage 9 — Live winter data (2026-12-19)
+
+The backend now answers for winter cold across all of Delhi. Plan: `docs/superpowers/plans/2026-12-19-stage-9-live-winter-data.md`. Design: `docs/superpowers/specs/2026-12-19-winter-safety-design.md`.
+
+- **Cold.** `LiveSnapshot.cold` holds an hourly forecast (temperature, feels-like, wind) and tonight's minimum, 18:00–08:00 IST, for each of Delhi's 13 districts. It comes from one Open-Meteo request per snapshot, at district centres only, so no person's location reaches a third party. Levels in `lib/cold/level.ts` use IMD's absolute criteria (≤ 4 °C cold wave, ≤ 2 °C severe), "cold" at or below 10 °C, and "unknown" without data. Cold never changes AQI or fog (tested).
+- **Districts.** `data/delhi-districts.json` holds 13 districts (OSM admin level 5, simplified, 30 KB), from `scripts/delhi/fetch-districts.ts`. `districtAt` falls back to the nearest centre for border gaps.
+- **Shelters.** `lib/cold/dusib.ts` parses DUSIB's single occupancy page: 383 shelters in six sections, capacity, and 7 days of day and night counts. The popups holding officials' names and phone numbers are cut out before parsing (tested). Locations come once from each detail page (`scripts/delhi/fetch-shelters.ts`, one page per second, cached). DUSIB's map variables are swapped, so values are chosen by range.
+  - **Located: 170 of 383.** Buildings 78/82, porta cabins 92/98, temporary 4/7, tents 9/173. DUSIB publishes blank or 0,0 coordinates for most winter tents. 13 points shared by more than 3 shelters were dropped as placeholders.
+  - Unlocated shelters appear in `/winter/shelters` but are never pinned or offered as "nearest". **Ask DUSIB for tent locations** when arranging permission.
+  - Counts read "N of M beds used on the night of <date> (DUSIB)". DUSIB's 08:30 update usually lacks the previous night, so "last night" would be wrong.
+- **Warm places.** `data/delhi-warm-places.json` holds 422 places: 241 metro, 50 railway, 47 emergency or 24-hour hospitals, 84 gurdwaras (OSM). They are labelled "Public place · check opening hours".
+- **Endpoints**, one handler (`lib/cold/handler.ts`) for both servers:
+  - `/v1/winter?at=` and `/api/winter?at=`: district, cold, nearest 5 located shelters and 5 warm places, helplines (14461, DUSIB WhatsApp, Rain Basera, 112), English and Hindi text, sources
+  - `/winter/city`: every district's minimum, level, shelters, capacity and beds used
+  - `/winter/shelters`: all shelters
+  Rounding and Delhi checks match `/v1/trip`, winter URLs are excluded from Next's dev logs (tested), and `?fixture=cold-wave` (or any air fixture) works in development only.
+  - **Naming change from the plan:** `/v1/city` already existed, so the routes are `/v1/winter/city` and `/v1/winter/shelters`. The docs are updated.
+- **Shelter refresh.** `createShelterLoader` reads DUSIB at most once a day and otherwise serves the last good copy with its age. With no copy ever, it returns null (tested). Locally the copy lives in `.cache/winter/shelters.json`. In AWS, a new `ShelterIngest` Lambda runs `cron(30 3 * * ? *)` (09:00 IST) and writes `winter/shelters.json` to the archive bucket (outside the snapshot lifecycle). The public function reads it with a 10-minute cache.
+- **Trip.** `TripAnswer.cold` holds the feels-like range over the trip's hours in the end districts, cold minutes outdoors when layers are advised, the level and text. All other fields are deep-equal with and without cold (tested), so the glance and watch are unchanged.
+
+### Evidence (live, 19 Dec 2026, ~09:05 IST)
+
+- `curl /api/winter?at=28.613,77.229` through the website, proxied to the local API:
+  - New Delhi, "Cold tonight", now 10.6 °C, feels like 8.9 °C, tonight's minimum 10.7 °C, layers advised
+  - nearest shelters: Bangla Sahib porta cabins 2.5 km ("36 of 50 beds used on the night of 17 Dec"), Nizamuddin Basti 2.6 km, Lodhi Road 2.6 km
+  - nearest warm place: Khan Market metro, 1.2 km
+  - no personal data
+- `at=28.85,77.09` (Narela): Outer North Delhi, minimum 9.5 °C, nearest located shelter Bawana 6.2 km. Outer districts are thinly covered.
+- `/api/winter/city`: 13 districts, minimums 9.5–10.9 °C. Old Delhi has 48 located shelters with 1,431 of 5,780 beds used.
+- `/api/winter/shelters`: 383, with 170 located.
+- `/api/trip` walk from India Gate to CP: `cold` = feels like 8.9–11.8 °C, 40 cold minutes, layers.
+- 4-decimal `at` → 400.
+- When DUSIB is down or its page changes, the last good copy is kept. This is covered by the loader and ingest tests, not simulated live.
+- Web lint (0 warnings), typecheck, 385 tests in 51 files and the Webpack build pass. Cloud typecheck and 134 tests pass. `cdk synth` (local, dummy account id, no AWS calls) shows the three routes, the 09:00 IST rule, `ShelterIngest`, and S3 permissions scoped to `winter/*`.
+
+### Next stage must know
+
+- Use `/winter` for the watch glance, `cold` on the trip answer for nudges, and `/winter/city` plus `/winter/shelters` for the map.
+- Text comes in `{ en, hi }` pairs, so render the language from the response.
+- `sheltersAgeHours` is from DUSIB's own update time. Show it when it's over 36 h (`SHELTER_STALE_HOURS`).
+- Deploying needs nothing new beyond Stage 7's list. The ingest uses the existing archive bucket.
