@@ -1,6 +1,6 @@
 # ClearAir winter safety: design
 
-**Date:** 19 December 2026 · **Status:** awaiting approval · **Builds as:** Stages 9–11 in [prompt.md](../../../prompt.md)
+**Date:** 19 December 2026 · **Status:** approved 19 December 2026 (defaults accepted) · **Builds as:** Stages 9–11 in [prompt.md](../../../prompt.md)
 
 ## Why
 
@@ -113,7 +113,7 @@ ClearAir adds **the cold** next to air and fog, and answers three questions in u
 - DUSIB and IMD permissions are handled by the user. Until DUSIB agrees, the daily fetch is one polite request a day with a generic user agent.
 - Apple: HealthKit and fall-detection entitlements need Apple's approval. The app must work without them.
 
-## Open decisions for the user (defaults used until answered)
+## Decisions (the user approved these defaults on 19 December 2026)
 
 1. **Alert location precision.** The product rule rounds location to about 100 m. *Default:* the alert carries the full GPS fix, only to confirmed contacts, only when an alert fires, deleted from our servers after 24 hours, with explicit consent at setup. This is a deliberate exception to the rounding rule.
 2. **Stage 7 (deploy) timing.** *Default:* after Stage 11, so the full product deploys once.
