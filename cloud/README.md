@@ -115,21 +115,30 @@ Every provider call is charged to a per-provider budget (`lib/live-data/budget.t
 
 ## Deployment
 
-The CDK entry point is `bin/clearair.ts`. Every deployed name comes from `PROJECT` in `lib/config.ts` (`ClearAir-<stage>-*` stacks), so it never collides with Aura's `Aeroscope-*` stacks; the older SAM templates in `infra/` and `watch/backend/` are superseded by it.
+The production stack names start with `ClearAir-prod-` and the region is Mumbai (`ap-south-1`). The CDK entry point is `bin/clearair.ts`. Keep Aura's separate `Aeroscope-*` stacks unchanged.
+
+- **Data** holds the Cognito user pool, on-demand DynamoDB tables and private S3 air archive.
+- **App** exposes the API, schedules air and shelter refreshes, and runs routing, AppSync events and CloudWatch alarms.
+- **Web** serves Next.js from a Lambda function URL. With `webCdn: false`, only the hashed `_next/static/` files are public in the separate web assets bucket. The Delhi packs come from the website origin. CloudFront is optional.
+
+Before the first deployment, create the private `clearair-assets-<account>-ap-south-1` staging bucket, provision the three SecureString parameters listed above and configure the alarm recipient in the ignored `.deploy.env`. The staging bucket is separate from the public static assets. No CDK bootstrap is required.
+
+Run these steps from the repository root. Planning uploads artifacts and creates CloudFormation change sets. Review the proposed actions before each execution. Check that no unexpected removals or replacements are proposed.
 
 ```bash
 cd cloud
 npm ci
-npm run deploy:plan                       # builds the website bundle, synthesizes, uploads assets, prints change sets
-bash scripts/deploy.sh --execute Data     # stateful resources
-npm run deploy:plan && bash scripts/deploy.sh --execute App   # functions, API, schedule, monitoring
-npm run deploy:plan && bash scripts/deploy.sh --execute Web   # website (CloudFront + Lambda)
+npm run deploy:plan
+bash scripts/deploy.sh --execute Data
+
+# Reuse the same checked bundle while creating the dependent stacks.
+SKIP_WEB_BUILD=1 npm run deploy:plan
+bash scripts/deploy.sh --execute App
+
+SKIP_WEB_BUILD=1 npm run deploy:plan
+bash scripts/deploy.sh --execute Web
 ```
 
-Stages live in `cdk.json` (`context.stage` picks the default): **prod** runs in **ap-south-1 (Mumbai)** — the CPCB data service refuses connections from US AWS regions, and Mumbai is closest to the users. Set `webCdn: true` once the account is cleared for CloudFront (new accounts may need an AWS Support verification); until then the site is served from the Lambda function URL.
+For a first launch, set `context.stages.prod.webUrl` in `cdk.json` to the Web stack's `WebUrl` without a trailing slash. Replan and apply the App change set so CORS and generated links use the published origin. Confirm the SNS alarm subscription from the configured inbox. Check `/v1/health` at the API origin and verify the home page, district map, shelter reports and trip results on the website.
 
-Lambda concurrency: new AWS accounts start with a low account-wide limit (10 concurrent executions in ap-south-1 here; an increase to 1,000 has been requested). The design stays within it: domain events reach their consumers through SQS with `maxConcurrency: 2`, and the website's static assets come from S3, leaving the API functions free capacity.
-
-Three stacks: **Data** (Cognito, DynamoDB, S3 archive), **App** (Lambdas, API, EventBridge schedule and bus, AppSync Events, CloudWatch) and **Web** (Next.js on Lambda behind CloudFront). Assets go to the stage's `assetsBucket` (no CDK bootstrap needed).
-
-Review the generated plan before executing it.
+For subsequent code changes run a fresh plan with the web build enabled. The build checks for duplicate public assets, local files and excessive uncompressed size before uploading. Only reuse an existing bundle when the code, account, region and asset prefix are unchanged.
