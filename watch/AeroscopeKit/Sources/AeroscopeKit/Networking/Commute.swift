@@ -29,11 +29,9 @@ public struct SavedCommute: Codable, Hashable, Sendable {
         return request
     }
 
-    public func answer(base: URL, now: Date) async throws -> CommuteAnswer {
-        let session = URLSession(configuration: .ephemeral)
-        defer { session.finishTasksAndInvalidate() }
-        let (data, response) = try await session.data(for: request(base: base, now: now))
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+    public func answer(base: URL, now: Date, send: HTTPSend = SafetyAPI.urlSession) async throws -> CommuteAnswer {
+        let (data, status) = try await send(request(base: base, now: now))
+        guard status == 200 else { throw URLError(.badServerResponse) }
         let answer = try AeroscopeJSON.decoder().decode(CommuteAnswer.self, from: data)
         guard answer.version == 1 else { throw URLError(.cannotDecodeContentData) }
         return answer

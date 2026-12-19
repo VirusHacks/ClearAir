@@ -56,6 +56,10 @@ public final class AeroscopeModel {
         public var bundleId: String
         public var apnsEnvironment: String
         public var requestPushRegistration: () -> Void
+        /// HTTP for the winter glance and check-in alerts.
+        public var safetyHTTP: HTTPSend
+        /// The latest heart rate during the trip, when HealthKit allows it (context for an alert only).
+        public var heartRate: (@MainActor () async -> Double?)?
 
         public init(
             store: FileStore, keychain: KeychainStore, location: LocationProviding, notifier: AlertNotifying,
@@ -68,7 +72,9 @@ public final class AeroscopeModel {
             livePollInterval: Duration = .seconds(2), idlePollInterval: Duration = .seconds(5),
             clock: @escaping @Sendable () -> Date = { Date() }, demoStepInterval: Duration = .seconds(8),
             defaultBaseURL: String? = nil, deviceId: String, bundleId: String, apnsEnvironment: String = "sandbox",
-            requestPushRegistration: @escaping () -> Void = {}
+            requestPushRegistration: @escaping () -> Void = {},
+            safetyHTTP: @escaping HTTPSend = SafetyAPI.urlSession,
+            heartRate: (@MainActor () async -> Double?)? = nil
         ) {
             self.store = store
             self.keychain = keychain
@@ -89,6 +95,8 @@ public final class AeroscopeModel {
             self.bundleId = bundleId
             self.apnsEnvironment = apnsEnvironment
             self.requestPushRegistration = requestPushRegistration
+            self.safetyHTTP = safetyHTTP
+            self.heartRate = heartRate
         }
     }
 
@@ -124,7 +132,7 @@ public final class AeroscopeModel {
     public private(set) var snapshot: ReadingSnapshot?
     public private(set) var issue: ReadingIssue?
     public private(set) var isRefreshing = false
-    public private(set) var trip: Trip?
+    public internal(set) var trip: Trip?
     public private(set) var recentTrips: [TripSummary]
     public private(set) var alerts: [PollutionAlert]
     public var presentedAlertId: String?
@@ -146,19 +154,38 @@ public final class AeroscopeModel {
 
     // MARK: Private
 
-    @ObservationIgnored private let deps: Dependencies
+    @ObservationIgnored let deps: Dependencies
     @ObservationIgnored private let demoBackend: DemoBackend
     @ObservationIgnored private var liveBackend: (any AeroscopeBackend)?
     @ObservationIgnored private var pushToken: String?
     @ObservationIgnored private var inFlight: Set<UUID> = []
     @ObservationIgnored private var demoTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
-    @ObservationIgnored private let tokens: TokenStore
+    @ObservationIgnored let tokens: TokenStore
     @ObservationIgnored private var pairingTask: Task<Void, Never>?
     @ObservationIgnored private var clientConfig: ClientConfig?
 
     public private(set) var commute: SavedCommute?
     public private(set) var answer: CommuteAnswer?
+    // Winter safety (SafetyModel.swift). The location fix lives only in memory.
+    public internal(set) var winter: WinterAnswer?
+    public internal(set) var checkIn = CheckInMachine()
+    public internal(set) var showColdNudge = false
+    public internal(set) var checkInNoContacts = false
+    public internal(set) var checkInRateLimited = false
+    public internal(set) var confirmedContacts: Int?
+    @ObservationIgnored var coldTracker = ColdTracker()
+    @ObservationIgnored var safetyFix: LocationFix?
+    @ObservationIgnored var movedAnchor: GeoPoint?
+    @ObservationIgnored var lastMovedAt: Date?
+    public var wearerName: String {
+        get { deps.store.load(String.self, key: "clearair.wearer") ?? "" }
+        set { deps.store.save(String(newValue.prefix(40)), key: "clearair.wearer") }
+    }
+    public var checkInEnabled: Bool {
+        get { deps.store.load(Bool.self, key: "clearair.checkin") ?? true }
+        set { deps.store.save(newValue, key: "clearair.checkin") }
+    }
     public private(set) var answerFailed = false
     @ObservationIgnored private let plannerOnly: Bool
     @ObservationIgnored private var refreshID = UUID()
@@ -1253,7 +1280,7 @@ public final class AeroscopeModel {
 
     // MARK: Persistence
 
-    private func saveTrip() { deps.store.save(trip, key: Keys.trip) }
+    func saveTrip() { deps.store.save(trip, key: Keys.trip) }
     private func saveAlerts() { deps.store.save(alerts, key: Keys.alerts) }
 }
 
@@ -1264,7 +1291,9 @@ extension AeroscopeModel {
         guard plannerOnly, !started else { return }
         started = true
         deps.location.onUpdate = { [weak self] fix in
-            guard let self, self.trip?.phase == .active else { return }
+            guard let self else { return }
+            self.noteFix(fix)
+            guard self.trip?.phase == .active else { return }
             self.sampleCommute(index: self.answer?.nearest(fix.point))
         }
         deps.location.onFailure = { [weak self] _ in self?.sampleCommute(index: nil) }
@@ -1286,7 +1315,7 @@ extension AeroscopeModel {
         let id = UUID()
         refreshID = id
         do {
-            let fresh = try await commute.answer(base: base, now: now)
+            let fresh = try await commute.answer(base: base, now: now, send: deps.safetyHTTP)
             guard id == refreshID else { return }
             answer = fresh
             answerFailed = false
@@ -1309,6 +1338,7 @@ extension AeroscopeModel {
                           originZoneId: nil, destinationZoneId: nil, destinationName: nil, plannedZoneIds: [])
         saveTrip()
         deps.haptics.play(.start)
+        startSafety()
         beginSampling()
     }
 
