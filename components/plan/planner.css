@@ -336,3 +336,45 @@
 .ca-surface .ca-ends .ca-note {
   font-weight: 450;
 }
+
+/* Desktop: the same four tasks as top links; the scrolling page and map panels start below them. */
+@media (min-width: 900px) {
+  .ca-map {
+    --top-nav: 60px;
+  }
+  .ca-nav {
+    top: 0;
+    bottom: auto;
+    left: 0;
+    transform: none;
+    width: 100%;
+    height: var(--top-nav);
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .ca-nav button {
+    flex-direction: row;
+    gap: 8px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+  .ca-shell:has(.ca-nav) > .ca-scroll {
+    margin-top: var(--top-nav);
+    height: calc(100% - var(--top-nav));
+    scroll-padding-block: 12px;
+  }
+  .ca-shell:has(.ca-nav) .ca-page {
+    padding-bottom: 40px;
+  }
+  .ca-overlay:has(.ca-nav) > .ca-top {
+    top: calc(var(--top-nav) + 12px);
+  }
+  .ca-overlay:has(.ca-nav) > .ca-bottom {
+    bottom: 12px;
+  }
+}

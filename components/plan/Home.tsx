@@ -196,13 +196,44 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
 }
 
 export function Me({ nav, removed }: { nav: Controls["nav"]; removed: boolean }) {
-  const lang = useWinter((s) => s.lang);
+  const w = useWinter();
+  const t = winterCopy(w.lang);
+  // Grouped by task: the watch, who it alerts, how ClearAir reads, and what this browser keeps.
   return (
     <>
-      <h1>{winterCopy(lang).entry.settings}</h1>
+      <h1>{t.entry.settings}</h1>
       <section className="ca-surface">
+        <h2>{HOME.watch}</h2>
+        <button id="ca-watch" className="ca-row mt-2" onClick={() => nav.open("watch")}>
+          <Watch size={18} />
+          {WATCH.connect}
+          <ChevronRight className="ml-auto" size={17} />
+        </button>
+        <p className="ca-note mt-2">{HISTORY.where}</p>
+      </section>
+      <section className="ca-surface mt-4">
+        <h2>{t.contacts.title}</h2>
+        <p className="ca-note mt-1">{t.contacts.summary}</p>
+        <button id="ca-contacts" className="ca-row mt-2" onClick={() => nav.open("contacts")}>
+          <ShieldAlert size={18} />
+          {t.contacts.manage}
+          <ChevronRight className="ml-auto" size={17} />
+        </button>
+      </section>
+      <section className="ca-surface mt-4">
+        <h2>{t.entry.language}</h2>
+        <div className="ca-options mt-2" role="group" aria-label={t.entry.language}>
+          {(["en", "hi"] as const).map((lang) => (
+            <button key={lang} className="ca-chip" aria-pressed={w.lang === lang} onClick={() => w.setLang(lang)} lang={lang}>
+              {lang === "en" ? "English" : "हिंदी"}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="ca-surface mt-4">
         <h2>{HOME.local}</h2>
         <p className="my-3">{HOME.storage}</p>
+        <p className="ca-note mb-2">{HOME.separate}</p>
         <button id="ca-remove" className="ca-row" onClick={() => nav.open("remove")}>
           <Trash2 size={18} />
           {HOME.remove}
@@ -213,23 +244,6 @@ export function Me({ nav, removed }: { nav: Controls["nav"]; removed: boolean })
             {HOME.removed}
           </p>
         )}
-      </section>
-      <section className="ca-surface mt-4">
-        <h2>{winterCopy(lang).contacts.title}</h2>
-        <button id="ca-contacts" className="ca-row mt-2" onClick={() => nav.open("contacts")}>
-          <ShieldAlert size={18} />
-          {winterCopy(lang).contacts.title}
-          <ChevronRight className="ml-auto" size={17} />
-        </button>
-      </section>
-      <section className="ca-surface mt-4">
-        <h2>{HOME.watch}</h2>
-        <button id="ca-watch" className="ca-row mt-2" onClick={() => nav.open("watch")}>
-          <Watch size={18} />
-          {WATCH.connect}
-          <ChevronRight className="ml-auto" size={17} />
-        </button>
-        <p className="ca-note mt-2">{HISTORY.where}</p>
       </section>
     </>
   );

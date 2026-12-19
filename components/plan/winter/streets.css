@@ -339,3 +339,9 @@
     height: 260px;
   }
 }
+/* Desktop: the task links sit on top, so the scene fills the space below them. */
+@media (min-width: 900px) {
+  .ca-map .ca-streets {
+    inset: var(--top-nav) 0 0;
+  }
+}

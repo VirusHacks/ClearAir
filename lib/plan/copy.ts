@@ -310,13 +310,14 @@ export function schoolWindow(now: string) {
 }
 
 export const JOURNEY = {
+  controls: "Controls", time: "Air at another time", timeNote: "Playback pauses while you choose a time.",
   winter: "Winter mist", mistNote: "Winter illustration · 100 m visibility",
   preview: "Preview my journey", loading: "Finding mapped streets…", exit: "Back to trip",
   error: "No connected street preview here. Try two different places in central Delhi.",
   street: "Street", follow: "Follow", above: "Aerial", rail: "Metro overview",
   play: "Play", pause: "Pause", replay: "Replay", speed: "Playback speed", seek: "Journey progress",
   estimate: "Estimated streets · illustrative scenery", road: "Central Delhi", view: "Camera view",
-  air: "Compare air", airLabel: "Air", sample: "Nearest trip sample", worst: "Trip worst",
+  sample: "Nearest trip sample", worst: "Trip worst",
   layers: "How to show the air", natural: "Natural", particles: "Particles", aqiLayer: "AQI",
   naturalNote: "Haze follows PM2.5 on your trip. How it really looks depends on light and weather.",
   particlesNote: "Particles are illustrative: more of them means more PM2.5, not a count.",
@@ -324,7 +325,7 @@ export const JOURNEY = {
   gap: "No reading near this street", noReading: "No reliable reading here",
   worstHere: "Trip worst · this street is away from the planned line",
   mode: (name: string) => `${name} · preview`, metro: "Metro · schematic between stations",
-  back: "Back to trip", playback: "Playback",
+  back: "Back to trip",
   note: "This preview follows nearby mapped streets. The trip planner estimates its route separately. Air comes from the nearest trip sample or the trip’s worst reading where the paths diverge. Use a navigation app for directions.",
 };
 
@@ -368,7 +369,8 @@ export const HOME = {
   local: "On this device", watch: "Apple Watch",
   storage: "This browser remembers your manual pins, saved places, recent public places, travel mode and departure time. Your searches, device location and answers aren’t saved.",
   remove: "Remove local data", confirm: "Remove data", removed: "Your plan and saved places were removed.",
-  warning: "Remove this plan, saved places and recent places from this browser? This won’t change a paired watch.",
+  warning: "Remove this plan, saved places and recent places from this browser? This won’t change a paired watch or your emergency contacts.",
+  separate: "Your watch pairing and emergency contacts live with your account, not in this browser. Manage them above.",
   watchHint: "Plan a trip first to send it to your watch.",
   loadingMap: "Loading the Delhi map…",
   savedHint: "Choose a destination to save it for next time.",
