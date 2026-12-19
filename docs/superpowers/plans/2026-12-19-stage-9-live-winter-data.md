@@ -20,7 +20,7 @@
 - Every user-facing sentence lives in `lib/cold/copy.ts`, with English and Hindi.
 - Cold levels use IMD absolute criteria: overnight minimum ≤ 4 °C is a cold wave, ≤ 2 °C a severe cold wave; feels-like ≤ 10 °C triggers the layers advice. These are named constants in `lib/cold/config.ts`. Without data the level is `"unknown"`, never mild.
 - Cold never changes an AQI value or a fog level.
-- Shelter text: "N of M beds used last night (DUSIB, date)". Never "free" or "available now". Never store or return names or phone numbers of caretakers or officials.
+- Shelter text: "N of M beds used on the night of <date> (DUSIB)". Never "free" or "available now". Never store or return names or phone numbers of caretakers or officials.
 - A shelter is pinned (`location` set) only when DUSIB's own map gives a point inside Delhi that isn't shared by more than 3 shelters. Otherwise it is listed under its district with `location: null` and no distance.
 - DUSIB is fetched once a day, with a generic user agent. On failure, serve the last good copy with `reportedAt` and an `ageHours`, never blank.
 - Deployed names come from `PROJECT` (`cloud/lib/config.ts`). No AWS actions.

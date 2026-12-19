@@ -29,7 +29,7 @@ describe("cold level", () => {
 describe("cold copy", () => {
   it("states last night's use with its date and source, in both languages", () => {
     const en = COLD_TEXT.bedsLastNight(27, 110, "2026-12-18", "en");
-    expect(en).toContain("27 of 110 beds used last night");
+    expect(en).toBe("27 of 110 beds used on the night of 18 Dec (DUSIB)");
     expect(en).toContain("18 Dec");
     expect(en).toContain("DUSIB");
     expect(COLD_TEXT.bedsLastNight(27, 110, "2026-12-18", "hi")).toContain("27");

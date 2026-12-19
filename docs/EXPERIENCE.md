@@ -66,7 +66,7 @@ Design: [winter safety design](superpowers/specs/2026-12-19-winter-safety-design
 
 **Cold level** from the forecast overnight minimum and feels-like (apparent temperature), using IMD's absolute criteria: minimum 4 °C or below is a cold wave, 2 °C or below a severe cold wave. Feels-like at or below 10 °C on a trip gives "Wear layers; cover your head and hands". Without a forecast the level is "Unknown", never "Mild".
 
-**Shelters.** Show DUSIB's name and type, the capacity, and "N of M beds used last night (DUSIB, date)". Never "beds free now". Women's and family shelters are labelled. Say "Call 14461 before going". If the data is more than 36 hours old, say how old it is. Never show caretakers' or officials' personal phone numbers.
+**Shelters.** Show DUSIB's name and type, the capacity, and "N of M beds used on the night of <date> (DUSIB)". Never "beds free now". Women's and family shelters are labelled. Say "Call 14461 before going". If the data is more than 36 hours old, say how old it is. Never show caretakers' or officials' personal phone numbers.
 
 **Warm places** (24-hour hospitals, metro and railway stations, gurdwaras from OpenStreetMap): "Public place · check opening hours". They are never presented as a shelter.
 

@@ -21,8 +21,8 @@ export const COLD_TEXT = {
   layers: (lang: Lang) => (lang === "hi" ? "गर्म कपड़ों की परतें पहनें; सिर और हाथ ढकें" : "Wear layers; cover your head and hands"),
   bedsLastNight: (used: number, capacity: number, dateIso: string, lang: Lang) =>
     lang === "hi"
-      ? `कल रात ${capacity} में से ${used} बिस्तर इस्तेमाल हुए (DUSIB, ${day(dateIso, lang)})`
-      : `${used} of ${capacity} beds used last night (DUSIB, ${day(dateIso, lang)})`,
+      ? `${day(dateIso, lang)} की रात ${capacity} में से ${used} बिस्तर इस्तेमाल हुए (DUSIB)`
+      : `${used} of ${capacity} beds used on the night of ${day(dateIso, lang)} (DUSIB)`,
   noReport: (lang: Lang) => (lang === "hi" ? "इस हफ़्ते की कोई रिपोर्ट नहीं" : "No report this week"),
   callFirst: (lang: Lang) => (lang === "hi" ? "जाने से पहले 14461 पर फ़ोन करें" : "Call 14461 before going"),
   source: (lang: Lang) => (lang === "hi" ? "पूर्वानुमान · Open-Meteo" : "Forecast · Open-Meteo"),

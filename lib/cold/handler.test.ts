@@ -35,7 +35,7 @@ describe("winter answer", () => {
     expect(body.text.level.en).toBe("Cold wave tonight");
     expect(body.text.level.hi).toBeTruthy();
     expect(body.shelters.map((s) => s.nsid)).toEqual([2, 1]);
-    expect(body.shelters[1].lastNightText.en).toContain("66 of 150 beds used last night");
+    expect(body.shelters[1].lastNightText.en).toBe("66 of 150 beds used on the night of 18 Dec (DUSIB)");
     expect(body.shelters[0].lastNightText.en).toBe("No report this week");
     expect(body.warmPlaces).toHaveLength(5);
     expect(body.warmPlaces[0].distanceKm).toBeLessThanOrEqual(body.warmPlaces[4].distanceKm);

@@ -492,7 +492,7 @@ Read first: components/plan/ (Planner, Home, AnswerCard, TripControls), app/map/
 
 Tasks:
 1. Home: tonight's cold (feels like, level, forecast source and age) with two big buttons, Find a warm place near me and Help someone in the cold. The trip card gains the cold line.
-2. Warm places list: nearest shelters (type, "N of M beds used last night · date", women and family labels), then public warm places. Call 14461, WhatsApp, Directions (opens Google Maps). Location stays opt-in, with a district picker fallback.
+2. Warm places list: nearest shelters (type, "N of M beds used on the night of <date>", women and family labels), then public warm places. Call 14461, WhatsApp, Directions (opens Google Maps). Location stays opt-in, with a district picker fallback.
 3. Help someone: Call 14461, DUSIB WhatsApp, Rain Basera app, what to say, and stay nearby if safe. Nothing stored.
 4. City map:
    - Level 1, all of Delhi: district outlines from data/delhi-districts.json and a light base (major roads, Yamuna, terrain) under 3 MB. Each district shows tonight's minimum, shelter count and beds used last night.
