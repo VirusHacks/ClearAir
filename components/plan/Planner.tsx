@@ -15,6 +15,7 @@ import { HOME, JOURNEY, PHONE, PLACES } from "@/lib/plan/copy";
 import { DELHI_VIEW } from "@/components/world/geo/city";
 import { Home, Me, Trips } from "./Home";
 import { CityOverview } from "./winter/CityOverview";
+import { useGeoPack } from "@/store/geo-pack";
 import { Endpoints, PlaceList, TripSheet, selectPoint, type Controls } from "./TripControls";
 import { useNavigation, type Tab } from "./useNavigation";
 import { useMapPicker, usePlanner } from "./usePlanner";
@@ -198,6 +199,10 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
   const nav = useNavigation(p.cancelLocation);
   const { tab, view, pick } = nav.screen;
   const onMap = (tab === "explore" && !!nav.screen.map3d) || !!pick || !!view;
+  // Trips live in the central pilot: its pack is the one shown when picking, comparing or previewing.
+  useEffect(() => {
+    if (pick || view) useGeoPack.getState().setPack("central");
+  }, [pick, view]);
   const [removed, setRemoved] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const journey = useJourney((s) => s.status);

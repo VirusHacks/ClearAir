@@ -9,6 +9,7 @@ import { OVERVIEW_BOX, districtPath, linePath, project } from "@/lib/cold/overvi
 import { directions, districtPoint } from "@/lib/cold/winter-ui";
 import { packFor } from "@/lib/cities/district-packs";
 import { useWinter } from "@/store/winter";
+import { useGeoPack } from "@/store/geo-pack";
 import type { Controls } from "../TripControls";
 
 interface CityDistrict {
@@ -135,7 +136,7 @@ export function CityOverview({ p, nav }: Controls) {
           <div className="ca-cold-actions">
             <button className="ca-primary" onClick={() => { void w.loadDistrict(sel.id); nav.open("warm"); }}><Flame size={18} />{t.city.warmHere}</button>
             {pack ? (
-              <button className="ca-chip" onClick={() => nav.go({ tab: "explore", map3d: true })}><Box size={18} />{t.city.open3d}</button>
+              <button className="ca-chip" onClick={() => { useGeoPack.getState().setPack(pack.id); nav.go({ tab: "explore", map3d: true }); }}><Box size={18} />{t.city.open3d}</button>
             ) : (
               <p className="ca-note">{t.city.no3d}</p>
             )}

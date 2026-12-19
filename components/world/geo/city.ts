@@ -95,3 +95,12 @@ export const DELHI_VIEW: GeoCityView = {
   attribution: "© OpenStreetMap contributors · AWS Terrain Tiles",
 };
 
+
+/** The Delhi view for a district pack: same projection as the pilot, its own assets and overview. */
+export function delhiPackView(pack: { id: string; asset: string; bounds: { minLat: number; maxLat: number; minLon: number; maxLon: number } }): GeoCityView {
+  if (pack.id === "central") return DELHI_VIEW;
+  const lat = (pack.bounds.minLat + pack.bounds.maxLat) / 2;
+  const lon = (pack.bounds.minLon + pack.bounds.maxLon) / 2;
+  const [x, z] = delhiToWorld(lat - 0.004, lon);
+  return { ...DELHI_VIEW, base: pack.asset, home: { target: [x, 0, z], distance: 1900, polar: 0.62, azimuth: 0.18 } };
+}

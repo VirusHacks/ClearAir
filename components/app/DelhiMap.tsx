@@ -8,7 +8,9 @@ import { PHONE } from "@/lib/plan/copy";
 import { useJourney } from "@/store/journey";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
 import { airView, usePlanStore } from "@/store/plan-store";
-import { DELHI_VIEW } from "../world/geo/city";
+import { delhiPackView } from "../world/geo/city";
+import { PACKS } from "@/lib/cities/district-packs";
+import { useGeoPack } from "@/store/geo-pack";
 import { MapLabels } from "./MapLabels";
 
 const GeoCanvas = dynamic(() => import("../world/geo/GeoCanvas"), { ssr: false });
@@ -27,6 +29,8 @@ export default function DelhiMap() {
     return () => cancelAnimationFrame(id);
   }, []);
   const unavailable = webgl === false || !!error;
+  const packId = useGeoPack((s) => s.pack);
+  const view = delhiPackView(PACKS.find((p) => p.id === packId) ?? PACKS[0]);
   return (
     <main className="ca-map fixed inset-0 overflow-hidden">
       <Planner unavailable={unavailable}>
@@ -37,7 +41,7 @@ export default function DelhiMap() {
         {!unavailable && webgl && (
           <>
             <div className="absolute inset-0 z-10" aria-hidden>
-              <GeoCanvas city={DELHI_VIEW} store={useDelhiMapStore} fallbackText={PHONE.noMap} />
+              <GeoCanvas key={packId} city={view} store={useDelhiMapStore} fallbackText={PHONE.noMap} />
             </div>
             {!preview && (
               <div className="pointer-events-none absolute inset-0 z-[15] overflow-hidden">

@@ -6,12 +6,12 @@
  * underground here) and stations, schools and offices are kept.
  */
 import { DELHI_GEO_BOUNDS as B, DELHI_ORIGIN } from "../../../lib/cities/delhi-bounds.ts";
-import { createProjection } from "../../../lib/cities/projection.ts";
+import { createProjection, type GeoBounds } from "../../../lib/cities/projection.ts";
 import type { GeoCityConfig } from "./types.ts";
 
-const BOX = `${B.minLat},${B.minLon},${B.maxLat},${B.maxLon}`;
-
-const LAYERS: Record<string, string> = {
+const layersFor = (b: GeoBounds): Record<string, string> => {
+const BOX = `${b.minLat},${b.minLon},${b.maxLat},${b.maxLon}`;
+return {
   water: `(
     way["natural"="water"](${BOX}); relation["natural"="water"](${BOX});
     way["waterway"="riverbank"](${BOX}); way["landuse"="reservoir"](${BOX}); relation["landuse"="reservoir"](${BOX});
@@ -40,16 +40,22 @@ const LAYERS: Record<string, string> = {
   /** Campuses: buildings inside them are highlighted as schools. */
   schools: `nwr["amenity"~"^(school|college|university|kindergarten)$"](${BOX});`,
 };
+};
 
-export const DELHI_GEO: GeoCityConfig = {
-  id: "delhi",
-  name: "Delhi",
-  bounds: B,
-  buildingBounds: B,
+/**
+ * One Delhi area: the pilot, or a district pack. Every area shares the pilot's
+ * origin, so trip lines, stations and air drawn in world units line up in any pack.
+ */
+export function delhiArea(id: string, name: string, b: GeoBounds): GeoCityConfig {
+  return {
+  id,
+  name,
+  bounds: b,
+  buildingBounds: b,
   origin: DELHI_ORIGIN,
-  projection: createProjection(DELHI_ORIGIN, B),
-  cacheDir: ".cache/geo/delhi",
-  outDir: "public/geo/delhi",
+  projection: createProjection(DELHI_ORIGIN, b),
+  cacheDir: `.cache/geo/${id}`,
+  outDir: `public/geo/${id}`,
   groundRows: 2048,
   smallGround: false,
   groundSaturation: 0.55,
@@ -63,7 +69,7 @@ export const DELHI_GEO: GeoCityConfig = {
   gzipBinaries: true,
   // An inland box: lines stop at its edge instead of hanging off the map.
   clipLinesToBounds: true,
-  layers: LAYERS,
+  layers: layersFor(b),
   pointLayers: ["stations"],
   features: {
     coast: false,
@@ -82,4 +88,12 @@ export const DELHI_GEO: GeoCityConfig = {
     "© OpenStreetMap contributors (ODbL): roads, rail and metro, buildings, schools, land use, water",
     "Terrain: AWS Terrain Tiles (Mapzen terrarium; SRTM and other public sources)",
   ],
+  };
+}
+
+export const DELHI_GEO: GeoCityConfig = delhiArea("delhi", "Delhi", B);
+
+/** District packs built so far (lib/cities/district-packs.ts lists them for the app). */
+export const DELHI_DISTRICT_PACKS: Record<string, GeoCityConfig> = {
+  "delhi-east-delhi": delhiArea("delhi-east-delhi", "East Delhi", { minLat: 28.576, maxLat: 28.674, minLon: 77.235, maxLon: 77.342 }),
 };
