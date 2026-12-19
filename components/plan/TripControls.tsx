@@ -202,7 +202,7 @@ export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavail
       {panel==="manage" && <SavedPlaces p={p} nav={nav}/>}
       {panel==="compare" && <CompareTrips p={p} nav={nav}/>}
       {panel==="share" && <SharePreview p={p} nav={nav}/>}
-      {panel==="warm" && <WarmPlaces/>}
+      {panel==="warm" && <WarmPlaces fromMap={nav.screen.tab === "explore"}/>}
       {panel==="help" && <HelpSomeone/>}
       {panel==="contacts" && <Contacts/>}
       {panel === "mode" && (

@@ -1,164 +1,298 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { BedDouble, Box, Flame, Navigation, Phone, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BedDouble, Box, Building2, ChevronRight, Flame, Languages, MapPinned } from "lucide-react";
+import dynamic from "next/dynamic";
 import overview from "@/data/delhi-overview.json";
-import { winterCopy } from "@/lib/cold/copy";
+import { COLD_TEXT, winterCopy } from "@/lib/cold/copy";
 import { DISTRICTS } from "@/lib/cold/districts";
 import { OVERVIEW_BOX, districtPath, linePath, project } from "@/lib/cold/overview";
-import { directions, districtPoint } from "@/lib/cold/winter-ui";
+import { districtPoint, forecastAge } from "@/lib/cold/winter-ui";
+import { districtReport, publicPins, type CityPin } from "@/lib/cold/city-places";
+import type { cityWinterResponse, sheltersResponse } from "@/lib/cold/handler";
 import { packFor } from "@/lib/cities/district-packs";
 import { useWinter } from "@/store/winter";
 import { useGeoPack } from "@/store/geo-pack";
 import type { Controls } from "../TripControls";
+import { CityPinCard } from "./CityPinCard";
+import "./streets.css";
 
-interface CityDistrict {
-  id: string;
-  name: string;
-  cold: { level: string; minTonightC: number | null; feelsLikeC: number | null } | null;
-  levelText: { en: string; hi: string };
-  shelters: number;
-  capacity: number;
-  usedLastNight: number;
+const DistrictView = dynamic(() => import("./DistrictView"), { ssr: false, loading: StreetLoading });
+function StreetLoading() {
+  const t = winterCopy(useWinter((s) => s.lang));
+  return (
+    <div className="ca-surface" role="status">
+      {t.city.loading}
+    </div>
+  );
 }
-interface Pin {
-  nsid: number;
-  name: string;
-  location: { lat: number; lon: number } | null;
-  lastNightText: { en: string; hi: string };
-}
-
+type City = Awaited<ReturnType<typeof cityWinterResponse>>;
+type Report = Awaited<ReturnType<typeof sheltersResponse>>;
 const roads = overview.roads.map((l) => linePath(l as [number, number][])).join("");
 const river = overview.river.map((l) => linePath(l as [number, number][])).join("");
+const districts = DISTRICTS.map((d) => ({ ...d, path: districtPath(d), at: project(districtPoint(d.id)) }));
+const extent = "0 0 " + OVERVIEW_BOX.width + " " + OVERVIEW_BOX.height;
 
-/**
- * All of Delhi at a glance, without WebGL: each district's cold tonight and
- * its night shelters. Tap a district for its summary, its warm places, or 3D.
- */
 export function CityOverview({ p, nav, unavailable = false }: Controls & { unavailable?: boolean }) {
-  const w = useWinter();
-  const t = winterCopy(w.lang);
-  const [city, setCity] = useState<CityDistrict[] | null>(null);
-  const [pins, setPins] = useState<Pin[]>([]);
+  const w = useWinter(),
+    t = winterCopy(w.lang);
+  const [city, setCity] = useState<City | null>(null);
+  const [report, setReport] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [pin, setPin] = useState<Pin | null>(null);
-  const q = p.fixture ? `?fixture=${encodeURIComponent(p.fixture)}` : "";
-
+  const [retry, setRetry] = useState(0);
+  const [selected, setSelected] = useState("new-delhi");
+  const [pin, setPin] = useState<CityPin | null>(null);
+  const [showPublic, setPublic] = useState(false);
+  const [list, setList] = useState(false);
+  const card = useRef<HTMLElement>(null);
+  const q = p.fixture ? "?fixture=" + encodeURIComponent(p.fixture) : "";
   useEffect(() => {
-    let live = true;
-    Promise.all([fetch(`/api/winter/city${q}`), fetch(`/api/winter/shelters${q}`)])
-      .then(async ([c, s]) => {
-        if (!c.ok) throw new Error("city");
-        const body = (await c.json()) as { districts: CityDistrict[] };
-        const list = s.ok ? ((await s.json()) as { shelters: Pin[] }).shelters.filter((x) => x.location) : [];
-        if (live) {
-          setCity(body.districts);
-          setPins(list);
-        }
-      })
-      .catch(() => live && setFailed(true));
-    return () => {
-      live = false;
+    const ctrl = new AbortController();
+    const get = async (path: string) => {
+      const res = await fetch("/api/winter/" + path + q, { cache: "no-store", signal: ctrl.signal });
+      if (!res.ok) throw new Error("Unavailable");
+      return res.json();
     };
-  }, [q]);
-
-  const byId = useMemo(() => new Map((city ?? []).map((d) => [d.id, d])), [city]);
-  const sel = selected ? byId.get(selected) : null;
-  const selDistrict = selected ? DISTRICTS.find((d) => d.id === selected) : null;
-  const pack = selected ? packFor(selected) : null;
-
+    const err = () => {
+      if (!ctrl.signal.aborted) setFailed(true);
+    };
+    const start = setTimeout(() => {
+      get("city")
+        .then((data) => {
+          if (!ctrl.signal.aborted) setCity(data);
+        })
+        .catch(err);
+      get("shelters")
+        .then((data) => {
+          if (!ctrl.signal.aborted) setReport(data);
+        })
+        .catch(err);
+    }, 0);
+    return () => {
+      clearTimeout(start);
+      ctrl.abort();
+    };
+  }, [q, retry]);
+  const now = p.now || city?.generatedAt || "";
+  const age = forecastAge(city?.coldIssuedAt, now);
+  const pins = useMemo(() => publicPins(report?.shelters ?? [], new Date(report?.fetchedAt ?? new Date())), [report]);
+  const summaries = useMemo(
+    () =>
+      districts.map((d) => ({
+        d,
+        info: city?.districts.find((i) => i.id === d.id),
+        ...districtReport(report?.shelters ?? [], d.id, new Date(city?.generatedAt ?? new Date())),
+      })),
+    [report, city],
+  );
+  const current = summaries.find((item) => item.d.id === selected)!;
+  const { d, info } = current;
+  const old = report?.ageHours != null ? t.oldReport(report.ageHours) : null;
+  const test = city?.test?.label ?? report?.test?.label;
+  const area = useMemo(() => packFor(selected), [selected]);
+  function select(id: string, scroll = false) {
+    setSelected(id);
+    setList(false);
+    if (scroll)
+      requestAnimationFrame(() => {
+        card.current?.focus({ preventScroll: true });
+        card.current?.scrollIntoView({ block: "center" });
+      });
+  }
+  function open(id: string, placeId?: string) {
+    setPin(null);
+    setSelected(id);
+    nav.go({ tab: "explore", district: id, placeId });
+  }
+  const streets = nav.screen.district;
+  if (streets && !unavailable)
+    return <DistrictView key={streets} id={streets} pins={pins} nav={nav} age={report?.ageHours ?? null} test={test} />;
+  const visible = pins.filter((x) => (showPublic ? !x.shelter : !!x.shelter));
   return (
-    <div className="ca-city" lang={w.lang === "hi" ? "hi" : "en"}>
-      <h1>{t.city.title}</h1>
-      <p className="ca-note">{t.city.intro}</p>
+    <div className="ca-city" lang={w.lang}>
+      <div className="ca-cold-head">
+        <h1>{t.city.title}</h1>
+        <button className="ca-link ca-lang" onClick={() => w.setLang(w.lang === "en" ? "hi" : "en")}>
+          <Languages size={16} />
+          {t.switchTo}
+        </button>
+      </div>
+      <p className="ca-note">
+        {test && test + " · "}
+        {age === null ? (city ? COLD_TEXT.level("unknown", w.lang) : t.city.intro) : t.forecastNote(age)}
+      </p>
       <div className="ca-city-map">
-        <svg viewBox={`0 0 ${OVERVIEW_BOX.width} ${OVERVIEW_BOX.height}`} role="group" aria-label={t.city.title}>
-          {DISTRICTS.map((d) => {
-            const info = byId.get(d.id);
-            const label = `${t.districtName(d)}${info?.cold?.minTonightC != null ? `, ${t.tonight(info.cold.minTonightC)}` : ""}, ${t.city.shelters(info?.shelters ?? 0)}`;
+        <svg viewBox={extent} role="group" aria-label={t.city.title}>
+          <defs>
+            <clipPath id="city-mask">
+              {districts.map((x) => (
+                <path key={x.id} d={x.path} />
+              ))}
+            </clipPath>
+          </defs>
+          <image
+            href="/geo/relief.png"
+            width={OVERVIEW_BOX.width}
+            height={OVERVIEW_BOX.height}
+            opacity=".33"
+            preserveAspectRatio="none"
+            clipPath="url(#city-mask)"
+          />
+          {summaries.map(({ d, info, count }) => (
+            <path
+              key={d.id}
+              d={d.path}
+              className="ca-district"
+              aria-pressed={selected === d.id}
+              role="button"
+              tabIndex={0}
+              aria-label={[
+                t.districtName(d),
+                age !== null && info?.cold?.minTonightC != null ? t.tonight(info.cold.minTonightC) : "",
+                report?.reportedAt ? t.city.shelters(count) : "",
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              onClick={() => select(d.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  select(d.id, true);
+                }
+              }}
+            />
+          ))}
+          <path d={roads} className="ca-roads" aria-hidden />
+          <path d={river} className="ca-river" aria-hidden />
+          {visible.map((s) => {
+            const at = project(s.location);
             return (
-              <path
-                key={d.id}
-                d={districtPath(d)}
-                className="ca-district"
-                aria-pressed={selected === d.id}
-                role="button"
-                tabIndex={0}
-                aria-label={label}
-                onClick={() => setSelected(d.id)}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setSelected(d.id))}
+              <circle
+                key={s.id}
+                cx={at.x}
+                cy={at.y}
+                r={s.district === selected ? 9 : 5}
+                className="ca-pin"
+                aria-hidden
+                onClick={() => setPin(s)}
               />
             );
           })}
-          <path d={roads} className="ca-roads" aria-hidden />
-          <path d={river} className="ca-river" aria-hidden />
-          {pins.map((s) => {
-            const at = project(s.location!);
-            return <circle key={s.nsid} cx={at.x} cy={at.y} r={7} className="ca-pin" aria-hidden onClick={() => setPin(s)} />;
-          })}
-          {DISTRICTS.map((d) => {
-            const at = project(districtPoint(d.id));
-            const min = byId.get(d.id)?.cold?.minTonightC;
-            return (
-              <text key={d.id} x={at.x} y={at.y} className="ca-district-label" aria-hidden>
-                {min != null ? `${Math.round(min)}°` : "–"}
-              </text>
-            );
-          })}
+          {summaries.map(({ d, info }) => (
+            <text key={d.id} x={d.at.x} y={d.at.y} className="ca-district-label" aria-hidden>
+              {age !== null && info?.cold?.minTonightC != null ? Math.round(info.cold.minTonightC) + "°" : "–"}
+            </text>
+          ))}
         </svg>
-        <p className="ca-credit">{overview.attribution}</p>
+        <div className="ca-pin-toggle">
+          {[false, true].map((isPublic) => (
+            <button
+              key={String(isPublic)}
+              aria-pressed={showPublic === isPublic}
+              onClick={() => setPublic(isPublic)}
+              aria-label={isPublic ? t.city.publicMap : t.city.shelterMap}
+            >
+              {isPublic ? <Building2 size={18} /> : <BedDouble size={18} />}
+            </button>
+          ))}
+        </div>
+        <p className="ca-credit">© {t.city.overviewSource}</p>
       </div>
-
-      {failed && <p role="alert" className="ca-note">{t.failed}</p>}
-
-      {pin && (
-        <div className="ca-surface ca-popup" role="dialog" aria-label={pin.name}>
-          <button className="ca-icon" aria-label={t.city.close} onClick={() => setPin(null)}><X size={18} /></button>
-          <p className="ca-place-name"><BedDouble size={17} aria-hidden />{pin.name}</p>
-          <p className="ca-place-beds">{pin.lastNightText[w.lang]}</p>
-          <div className="ca-place-actions">
-            <a className="ca-primary" href="tel:14461"><Phone size={16} />{t.call("14461")}</a>
-            {directions(pin.location) && <a className="ca-chip" href={directions(pin.location)!} target="_blank" rel="noopener noreferrer"><Navigation size={16} />{t.directions}</a>}
-          </div>
+      {failed && (
+        <div role="alert" className="ca-note">
+          {t.failed}{" "}
+          <button
+            className="ca-link"
+            onClick={() => {
+              setFailed(false);
+              setRetry((i) => i + 1);
+            }}
+          >
+            {t.retry}
+          </button>
         </div>
       )}
-
-      {sel && selDistrict && (
-        <section className="ca-surface ca-district-card" aria-live="polite">
-          <h2>{t.districtName(selDistrict)}</h2>
-          <p className="ca-cold-title">{sel.levelText[w.lang]}</p>
-          <p className="ca-cold-numbers">
-            {sel.cold?.minTonightC != null && <strong>{t.tonight(sel.cold.minTonightC)}</strong>}
-            <span>{t.city.shelters(sel.shelters)}</span>
-          </p>
-          {sel.capacity > 0 && <p className="ca-note">{t.city.beds(sel.usedLastNight, sel.capacity)}</p>}
-          <div className="ca-cold-actions">
-            <button className="ca-primary" onClick={() => { void w.loadDistrict(sel.id); nav.open("warm"); }}><Flame size={18} />{t.city.warmHere}</button>
-            {unavailable ? (
-              <p className="ca-note">{t.city.noDevice3d}</p>
-            ) : pack ? (
-              <button className="ca-chip" onClick={() => { useGeoPack.getState().setPack(pack.id); nav.go({ tab: "explore", map3d: true }); }}><Box size={18} />{t.city.open3d}</button>
-            ) : (
-              <p className="ca-note">{t.city.no3d}</p>
-            )}
-          </div>
-        </section>
+      {pin && (
+        <CityPinCard
+          pin={pin}
+          close={() => setPin(null)}
+          age={report?.ageHours ?? null}
+          test={test}
+          show={unavailable ? undefined : () => open(pin.district, pin.id)}
+        />
       )}
-
+      <section ref={card} tabIndex={-1} className="ca-surface ca-district-card" aria-live="polite">
+        <div className="ca-cold-head">
+          <h2>{t.districtName(d)}</h2>
+          {age !== null && info?.cold?.minTonightC != null && <strong>{t.tonight(info.cold.minTonightC)}</strong>}
+        </div>
+        <p className="ca-note">
+          {report?.reportedAt ? t.city.shelters(current.count) : failed || report ? t.city.reports : t.loading}
+          {current.date && " · " + COLD_TEXT.bedsLastNight(current.used, current.capacity, current.date, w.lang)}
+        </p>
+        {old && <p className="ca-note">{old}</p>}
+        <div className="ca-city-actions">
+          {!unavailable && (
+            <button className="ca-primary" id="ca-open-streets" onClick={() => open(selected)}>
+              <Box size={17} />
+              {t.city.open3d}
+            </button>
+          )}
+          <button
+            className="ca-chip"
+            onClick={() => {
+              void w.loadDistrict(selected);
+              nav.open("warm");
+            }}
+          >
+            <Flame size={16} />
+            {t.city.warmHere}
+          </button>
+        </div>
+        {unavailable && <p className="ca-note">{t.city.noDevice3d}</p>}
+        <div className="ca-cold-head">
+          <button className="ca-link" aria-expanded={list} onClick={() => setList(!list)}>
+            <MapPinned size={16} />
+            {t.city.places}
+            <ChevronRight size={15} />
+          </button>
+          {area && !unavailable && (
+            <button
+              className="ca-link"
+              onClick={() => {
+                useGeoPack.getState().setPack(area.id);
+                nav.go({ tab: "explore", map3d: true });
+              }}
+            >
+              {t.city.routeMap}
+              <ChevronRight size={15} />
+            </button>
+          )}
+        </div>
+        {list &&
+          pins
+            .filter((s) => s.district === selected)
+            .map((s) => (
+              <button key={s.id} className="ca-row" onClick={() => setPin(s)}>
+                {s.shelter ? <BedDouble size={17} /> : <Building2 size={17} />}
+                {s.name}
+              </button>
+            ))}
+      </section>
       <h2 className="ca-warm-head">{t.city.list}</h2>
       <ul className="ca-district-list">
-        {DISTRICTS.map((d) => {
-          const info = byId.get(d.id);
-          return (
-            <li key={d.id}>
-              <button className="ca-row" aria-pressed={selected === d.id} onClick={() => setSelected(d.id)}>
-                <span className="flex-1">{t.districtName(d)}</span>
-                <span className="ca-note">{info?.cold?.minTonightC != null ? `${Math.round(info.cold.minTonightC)}°` : "–"} · {t.city.shelters(info?.shelters ?? 0)}</span>
-              </button>
-            </li>
-          );
-        })}
+        {summaries.map(({ d, info, count }) => (
+          <li key={d.id}>
+            <button className="ca-row" aria-pressed={selected === d.id} onClick={() => select(d.id, true)}>
+              <span className="flex-1">{t.districtName(d)}</span>
+              <span className="ca-note">
+                {age !== null && info?.cold?.minTonightC != null ? Math.round(info.cold.minTonightC) + "°" : "–"}
+                {report?.reportedAt && " · " + t.city.shelters(count)}
+              </span>
+              <ChevronRight size={15} />
+            </button>
+          </li>
+        ))}
       </ul>
     </div>
   );

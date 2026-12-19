@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState,useEffect,useRef } from "react";
 import { BedDouble, Building2, LocateFixed, MessageCircle, Navigation, Phone, RefreshCw } from "lucide-react";
 import { HELPLINES, winterCopy } from "@/lib/cold/copy";
 import { DISTRICTS } from "@/lib/cold/districts";
@@ -11,23 +11,40 @@ import { useWinter } from "@/store/winter";
 const WHATSAPP = `https://wa.me/${HELPLINES.find((h) => h.id === "dusib-whatsapp")!.whatsapp}`;
 
 /** Nearest located shelters, then public warm places, then the helplines. Nothing is stored. */
-export function WarmPlaces() {
+export function WarmPlaces({ fromMap = false }: { fromMap?: boolean }) {
   const w = useWinter();
   const t = winterCopy(w.lang);
   const [locating, setLocating] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [choosing,setChoosing]=useState(false);
+  const generation=useRef(0);
   const a = w.answer;
+  const cancelPending = () => { generation.current++; };
+  useEffect(()=>{
+    if (fromMap) return;
+    // Permission status is local. Reading it never requests a fix.
+    const id=generation.current;
+    navigator.permissions?.query({name:"geolocation"}).then(status=>{
+      if(generation.current===id && status.state==="denied" && useWinter.getState().area?.kind!=="location")setChoosing(true);
+    }).catch(()=>{});
+    return cancelPending;
+  },[fromMap]);
   const district = a ? DISTRICTS.find((d) => d.id === a.district.id) : null;
 
   function locate() {
+    const id=++generation.current;
     if (!navigator.geolocation) return setDenied(true);
+    setDenied(false);
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        if(id!==generation.current)return;
+        setChoosing(false);
         setLocating(false);
         void w.loadAt(roundPoint({ lat: coords.latitude, lon: coords.longitude }));
       },
       () => {
+        if(id!==generation.current)return;
         setLocating(false);
         setDenied(true);
       },
@@ -41,11 +58,12 @@ export function WarmPlaces() {
         <LocateFixed size={19} />{locating ? t.loading : t.useLocation}
       </button>
       <p id="ca-warm-privacy" className="ca-note">{denied ? t.locationOff : t.locationNote}</p>
-      <details className="ca-districts" open={denied || !a}>
+      {(denied||choosing||!a)&&<a className="ca-primary" href="tel:14461"><Phone size={17}/>{t.call("14461")}</a>}
+      <details className="ca-districts" open={denied || choosing || !a}>
         <summary>{t.orDistrict}</summary>
         <div className="ca-district-grid">
           {DISTRICTS.map((d) => (
-            <button key={d.id} className="ca-chip" aria-pressed={w.area?.kind === "district" && w.area.id === d.id} onClick={() => void w.loadDistrict(d.id)}>
+            <button key={d.id} className="ca-chip" aria-pressed={w.area?.kind === "district" && w.area.id === d.id} onClick={() => {generation.current++;setChoosing(false);setDenied(false);setLocating(false);void w.loadDistrict(d.id)}}>
               {t.districtName(d)}
             </button>
           ))}
@@ -59,6 +77,7 @@ export function WarmPlaces() {
 
       {a && (
         <>
+          {a.test && <p className="ca-note">{a.test.label}</p>}
           <h3 className="ca-warm-head">{w.area?.kind === "location" ? t.nearYou : district ? t.inDistrict(t.districtName(district)) : ""} · {t.shelters}</h3>
           {a.sheltersAgeHours !== null && t.oldReport(a.sheltersAgeHours) && <p className="ca-note">{t.oldReport(a.sheltersAgeHours)}</p>}
           {!a.shelters.length && <p className="ca-note">{t.noShelters}</p>}
@@ -70,7 +89,7 @@ export function WarmPlaces() {
                 <p className="ca-place-beds">{s.lastNightText[w.lang]}</p>
                 <div className="ca-place-actions">
                   <a className="ca-primary" href="tel:14461"><Phone size={16} />{t.call("14461")}</a>
-                  {directions(s.location) && (
+                  {!a.test && directions(s.location) && (
                     <a className="ca-chip" href={directions(s.location)!} target="_blank" rel="noopener noreferrer"><Navigation size={16} />{t.directions}</a>
                   )}
                 </div>
@@ -89,7 +108,6 @@ export function WarmPlaces() {
               </li>
             ))}
           </ul>
-          {a.test && <p className="ca-note">{a.test.label}</p>}
         </>
       )}
       <Helplines />

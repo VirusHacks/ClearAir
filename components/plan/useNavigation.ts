@@ -12,6 +12,8 @@ export type Screen = {
   view?: "compare" | "journey";
   /** Explore's 3D map, opened from the all-Delhi overview. */
   map3d?: boolean;
+  district?: string;
+  placeId?: string;
   hour?: number;
   trigger?: string;
 };
@@ -58,7 +60,7 @@ export function useNavigation(onLeave: () => void) {
   }
   function open(panel: Panel, saving?: Place) {
     const active=current.current;
-    go({ tab: active.tab, panel, saving }, !!(active.panel || active.pick));
+    go({ tab: active.tab, district: active.district, placeId: active.placeId, panel, saving }, !!(active.panel || active.pick));
   }
   function finish() {
     const screen = current.current;

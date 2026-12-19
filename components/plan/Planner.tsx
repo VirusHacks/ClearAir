@@ -296,7 +296,7 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
                   id={`ca-nav-${name}`}
                   aria-current={tab === name ? "page" : undefined}
                   onClick={() => {
-                    if (tab === name && !nav.screen.map3d) root.current?.querySelector(".ca-scroll")?.scrollTo(0, 0);
+                    if (tab === name && !nav.screen.map3d && !nav.screen.district) root.current?.querySelector(".ca-scroll")?.scrollTo(0, 0);
                     else nav.go({ tab: name });
                   }}
                 >

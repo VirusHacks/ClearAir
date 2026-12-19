@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { HeartHandshake, Languages, MapPin, Snowflake, Flame } from "lucide-react";
-import { winterCopy } from "@/lib/cold/copy";
+import { COLD_TEXT,winterCopy } from "@/lib/cold/copy";
 import { DISTRICTS } from "@/lib/cold/districts";
 import { forecastAge } from "@/lib/cold/winter-ui";
 import { useWinter } from "@/store/winter";
@@ -25,7 +25,7 @@ export function ColdCard({ p, nav }: Controls) {
   }, [start, p.fixture]);
   const a = w.answer;
   const cold = a?.cold;
-  const age = cold ? forecastAge(cold.issuedAt, a!.generatedAt) : null;
+  const age = cold ? forecastAge(cold.issuedAt, p.now || a!.generatedAt) : null;
   const district = a ? DISTRICTS.find((d) => d.id === a.district.id) : null;
   return (
     <section className="ca-surface ca-cold" aria-labelledby="ca-cold-title" lang={w.lang === "hi" ? "hi" : "en"}>
@@ -35,7 +35,7 @@ export function ColdCard({ p, nav }: Controls) {
           <Languages size={15} />{t.switchTo}
         </button>
       </div>
-      <h2 id="ca-cold-title" className="ca-cold-title"><Snowflake size={20} aria-hidden />{a ? a.text.level[w.lang] : w.status === "error" ? t.failed : t.loading}</h2>
+      <h2 id="ca-cold-title" className="ca-cold-title"><Snowflake size={20} aria-hidden />{a ? age!==null?a.text.level[w.lang]:COLD_TEXT.level("unknown",w.lang) : w.status === "error" ? t.failed : t.loading}</h2>
       {cold && age !== null && (
         <>
           <p className="ca-cold-numbers">
@@ -43,7 +43,7 @@ export function ColdCard({ p, nav }: Controls) {
             {cold.minTonightC !== null && <span>{t.tonight(cold.minTonightC)}</span>}
           </p>
           {a.text.layers && <p className="ca-cold-advice">{a.text.layers[w.lang]}</p>}
-          <p className="ca-note">{a.test ? a.test.label : t.forecastNote(age)}</p>
+          <p className="ca-note">{a.test&&a.test.label+" · "}{t.forecastNote(age)}</p>
         </>
       )}
       <div className="ca-cold-actions">
