@@ -11,7 +11,7 @@
  * Docs: https://open-meteo.com/en/docs/air-quality-api
  */
 import type { GeoPoint } from "../../../types/api";
-import type { FogForecast, FogHour, LiveWeather } from "../../../types/live";
+import type { ColdForecast, ColdHour, FogForecast, FogHour, LiveWeather } from "../../../types/live";
 import { type FetchFn, getJson, isFiniteNumber } from "../http";
 
 export const OPEN_METEO_AQ_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
@@ -191,4 +191,66 @@ export async function fetchWeatherAndFog(point: GeoPoint, fetchFn: FetchFn, now:
 /** Current temperature and 10 m wind (m/s, direction it blows FROM) at one point. */
 export async function fetchWeather(point: GeoPoint, fetchFn: FetchFn): Promise<LiveWeather> {
   return (await fetchWeatherAndFog(point, fetchFn)).weather;
+}
+
+// ---------------------------------------------------------------- Cold (winter safety)
+
+interface ColdResponse {
+  hourly?: { time?: string[]; temperature_2m?: (number | null)[]; apparent_temperature?: (number | null)[]; wind_speed_10m?: (number | null)[] };
+}
+
+const IST_MS = 5.5 * 3600_000;
+const HOUR_MS = 3600_000;
+
+/** The coming night in IST: before 08:00 the current one, otherwise 18:00 today to 08:00 tomorrow. */
+function nightWindow(now: Date): [number, number] {
+  const ist = now.getTime() + IST_MS;
+  const midnight = Math.floor(ist / 86_400_000) * 86_400_000 - IST_MS;
+  const hour = (ist % 86_400_000) / HOUR_MS;
+  return hour < 8
+    ? [Math.floor(now.getTime() / HOUR_MS) * HOUR_MS, midnight + 8 * HOUR_MS]
+    : [midnight + 18 * HOUR_MS, midnight + 32 * HOUR_MS];
+}
+
+/**
+ * One series per district from the current hour (up to 25 h), and tonight's
+ * minimum. Values are rounded to 0.1; a missing value stays null.
+ */
+export function parseColdForecast(body: ColdResponse | ColdResponse[], points: { id: string; at: GeoPoint }[], now: Date): ColdForecast {
+  const list = Array.isArray(body) ? body : [body];
+  if (list.length !== points.length) throw new Error(`expected ${points.length} points, got ${list.length}`);
+  const start = Math.floor(now.getTime() / HOUR_MS) * HOUR_MS;
+  const [from, to] = nightWindow(now);
+  const r1 = (v: number | null | undefined) => (isFiniteNumber(v) ? Math.round(v * 10) / 10 : null);
+  return {
+    kind: "forecast",
+    source: "open-meteo",
+    issuedAt: now.toISOString(),
+    points: points.map((p, k) => {
+      const h = list[k].hourly ?? {};
+      const hourly: ColdHour[] = [];
+      const night: number[] = [];
+      (h.time ?? []).forEach((t, i) => {
+        const time = Date.parse(utc(t));
+        const tempC = r1(h.temperature_2m?.[i]);
+        if (time >= from && time <= to && tempC !== null) night.push(tempC);
+        if (time < start || hourly.length >= 25) return;
+        hourly.push({ time: new Date(time).toISOString(), tempC, feelsLikeC: r1(h.apparent_temperature?.[i]), windMs: r1(h.wind_speed_10m?.[i]) });
+      });
+      return { id: p.id, at: p.at, hourly, minTonightC: night.length ? Math.min(...night) : null };
+    }),
+  };
+}
+
+/** Cold for several points in one request. Only district centres are sent, never a person's location. */
+export async function fetchColdForecast(points: { id: string; at: GeoPoint }[], fetchFn: FetchFn, now: Date = new Date()): Promise<ColdForecast> {
+  const params = new URLSearchParams({
+    latitude: points.map((p) => p.at.lat.toFixed(3)).join(","),
+    longitude: points.map((p) => p.at.lon.toFixed(3)).join(","),
+    hourly: "temperature_2m,apparent_temperature,wind_speed_10m",
+    forecast_days: "2",
+    wind_speed_unit: "ms",
+    timezone: "GMT",
+  });
+  return parseColdForecast(await getJson<ColdResponse | ColdResponse[]>(fetchFn, `${OPEN_METEO_WEATHER_URL}?${params}`), points, now);
 }

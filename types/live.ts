@@ -183,6 +183,12 @@ export interface LiveSnapshot {
    * "no fog data", never "no fog".
    */
   fog?: FogForecast | null;
+  /**
+   * Per-district cold forecast (Delhi only). Missing in snapshots made before
+   * it existed; null when the forecast failed. Either means "no cold data".
+   * Cold never changes an AQI value or the fog.
+   */
+  cold?: ColdForecast | null;
   /** Fusion settings used, so the UI can state its method. */
   method?: { stationRadiusKm: number; maxObservationAgeHours: number; modelResolution: string };
 }
@@ -198,4 +204,29 @@ export function toHistoryPoint(s: LiveSnapshot): LiveHistoryPoint {
   const zones: LiveHistoryPoint["zones"] = {};
   for (const z of s.zones) zones[z.zoneId] = { aqi: z.aqi, pm25: z.pm25, pm10: z.pm10, kind: z.kind };
   return { time: s.generatedAt, zones };
+}
+
+/** One forecast hour of cold. A null value means "not forecast", never 0 °C. */
+export interface ColdHour {
+  time: string;
+  tempC: number | null;
+  /** Open-Meteo apparent temperature. */
+  feelsLikeC: number | null;
+  windMs: number | null;
+}
+
+export interface ColdPoint {
+  /** District id (data/delhi-districts.json). */
+  id: string;
+  at: { lat: number; lon: number };
+  hourly: ColdHour[];
+  /** Lowest forecast temperature over the coming night, 18:00–08:00 IST. */
+  minTonightC: number | null;
+}
+
+export interface ColdForecast {
+  kind: "forecast";
+  source: "open-meteo";
+  issuedAt: string;
+  points: ColdPoint[];
 }

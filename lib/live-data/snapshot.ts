@@ -13,7 +13,8 @@ import type { FetchFn } from "./http";
 import { isFresh, MAX_OBSERVATION_AGE_MS } from "./quality";
 import { fetchCpcbStations } from "./sources/cpcb";
 import { fetchFires } from "./sources/firms";
-import { fetchModelPoints, fetchWeatherAndFog, type ModelPointResult } from "./sources/open-meteo";
+import { fetchColdForecast, fetchModelPoints, fetchWeatherAndFog, type ModelPointResult } from "./sources/open-meteo";
+import { DISTRICTS } from "../cold/districts";
 import { fetchOpenAqStations } from "./sources/openaq";
 
 export interface LiveSourceKeys {
@@ -104,12 +105,15 @@ export async function buildLiveSnapshot(opts: BuildOptions): Promise<LiveSnapsho
       ? city.modelPoints.reduce((best, p, i) => (Math.hypot(p.lat - z.geo.lat, p.lon - z.geo.lon) < Math.hypot(city.modelPoints![best].lat - z.geo.lat, city.modelPoints![best].lon - z.geo.lon) ? i : best), 0)
       : zones.indexOf(z),
   );
-  const [openaq, cpcb, model, weather, fires] = await Promise.all([
+  // Delhi only: one cold series per district centre, so no person's location is ever sent.
+  const coldPoints = city.id === "delhi" ? DISTRICTS.map((d) => ({ id: d.id, at: d.centroid })) : null;
+  const [openaq, cpcb, model, weather, fires, cold] = await Promise.all([
     settle(opts.keys.openaq ? fetchOpenAqStations(opts.keys.openaq, via("openaq"), now, city) : skipped),
     settle(opts.keys.dataGovIn ? fetchCpcbStations(opts.keys.dataGovIn, via("cpcb"), city) : skipped),
     settle(fetchModelPoints(modelPoints, via("open-meteo"), now)),
     settle(fetchWeatherAndFog(city.centre, via("open-meteo"), now)),
     settle<FireSummary>(opts.keys.firms ? fetchFires(opts.keys.firms, city, via("firms"), now) : skipped),
+    coldPoints ? settle(fetchColdForecast(coldPoints, via("open-meteo"), now)) : null,
   ]);
 
   const usable = (list: StationObservation[]) => list.filter((s) => inBox(city.bbox, s.lat, s.lon) && isFresh(s.observedAt, now));
@@ -148,6 +152,8 @@ export async function buildLiveSnapshot(opts: BuildOptions): Promise<LiveSnapsho
     weather: weather.ok ? (weather.value.weather as LiveWeather) : null,
     // A weather-model forecast, kept apart from the zones: fog never changes an AQI value.
     fog: weather.ok ? (weather.value.fog as FogForecast | null) : null,
+    // Also a separate forecast: cold never changes an AQI value or the fog.
+    ...(cold ? { cold: cold.ok ? cold.value : null } : {}),
     measuredZones: values.filter((v) => v.kind === "measured").length,
     fires: fires.ok ? fires.value : null,
     method: { stationRadiusKm: city.stationRadiusKm, maxObservationAgeHours: MAX_OBSERVATION_AGE_MS / 3600_000, modelResolution: city.modelResolution },
