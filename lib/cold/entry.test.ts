@@ -1,5 +1,5 @@
 import {expect,it} from "vitest";
-import {entryTab,findDistricts,weatherNotice,personalDistance} from "./entry";
+import {entryTab,findDistricts,weatherNotice,personalDistance,overviewDistrict,mapSearch} from "./entry";
 
 it("resumes a manual trip or prompts for a lost GPS origin, leaving empty visits at Start",()=>{
  expect(entryTab({from:null,to:null})).toBe("start");
@@ -24,7 +24,6 @@ it("never presents a district reference point as personal distance",()=>{
  expect(personalDistance("location",4.7,"en")).toContain("4.7 km");
 });
 
-import {mapSearch} from "./entry";
 const pins=[
  {id:"s-1",district:"south-delhi",name:"Saket Night Shelter",location:{lat:28.52,lon:77.21}},
  {id:"p-2",district:"new-delhi",name:"India Gate lawns",location:{lat:28.61,lon:77.23}},
@@ -37,4 +36,10 @@ it("finds districts first, then named places, and nothing for an empty query",()
  expect(mapSearch("नई",pins)[0]).toMatchObject({kind:"district",id:"new-delhi"});
  expect(mapSearch("india gate",pins)[0]).toMatchObject({kind:"place",id:"p-2"});
  expect(mapSearch("delhi",pins).length).toBeLessThanOrEqual(8);
+});
+
+it("restores a selected district when returning to the map and ignores obsolete history ids", () => {
+  expect(overviewDistrict("east-delhi")).toBe("east-delhi");
+  expect(overviewDistrict("missing")).toBe("new-delhi");
+  expect(overviewDistrict()).toBe("new-delhi");
 });

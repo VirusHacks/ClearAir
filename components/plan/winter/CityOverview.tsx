@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BedDouble, Box, Building2, ChevronRight, Languages, Search, SlidersHorizontal, X } from "lucide-react";
+import { BedDouble, Box, Building2, ChevronDown, ChevronRight, Languages, Search, SlidersHorizontal, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import overview from "@/data/delhi-overview.json";
 import { COLD_TEXT, winterCopy } from "@/lib/cold/copy";
@@ -11,7 +11,7 @@ import { districtPoint, forecastAge } from "@/lib/cold/winter-ui";
 import { districtReport, publicPins, type CityPin } from "@/lib/cold/city-places";
 import type { cityWinterResponse, sheltersResponse } from "@/lib/cold/handler";
 import { PACKS } from "@/lib/cities/district-packs";
-import { mapSearch } from "@/lib/cold/entry";
+import { mapSearch, overviewDistrict } from "@/lib/cold/entry";
 import { Sheet } from "../Sheet";
 import { useWinter } from "@/store/winter";
 import { useGeoPack } from "@/store/geo-pack";
@@ -42,10 +42,10 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
   const [report, setReport] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [selected, setSelected] = useState("new-delhi");
+  const selected = overviewDistrict(nav.screen.overview ?? nav.screen.district);
   const [pin, setPin] = useState<CityPin | null>(null);
-  // Optional layers: the cold is on, shelters show, public places wait to be asked for.
-  const [layers, setLayers] = useState({ cold: true, shelters: true, places: false });
+  // Keep dense place markers out of the way until requested. Search always covers every layer.
+  const [layers, setLayers] = useState({ cold: true, shelters: false, places: false });
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState(false);
   const card = useRef<HTMLElement>(null);
@@ -95,7 +95,7 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
   const test = city?.test?.label ?? report?.test?.label;
   const results = mapSearch(query, pins);
   function select(id: string, scroll = false) {
-    setSelected(id);
+    nav.go({ tab: "explore", overview: id }, true);
     setQuery("");
     if (scroll)
       requestAnimationFrame(() => {
@@ -105,8 +105,15 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
   }
   function open(id: string, placeId?: string) {
     setPin(null);
-    setSelected(id);
     nav.go({ tab: "explore", district: id, placeId });
+  }
+  function chooseResult(result: (typeof results)[number]) {
+    if (result.kind === "district") return select(result.id, true);
+    const spot = pins.find((x) => x.id === result.id);
+    if (spot) {
+      select(spot.district);
+      setPin(spot);
+    }
   }
   const streets = nav.screen.district;
   if (streets && !unavailable)
@@ -137,10 +144,10 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
       </div>
       <p className="ca-note">
         {test && test + " · "}
-        {age === null ? (city ? COLD_TEXT.level("unknown", w.lang) : t.city.intro) : t.forecastNote(age)}
+        {age === null ? (city || failed ? COLD_TEXT.level("unknown", w.lang) : t.loading) : t.forecastNote(age)}
       </p>
       <div className="ca-map-search">
-        <label className="ca-search mt-3">
+        <label className="ca-search">
           <Search size={16} aria-hidden />
           <input
             id="ca-map-query"
@@ -149,7 +156,18 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.city.searchMap}
             aria-label={t.city.searchMap}
-            aria-controls="ca-map-results"
+            aria-controls={query.trim() ? "ca-map-results" : undefined}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === "Escape") {
+                event.preventDefault();
+                setQuery("");
+              }
+              if (event.key === "Enter" && results[0]) {
+                event.preventDefault();
+                chooseResult(results[0]);
+              }
+            }}
             autoComplete="off"
           />
           {query && (
@@ -165,20 +183,13 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
               const spot = r.kind === "place" ? pins.find((x) => x.id === r.id) : undefined;
               return (
                 <li key={r.kind + r.id}>
-                  <button
-                    className="ca-row"
-                    onClick={() => {
-                      if (d) select(d.id, true);
-                      else if (spot) {
-                        select(spot.district);
-                        setPin(spot);
-                      }
-                    }}
-                  >
+                  <button className="ca-row" onClick={() => chooseResult(r)}>
                     {d ? <Box size={17} /> : spot?.shelter ? <BedDouble size={17} /> : <Building2 size={17} />}
                     <span className="flex-1">{d ? t.districtName(d) : r.kind === "place" ? r.name : ""}</span>
                     {r.kind === "place" && (
-                      <span className="ca-note">{t.districtName(DISTRICTS.find((x) => x.id === r.district) ?? { id: r.district, name: r.district })}</span>
+                      <span className="ca-note">
+                        {t.districtName(DISTRICTS.find((x) => x.id === r.district) ?? { id: r.district, name: r.district })}
+                      </span>
                     )}
                   </button>
                 </li>
@@ -192,86 +203,95 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
           </ul>
         )}
       </div>
-      <div className="ca-city-map">
-        <svg viewBox={extent} role="group" aria-label={t.city.mapTitle}>
-          <defs>
-            <clipPath id="city-mask">
-              {districts.map((x) => (
-                <path key={x.id} d={x.path} />
-              ))}
-            </clipPath>
-          </defs>
-          <image
-            href="/geo/relief.png"
-            width={OVERVIEW_BOX.width}
-            height={OVERVIEW_BOX.height}
-            opacity=".33"
-            preserveAspectRatio="none"
-            clipPath="url(#city-mask)"
-          />
-          {summaries.map(({ d, info, count }) => (
-            <path
-              key={d.id}
-              d={d.path}
-              className="ca-district"
-              aria-pressed={selected === d.id}
-              role="button"
-              tabIndex={0}
-              aria-label={[
-                t.districtName(d),
-                age !== null && info?.cold?.minTonightC != null ? t.tonight(info.cold.minTonightC) : "",
-                report?.reportedAt ? t.city.shelters(count) : "",
-              ]
-                .filter(Boolean)
-                .join(", ")}
-              onClick={() => select(d.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  select(d.id, true);
-                }
-              }}
+      <section className="ca-map-plot" aria-label={t.city.mapTitle}>
+        <div className="ca-city-map">
+          <svg viewBox={extent} role="group" aria-label={t.city.mapTitle}>
+            <defs>
+              <clipPath id="city-mask">
+                {districts.map((x) => (
+                  <path key={x.id} d={x.path} />
+                ))}
+              </clipPath>
+            </defs>
+            <image
+              href="/geo/relief.png"
+              width={OVERVIEW_BOX.width}
+              height={OVERVIEW_BOX.height}
+              opacity=".33"
+              preserveAspectRatio="none"
+              clipPath="url(#city-mask)"
             />
-          ))}
-          <path d={roads} className="ca-roads" aria-hidden />
-          <path d={river} className="ca-river" aria-hidden />
-          {visible.map((s) => {
-            const at = project(s.location);
-            return (
-              <circle
-                key={s.id}
-                cx={at.x}
-                cy={at.y}
-                r={s.district === selected ? 9 : 5}
-                className={"ca-pin" + (s.shelter ? "" : " is-public")}
-                aria-hidden
-                onClick={() => setPin(s)}
+            {summaries.map(({ d, info, count }) => (
+              <path
+                key={d.id}
+                d={d.path}
+                className="ca-district"
+                aria-pressed={selected === d.id}
+                role="button"
+                tabIndex={0}
+                aria-label={[
+                  t.districtName(d),
+                  age !== null && info?.cold?.minTonightC != null ? t.tonight(info.cold.minTonightC) : "",
+                  report?.reportedAt ? t.city.shelters(count) : "",
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+                onClick={() => select(d.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    select(d.id, true);
+                  }
+                }}
               />
-            );
-          })}
-          {layers.cold &&
-            summaries.map(({ d, info }) => (
-              <text key={d.id} x={d.at.x} y={d.at.y} className="ca-district-label" aria-hidden>
-                {low(info?.cold)}
-              </text>
             ))}
-        </svg>
-        <p className="ca-credit">© {t.city.overviewSource}</p>
-      </div>
-      <div className="ca-layers" role="group" aria-label={t.city.layers}>
-        <span className="ca-note">{t.city.layers}</span>
-        {(
-          [
-            ["cold", t.city.coldLayer],
-            ["shelters", t.city.shelterLayer],
-            ["places", t.city.publicLayer],
-          ] as const
-        ).map(([key, label]) => (
-          <button key={key} className="ca-chip" aria-pressed={layers[key]} onClick={() => setLayers((l) => ({ ...l, [key]: !l[key] }))}>
-            {label}
-          </button>
-        ))}
-      </div>
+            <path d={roads} className="ca-roads" aria-hidden />
+            <path d={river} className="ca-river" aria-hidden />
+            {visible.map((s) => {
+              const at = project(s.location);
+              return (
+                <circle
+                  key={s.id}
+                  cx={at.x}
+                  cy={at.y}
+                  r={s.district === selected ? 9 : 5}
+                  className={"ca-pin" + (s.shelter ? "" : " is-public")}
+                  aria-hidden
+                  onClick={() => {
+                    select(s.district);
+                    setPin(s);
+                  }}
+                />
+              );
+            })}
+            {layers.cold &&
+              summaries.map(({ d, info }) => (
+                <text key={d.id} x={d.at.x} y={d.at.y} className="ca-district-label" aria-hidden>
+                  {low(info?.cold)}
+                </text>
+              ))}
+          </svg>
+          <p className="ca-credit">© {t.city.overviewSource}</p>
+        </div>
+        <div className="ca-layers" role="group" aria-label={t.city.layers}>
+          {(
+            [
+              ["cold", t.city.coldLayer],
+              ["shelters", t.city.shelterLayer],
+              ["places", t.city.publicLayer],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              className="ca-chip"
+              aria-pressed={layers[key]}
+              onClick={() => setLayers((l) => ({ ...l, [key]: !l[key] }))}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
       {failed && (
         <div role="alert" className="ca-note">
           {t.failed}{" "}
@@ -319,21 +339,26 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
           <ChevronRight className="ml-auto" size={15} />
         </button>
       </section>
-      <h2 className="ca-warm-head">{t.city.list}</h2>
-      <ul className="ca-district-list">
-        {summaries.map(({ d, info, count }) => (
-          <li key={d.id}>
-            <button className="ca-row" aria-pressed={selected === d.id} onClick={() => select(d.id, true)}>
-              <span className="flex-1">{t.districtName(d)}</span>
-              <span className="ca-note">
-                {low(info?.cold)}
-                {report?.reportedAt && " · " + t.city.shelters(count)}
-              </span>
-              <ChevronRight size={15} />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <details className="ca-map-directory">
+        <summary>
+          {t.city.list}
+          <ChevronDown size={18} />
+        </summary>
+        <ul className="ca-district-list">
+          {summaries.map(({ d, info, count }) => (
+            <li key={d.id}>
+              <button className="ca-row" aria-pressed={selected === d.id} onClick={() => select(d.id, true)}>
+                <span className="flex-1">{t.districtName(d)}</span>
+                <span className="ca-note">
+                  {low(info?.cold)}
+                  {report?.reportedAt && " · " + t.city.shelters(count)}
+                </span>
+                <ChevronRight size={15} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </details>
       {options && (
         <Sheet title={t.city.options} close={() => setOptions(false)}>
           <h3>{t.city.pilotMaps}</h3>

@@ -40,3 +40,8 @@ export function mapSearch(query:string,pins:readonly {id:string;district:string;
   .map(({id,district,name})=>({kind:"place" as const,id,district,name}));
  return [...districts,...places].slice(0,limit);
 }
+
+/** Old history entries may reference a district no longer in the overview. */
+export function overviewDistrict(id?: string) {
+  return DISTRICTS.find((d) => d.id === id)?.id ?? "new-delhi";
+}

@@ -1,5 +1,5 @@
-.ca-city .ca-city-map svg {
-  max-height: 40dvh;
+@media (max-width: 899px) {
+  .ca-city .ca-city-map svg {max-height: 40dvh}
 }
 .ca-city .ca-district-label {
   font-size: 38px;

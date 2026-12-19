@@ -57,7 +57,7 @@ export default function DistrictView(props: Props) {
       <section className="ca-surface ca-warm">
         <button className="ca-link" onClick={nav.back}>
           <ArrowLeft size={16} />
-          {t.city.delhi}
+          {t.city.returnLabel}
         </button>
         <p role="status">{failed ? t.city.failed : t.city.loading}</p>
         {failed && (
@@ -164,7 +164,7 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
         <div className="ca-street-title">
           <button id="ca-street-back" className="ca-link" onClick={nav.back}>
             <ArrowLeft size={18} />
-            {t.city.delhi}
+            {t.city.returnLabel}
           </button>
           <h1>{place?.name || linked?.name || focus.name || t.city.local}</h1>
         </div>

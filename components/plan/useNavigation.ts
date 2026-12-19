@@ -9,10 +9,14 @@ export type Screen = {
   tab: Tab;
   panel?: Panel;
   pick?: End;
+  /** The page owns the uncommitted route while choosing a point on the map. */
+  inlinePick?: boolean;
   saving?: Place;
   view?: "compare" | "journey";
   /** Explore's 3D map, opened from the all-Delhi overview. */
   map3d?: boolean;
+  /** District selected in the 2D overview, separate from the open 3D scene. */
+  overview?: string;
   district?: string;
   placeId?: string;
   /** A point to open the district scene at, such as a trip's destination. */
