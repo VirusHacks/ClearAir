@@ -2,6 +2,7 @@
 import type { AqiCategory } from "../../types/air-quality";
 import type { GeoPoint } from "../../types/api";
 import type { TripMode } from "./config";
+import type { TripCold } from "../cold/trip";
 
 export type { TripMode };
 
@@ -164,6 +165,11 @@ export interface TripAnswer {
     oldestReadingMin: number | null;
   };
   school: SchoolAnswer | null;
+  /**
+   * The cold on the trip (district forecast, Open-Meteo). Absent from older
+   * answers, null without a forecast. Never changes the air, actions or fog.
+   */
+  cold?: TripCold | null;
   /** Plain sentences explaining every action given or withheld. */
   reasons: string[];
   /** The air at each sampled point (500 m apart), for drawing the route. */

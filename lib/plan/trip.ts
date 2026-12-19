@@ -16,6 +16,7 @@ import { forecastFactor, pointAir, scaleAir } from "./point";
 import { buildLegs } from "./route";
 import { schoolActivity, schoolHours } from "./school";
 import { openMinutes, sampleLegs, summarize, type TimedPoint } from "./trip-air";
+import { tripCold } from "../cold/trip";
 import { ADVICE_LEVELS, type TimelineHour, type AqiSummary, type MetroStation, type PointAir, type RoutedPath, type SchoolAnswer, type TripAnswer, type UsedStation } from "./types";
 
 export interface PlanInput {
@@ -230,6 +231,8 @@ export function planTrip(input: PlanInput): TripAnswer {
     fog: { ...fogResult, text: fogText(fogResult) },
     evidence: { level: trip.evidence, text: evidenceText(trip.evidence, stations.length, oldest, !snapshot), stationCount: stations.length, oldestReadingMin: oldest },
     school: input.purpose === "school" ? school(input, fresh) : null,
+    // A separate forecast: it never changes the air, the actions or the fog above.
+    cold: tripCold(snapshot?.cold, from, to, leave, totalMinutes, open),
     reasons,
     samples: points.map((p, i) => ({ lat: round4(p.at.lat), lon: round4(p.at.lon), aqi: atLeave[i].aqi, pm25: atLeave[i].pm25, evidence: atLeave[i].evidence })),
     timeline: timeline(points, base, input, fresh),
