@@ -56,7 +56,7 @@ describe("notifier", () => {
     const users = new MemoryUsersRepo();
     const alerts = new MemoryAlertsRepo();
     await users.putDevice(device());
-    const push: PushSender = { ensureEndpoint: vi.fn(), send: vi.fn(async () => ({ ok: true as const, messageId: "m1" })) };
+    const push: PushSender = { ensureEndpoint: vi.fn(), sendText: vi.fn(), send: vi.fn(async () => ({ ok: true as const, messageId: "m1" })) };
     const notify = makeNotifier({ users, alerts, push });
     expect(await notify(alertEvent())).toEqual({ sent: 1 });
     expect(await notify(alertEvent())).toEqual({ sent: 0 });
@@ -68,7 +68,7 @@ describe("notifier", () => {
     const users = new MemoryUsersRepo();
     const alerts = new MemoryAlertsRepo();
     await users.putDevice(device());
-    const push: PushSender = { ensureEndpoint: vi.fn(), send: vi.fn(async () => ({ ok: false as const, disabled: true, reason: "EndpointDisabledException" })) };
+    const push: PushSender = { ensureEndpoint: vi.fn(), sendText: vi.fn(), send: vi.fn(async () => ({ ok: false as const, disabled: true, reason: "EndpointDisabledException" })) };
     await makeNotifier({ users, alerts, push })(alertEvent());
     expect((await users.listDevices("alice"))[0].tokenStatus).toBe("invalid");
     expect([...alerts.deliveries.values()][0].outcome).toBe("endpoint-disabled");
@@ -85,7 +85,7 @@ describe("notifier", () => {
     const alerts2 = new MemoryAlertsRepo();
     await users2.putDevice(device());
     await users2.putPreferences("alice", { ...DEFAULT_PREFERENCES, alertsEnabled: false, updatedAt: now.toISOString() });
-    const push: PushSender = { ensureEndpoint: vi.fn(), send: vi.fn() };
+    const push: PushSender = { ensureEndpoint: vi.fn(), sendText: vi.fn(), send: vi.fn() };
     await makeNotifier({ users: users2, alerts: alerts2, push })(alertEvent());
     expect(push.send).not.toHaveBeenCalled();
   });
@@ -96,7 +96,7 @@ describe("notifier", () => {
     await users.putDevice(device());
     await users.putDevice(device({ deviceId: "pixel-1", platform: "android", environment: "production", token: "fcm-token", endpointArn: "arn:aws:sns:ap-south-1:123456789012:endpoint/GCM/aura/xyz" }));
     const send = vi.fn(async () => ({ ok: true as const, messageId: "m" }));
-    expect(await makeNotifier({ users, alerts, push: { ensureEndpoint: vi.fn(), send } })(alertEvent())).toEqual({ sent: 2 });
+    expect(await makeNotifier({ users, alerts, push: { ensureEndpoint: vi.fn(), sendText: vi.fn(), send } })(alertEvent())).toEqual({ sent: 2 });
     expect(send).toHaveBeenCalledWith(expect.stringContaining("/GCM/"), { platform: "android", environment: "production" }, alert);
     expect(send).toHaveBeenCalledWith(expect.stringContaining("/APNS_SANDBOX/"), { platform: "watchOS", environment: "sandbox" }, alert);
   });

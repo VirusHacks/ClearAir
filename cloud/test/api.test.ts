@@ -313,7 +313,7 @@ describe("public data", () => {
     const on = makeWorld();
     const ensureEndpoint = vi.fn(async () => "arn:aws:sns:ap-south-1:1:endpoint/GCM/aura/e1");
     on.ctx.config = { ...on.ctx.config, push: { ...on.ctx.config.push, fcmArn: "arn:aws:sns:ap-south-1:1:app/GCM/aura" } };
-    on.ctx.push = { ensureEndpoint, send: vi.fn() };
+    on.ctx.push = { ensureEndpoint, send: vi.fn(), sendText: vi.fn() };
     const res = await on.call("PUT", "/v1/devices/pixel-1", { body: { token: fcmToken, platform: "android" } });
     expect(res.body).toMatchObject({ tokenStatus: "active", push: true });
     expect(ensureEndpoint).toHaveBeenCalledWith("arn:aws:sns:ap-south-1:1:app/GCM/aura", fcmToken, null);

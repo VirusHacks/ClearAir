@@ -23,6 +23,8 @@ export interface PushSender {
   /** Creates (or returns the existing) endpoint for a device token and makes sure it is enabled. */
   ensureEndpoint(platformApplicationArn: string, token: string, existingArn: string | null): Promise<string>;
   send(endpointArn: string, target: PushTarget, alert: PollutionAlert): Promise<PushResult>;
+  /** A plain notification (winter check-in alerts). Never carries coordinates in the payload's data. */
+  sendText(endpointArn: string, target: PushTarget, message: { title: string; body: string }): Promise<PushResult>;
 }
 
 /** Short, actionable text with the zone name only — never coordinates. */
@@ -71,6 +73,29 @@ export class SnsPushSender implements PushSender {
     if (!res.EndpointArn) throw new Error("SNS returned no endpoint");
     await this.client.send(new SetEndpointAttributesCommand({ EndpointArn: res.EndpointArn, Attributes: { Enabled: "true" } }));
     return res.EndpointArn;
+  }
+
+  async sendText(endpointArn: string, target: PushTarget, m: { title: string; body: string }): Promise<PushResult> {
+    const aps = { aps: { alert: m, sound: "default", "interruption-level": "time-sensitive", "thread-id": "checkin" } };
+    const command =
+      target.platform === "android"
+        ? new PublishCommand({ TargetArn: endpointArn, MessageStructure: "json", Message: JSON.stringify({ default: m.body, GCM: JSON.stringify({ fcmV1Message: { message: { notification: m, android: { priority: "high" } } } }) }) })
+        : new PublishCommand({
+            TargetArn: endpointArn,
+            MessageStructure: "json",
+            Message: JSON.stringify({ default: m.body, [target.environment === "production" ? "APNS" : "APNS_SANDBOX"]: JSON.stringify(aps) }),
+            MessageAttributes: {
+              "AWS.SNS.MOBILE.APNS.PUSH_TYPE": { DataType: "String", StringValue: "alert" },
+              "AWS.SNS.MOBILE.APNS.PRIORITY": { DataType: "String", StringValue: "10" },
+            },
+          });
+    try {
+      const res = await this.client.send(command);
+      return { ok: true, messageId: res.MessageId ?? "" };
+    } catch (err) {
+      const name = (err as { name?: string }).name ?? "Error";
+      return { ok: false, disabled: name === "EndpointDisabledException" || name === "EndpointDisabled", reason: name };
+    }
   }
 
   async send(endpointArn: string, target: PushTarget, alert: PollutionAlert): Promise<PushResult> {
