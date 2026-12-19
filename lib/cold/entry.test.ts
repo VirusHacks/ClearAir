@@ -23,3 +23,18 @@ it("never presents a district reference point as personal distance",()=>{
  expect(personalDistance("district",4.7,"en")).toBe("");
  expect(personalDistance("location",4.7,"en")).toContain("4.7 km");
 });
+
+import {mapSearch} from "./entry";
+const pins=[
+ {id:"s-1",district:"south-delhi",name:"Saket Night Shelter",location:{lat:28.52,lon:77.21}},
+ {id:"p-2",district:"new-delhi",name:"India Gate lawns",location:{lat:28.61,lon:77.23}},
+];
+it("finds districts first, then named places, and nothing for an empty query",()=>{
+ expect(mapSearch("",pins)).toEqual([]);
+ const south=mapSearch("south",pins);
+ expect(south[0]).toMatchObject({kind:"district",id:"south-delhi"});
+ expect(mapSearch("saket",pins)).toEqual([{kind:"place",id:"s-1",district:"south-delhi",name:"Saket Night Shelter"}]);
+ expect(mapSearch("नई",pins)[0]).toMatchObject({kind:"district",id:"new-delhi"});
+ expect(mapSearch("india gate",pins)[0]).toMatchObject({kind:"place",id:"p-2"});
+ expect(mapSearch("delhi",pins).length).toBeLessThanOrEqual(8);
+});

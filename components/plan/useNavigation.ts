@@ -4,7 +4,7 @@ import type { End } from "./usePlanner";
 
 /** "home" is the Trip task, "explore" is Map and "me" is Settings; the ids stay for old history entries. */
 export type Tab = "start" | "shelter" | "home" | "explore" | "trips" | "me";
-export type Panel = End | "mode" | "time" | "watch" | "why" | "remove" | "edit" | "manage" | "compare" | "share" | "warm" | "help" | "contacts";
+export type Panel = End | "mode" | "time" | "watch" | "why" | "remove" | "edit" | "manage" | "compare" | "share" | "warm" | "help" | "contacts" | "streets";
 export type Screen = {
   tab: Tab;
   panel?: Panel;

@@ -32,40 +32,6 @@
 .ca-district-card .ca-row svg {
   flex-shrink: 0;
 }
-.ca-pin-toggle {
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  display: grid;
-  border: 1px solid var(--line);
-  background: var(--panel-solid);
-  border-radius: 14px;
-  overflow: hidden;
-}
-.ca-pin-toggle button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-}
-.ca-pin-toggle button[aria-pressed="true"],
-.ca-street-modes button[aria-pressed="true"] {
-  color: var(--on-ice);
-  background: var(--ice);
-}
-.ca-city-actions {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-}
-.ca-city .ca-city-actions > * {
-  font-size: 14px;
-  border-radius: 12px;
-  padding: 8px 10px;
-  flex: 1 1 auto;
-  min-height: 48px;
-}
 .ca-streets {
   position: fixed;
   inset: 0 0 var(--nav-height);
@@ -93,44 +59,14 @@
 }
 .ca-street-head {
   top: max(env(safe-area-inset-top), 12px);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 7px;
-}
-.ca-street-name {
-  min-width: 0;
-  flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  text-align: left;
-  min-height: 48px;
-}
-.ca-street-name span,
-.ca-street-name strong {
-  display: block;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.ca-street-name span {
-  font-size: 12px;
-  color: var(--ink-2);
-}
-.ca-street-name strong {
-  grid-row: 2;
-  font-size: 16px;
-  letter-spacing: -0.02em;
-}
-.ca-street-name svg {
-  grid-column: 2;
-  grid-row: 1 / span 2;
+  gap: 6px;
+  padding: 8px 10px 10px;
 }
 .ca-scene-tools {
   position: absolute;
   right: 12px;
-  top: max(calc(env(safe-area-inset-top) + 80px), 100px);
+  top: max(calc(env(safe-area-inset-top) + 124px), 136px);
   display: grid;
   gap: 2px;
   padding: 3px;
@@ -218,22 +154,7 @@
     padding: 5px 8px;
   }
 }
-.ca-city .ca-pin-toggle svg {
-  width: 19px;
-  height: 19px;
-}
-.ca-city .ca-city-actions .ca-primary {
-  width: auto;
-}
-.ca-city .ca-city-actions > * {
-  flex: 1 1 130px;
-  font-size: 13px;
-  padding-inline: 5px;
-}
-.ca-city .ca-pin-toggle button:hover {
-  box-shadow: inset 0 0 0 2px var(--ice);
-}
-.ca-city .ca-district-card .ca-cold-head strong {
+.ca-city .ca-city .ca-district-card .ca-cold-head strong {
   font-size: 14px;
 }
 .ca-city .ca-district-card .ca-link {
@@ -261,4 +182,79 @@
 }
 .ca-map-marker svg {
   transform: rotate(45deg);
+}
+
+/* Release 3: one way back, the place name, and one search scoped to the district. */
+.ca-street-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ca-street-title h1 {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ca-street-title .ca-link {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+.ca-street-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  color: var(--ink-2);
+  text-align: left;
+}
+.ca-map-search {
+  position: relative;
+}
+.ca-map-results {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  margin-top: 4px;
+  padding: 4px 10px;
+  max-height: 50dvh;
+  overflow: auto;
+}
+.ca-map-results .ca-row {
+  width: 100%;
+  text-align: left;
+}
+.ca-layers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.ca-layers .ca-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.ca-layers .ca-chip[aria-pressed="true"] {
+  color: var(--on-ice);
+  background: var(--ice);
+  border-color: var(--ice);
+}
+.ca-city .ca-pin.is-public {
+  fill: var(--sun);
+}
+.ca-street-info .ca-cold-head {
+  flex-wrap: wrap;
+}
+.ca-street-info .ca-cold-head > span {
+  white-space: nowrap;
 }

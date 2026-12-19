@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BedDouble, Box, Building2, ChevronRight, Flame, Languages, MapPinned } from "lucide-react";
+import { BedDouble, Box, Building2, ChevronRight, Languages, Search, SlidersHorizontal, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import overview from "@/data/delhi-overview.json";
 import { COLD_TEXT, winterCopy } from "@/lib/cold/copy";
@@ -10,7 +10,9 @@ import { OVERVIEW_BOX, districtPath, linePath, project } from "@/lib/cold/overvi
 import { districtPoint, forecastAge } from "@/lib/cold/winter-ui";
 import { districtReport, publicPins, type CityPin } from "@/lib/cold/city-places";
 import type { cityWinterResponse, sheltersResponse } from "@/lib/cold/handler";
-import { packFor } from "@/lib/cities/district-packs";
+import { PACKS } from "@/lib/cities/district-packs";
+import { mapSearch } from "@/lib/cold/entry";
+import { Sheet } from "../Sheet";
 import { useWinter } from "@/store/winter";
 import { useGeoPack } from "@/store/geo-pack";
 import type { Controls } from "../TripControls";
@@ -42,8 +44,10 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState("new-delhi");
   const [pin, setPin] = useState<CityPin | null>(null);
-  const [showPublic, setPublic] = useState(false);
-  const [list, setList] = useState(false);
+  // Optional layers: the cold is on, shelters show, public places wait to be asked for.
+  const [layers, setLayers] = useState({ cold: true, shelters: true, places: false });
+  const [query, setQuery] = useState("");
+  const [options, setOptions] = useState(false);
   const card = useRef<HTMLElement>(null);
   const q = p.fixture ? "?fixture=" + encodeURIComponent(p.fixture) : "";
   useEffect(() => {
@@ -89,10 +93,10 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
   const { d, info } = current;
   const old = report?.ageHours != null ? t.oldReport(report.ageHours) : null;
   const test = city?.test?.label ?? report?.test?.label;
-  const area = useMemo(() => packFor(selected), [selected]);
+  const results = mapSearch(query, pins);
   function select(id: string, scroll = false) {
     setSelected(id);
-    setList(false);
+    setQuery("");
     if (scroll)
       requestAnimationFrame(() => {
         card.current?.focus({ preventScroll: true });
@@ -107,22 +111,89 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
   const streets = nav.screen.district;
   if (streets && !unavailable)
     return <DistrictView key={streets} id={streets} pins={pins} nav={nav} age={report?.ageHours ?? null} test={test} />;
-  const visible = pins.filter((x) => (showPublic ? !x.shelter : !!x.shelter));
+  const visible = pins.filter((x) => (x.shelter ? layers.shelters : layers.places));
+  const low = (c?: { minTonightC: number | null } | null) =>
+    age !== null && c?.minTonightC != null ? Math.round(c.minTonightC) + "°" : "–";
+  function sheltersHere(id: string) {
+    void w.loadDistrict(id);
+    nav.go({ tab: "shelter" });
+  }
   return (
     <div className="ca-city" lang={w.lang}>
       <div className="ca-cold-head">
-        <h1>{t.city.title}</h1>
-        <button className="ca-link ca-lang" onClick={() => w.setLang(w.lang === "en" ? "hi" : "en")}>
-          <Languages size={16} />
-          {t.switchTo}
-        </button>
+        <h1>{t.city.mapTitle}</h1>
+        <div className="flex items-center gap-1">
+          <button className="ca-link ca-lang" onClick={() => w.setLang(w.lang === "en" ? "hi" : "en")} aria-label={t.switchTo}>
+            <Languages size={16} />
+            {t.switchTo}
+          </button>
+          {!unavailable && (
+            <button id="ca-map-options" className="ca-link" onClick={() => setOptions(true)}>
+              <SlidersHorizontal size={16} />
+              {t.city.options}
+            </button>
+          )}
+        </div>
       </div>
       <p className="ca-note">
         {test && test + " · "}
         {age === null ? (city ? COLD_TEXT.level("unknown", w.lang) : t.city.intro) : t.forecastNote(age)}
       </p>
+      <div className="ca-map-search">
+        <label className="ca-search mt-3">
+          <Search size={16} aria-hidden />
+          <input
+            id="ca-map-query"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t.city.searchMap}
+            aria-label={t.city.searchMap}
+            aria-controls="ca-map-results"
+            autoComplete="off"
+          />
+          {query && (
+            <button className="ca-icon" aria-label={t.entry.clear} onClick={() => setQuery("")}>
+              <X size={16} />
+            </button>
+          )}
+        </label>
+        {query.trim() && (
+          <ul id="ca-map-results" className="ca-map-results ca-surface">
+            {results.map((r) => {
+              const d = r.kind === "district" ? DISTRICTS.find((x) => x.id === r.id)! : null;
+              const spot = r.kind === "place" ? pins.find((x) => x.id === r.id) : undefined;
+              return (
+                <li key={r.kind + r.id}>
+                  <button
+                    className="ca-row"
+                    onClick={() => {
+                      if (d) select(d.id, true);
+                      else if (spot) {
+                        select(spot.district);
+                        setPin(spot);
+                      }
+                    }}
+                  >
+                    {d ? <Box size={17} /> : spot?.shelter ? <BedDouble size={17} /> : <Building2 size={17} />}
+                    <span className="flex-1">{d ? t.districtName(d) : r.kind === "place" ? r.name : ""}</span>
+                    {r.kind === "place" && (
+                      <span className="ca-note">{t.districtName(DISTRICTS.find((x) => x.id === r.district) ?? { id: r.district, name: r.district })}</span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+            {!results.length && (
+              <li role="status" className="ca-note p-2">
+                {t.city.noMatches}
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
       <div className="ca-city-map">
-        <svg viewBox={extent} role="group" aria-label={t.city.title}>
+        <svg viewBox={extent} role="group" aria-label={t.city.mapTitle}>
           <defs>
             <clipPath id="city-mask">
               {districts.map((x) => (
@@ -172,31 +243,34 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
                 cx={at.x}
                 cy={at.y}
                 r={s.district === selected ? 9 : 5}
-                className="ca-pin"
+                className={"ca-pin" + (s.shelter ? "" : " is-public")}
                 aria-hidden
                 onClick={() => setPin(s)}
               />
             );
           })}
-          {summaries.map(({ d, info }) => (
-            <text key={d.id} x={d.at.x} y={d.at.y} className="ca-district-label" aria-hidden>
-              {age !== null && info?.cold?.minTonightC != null ? Math.round(info.cold.minTonightC) + "°" : "–"}
-            </text>
-          ))}
+          {layers.cold &&
+            summaries.map(({ d, info }) => (
+              <text key={d.id} x={d.at.x} y={d.at.y} className="ca-district-label" aria-hidden>
+                {low(info?.cold)}
+              </text>
+            ))}
         </svg>
-        <div className="ca-pin-toggle">
-          {[false, true].map((isPublic) => (
-            <button
-              key={String(isPublic)}
-              aria-pressed={showPublic === isPublic}
-              onClick={() => setPublic(isPublic)}
-              aria-label={isPublic ? t.city.publicMap : t.city.shelterMap}
-            >
-              {isPublic ? <Building2 size={18} /> : <BedDouble size={18} />}
-            </button>
-          ))}
-        </div>
         <p className="ca-credit">© {t.city.overviewSource}</p>
+      </div>
+      <div className="ca-layers" role="group" aria-label={t.city.layers}>
+        <span className="ca-note">{t.city.layers}</span>
+        {(
+          [
+            ["cold", t.city.coldLayer],
+            ["shelters", t.city.shelterLayer],
+            ["places", t.city.publicLayer],
+          ] as const
+        ).map(([key, label]) => (
+          <button key={key} className="ca-chip" aria-pressed={layers[key]} onClick={() => setLayers((l) => ({ ...l, [key]: !l[key] }))}>
+            {label}
+          </button>
+        ))}
       </div>
       {failed && (
         <div role="alert" className="ca-note">
@@ -231,53 +305,19 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
           {current.date && " · " + COLD_TEXT.bedsLastNight(current.used, current.capacity, current.date, w.lang)}
         </p>
         {old && <p className="ca-note">{old}</p>}
-        <div className="ca-city-actions">
-          {!unavailable && (
-            <button className="ca-primary" id="ca-open-streets" onClick={() => open(selected)}>
-              <Box size={17} />
-              {t.city.open3d}
-            </button>
-          )}
-          <button
-            className="ca-chip"
-            onClick={() => {
-              void w.loadDistrict(selected);
-              nav.open("warm");
-            }}
-          >
-            <Flame size={16} />
-            {t.city.warmHere}
+        {unavailable ? (
+          <p className="ca-note mt-2">{t.city.noDevice3d}</p>
+        ) : (
+          <button className="ca-primary mt-3 w-full" id="ca-open-streets" onClick={() => open(selected)}>
+            <Box size={17} />
+            {t.city.open3d}
           </button>
-        </div>
-        {unavailable && <p className="ca-note">{t.city.noDevice3d}</p>}
-        <div className="ca-cold-head">
-          <button className="ca-link" aria-expanded={list} onClick={() => setList(!list)}>
-            <MapPinned size={16} />
-            {t.city.places}
-            <ChevronRight size={15} />
-          </button>
-          {area && !unavailable && (
-            <button
-              className="ca-link"
-              onClick={() => {
-                useGeoPack.getState().setPack(area.id);
-                nav.go({ tab: "explore", map3d: true });
-              }}
-            >
-              {t.city.routeMap}
-              <ChevronRight size={15} />
-            </button>
-          )}
-        </div>
-        {list &&
-          pins
-            .filter((s) => s.district === selected)
-            .map((s) => (
-              <button key={s.id} className="ca-row" onClick={() => setPin(s)}>
-                {s.shelter ? <BedDouble size={17} /> : <Building2 size={17} />}
-                {s.name}
-              </button>
-            ))}
+        )}
+        <button id="ca-district-shelters" className="ca-row mt-1" onClick={() => sheltersHere(selected)}>
+          <BedDouble size={17} />
+          {t.city.sheltersHere}
+          <ChevronRight className="ml-auto" size={15} />
+        </button>
       </section>
       <h2 className="ca-warm-head">{t.city.list}</h2>
       <ul className="ca-district-list">
@@ -286,7 +326,7 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
             <button className="ca-row" aria-pressed={selected === d.id} onClick={() => select(d.id, true)}>
               <span className="flex-1">{t.districtName(d)}</span>
               <span className="ca-note">
-                {age !== null && info?.cold?.minTonightC != null ? Math.round(info.cold.minTonightC) + "°" : "–"}
+                {low(info?.cold)}
                 {report?.reportedAt && " · " + t.city.shelters(count)}
               </span>
               <ChevronRight size={15} />
@@ -294,6 +334,30 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
           </li>
         ))}
       </ul>
+      {options && (
+        <Sheet title={t.city.options} close={() => setOptions(false)}>
+          <h3>{t.city.pilotMaps}</h3>
+          <p className="ca-note mb-2">{t.city.pilotHint}</p>
+          {PACKS.map((pack) => {
+            const district = DISTRICTS.find((x) => x.id === pack.id);
+            return (
+              <button
+                key={pack.id}
+                className="ca-row w-full"
+                onClick={() => {
+                  setOptions(false);
+                  useGeoPack.getState().setPack(pack.id);
+                  nav.go({ tab: "explore", map3d: true });
+                }}
+              >
+                <Box size={17} />
+                {district ? t.districtName(district) : t.city.tripPilot}
+                <ChevronRight className="ml-auto" size={15} />
+              </button>
+            );
+          })}
+        </Sheet>
+      )}
     </div>
   );
 }

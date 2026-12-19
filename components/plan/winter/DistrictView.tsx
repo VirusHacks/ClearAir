@@ -6,9 +6,7 @@ import {
   BedDouble,
   Box,
   Building2,
-  ChevronDown,
-  Compass,
-  Flame,
+  ChevronRight,
   LocateFixed,
   MapPin,
   Minus,
@@ -16,6 +14,7 @@ import {
   Plus,
   RotateCw,
   Search,
+  SlidersHorizontal,
   Sun,
   View,
 } from "lucide-react";
@@ -63,7 +62,7 @@ export default function DistrictView(props: Props) {
       <section className="ca-surface ca-warm">
         <button className="ca-link" onClick={nav.back}>
           <ArrowLeft size={16} />
-          {t.city.back}
+          {t.city.delhi}
         </button>
         <p role="status">{failed ? t.city.failed : t.city.loading}</p>
         {failed && (
@@ -95,7 +94,11 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
   );
   const [mode, setMode] = useState<CameraMode>("aerial");
   const [night, setNight] = useState(false);
-  const [picker, setPicker] = useState(false);
+  // The search sheet is a history entry, so Back closes it and leaves the scene open.
+  const picker = nav.screen.panel === "streets";
+  const openPicker = () => nav.open("streets");
+  // Camera tools start collapsed; the scene, place name and way back stay in view.
+  const [tools, setTools] = useState(false);
   const [pin, setPin] = useState<CityPin | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const markerRoot = useRef<HTMLDivElement>(null);
@@ -139,7 +142,7 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
     setFocus(f);
     setMode("aerial");
     setPlace(spot);
-    setPicker(false);
+    if (picker) nav.back();
     setPin(null);
   }
   function viewPin(spot: CityPin) {
@@ -156,19 +159,20 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
         ))}
       </div>
       <div className="ca-street-head ca-surface">
-        <button className="ca-icon" onClick={nav.back} aria-label={t.city.back}>
-          <ArrowLeft size={21} />
-        </button>
-        <button className="ca-street-name" onClick={() => setPicker(true)}>
-          <span>{t.districtName(district)}</span>
-          <strong>{place?.name || focus.name || t.city.local}</strong>
-          <ChevronDown size={16} />
-        </button>
-        <button className="ca-icon" onClick={() => setPicker(true)} aria-label={t.city.search}>
-          <Search size={20} />
+        <div className="ca-street-title">
+          <button id="ca-street-back" className="ca-link" onClick={nav.back}>
+            <ArrowLeft size={18} />
+            {t.city.delhi}
+          </button>
+          <h1>{place?.name || focus.name || t.city.local}</h1>
+        </div>
+        <button id="ca-street-search" className="ca-street-search" onClick={openPicker}>
+          <Search size={17} aria-hidden />
+          {t.city.searchIn(t.districtName(district))}
         </button>
       </div>
-      <div className="ca-scene-tools ca-surface">
+      {tools && (
+      <div id="ca-scene-tools" className="ca-scene-tools ca-surface">
         <button className="ca-icon" aria-label={night ? t.city.day : t.city.night} onClick={() => setNight(!night)}>
           {night ? <Sun size={20} /> : <Moon size={20} />}
         </button>
@@ -185,6 +189,7 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
           <LocateFixed size={19} />
         </button>
       </div>
+      )}
       <div className="ca-scene-bottom">
         <div className="ca-street-modes ca-surface">
           <button
@@ -207,9 +212,9 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
             <View size={17} />
             {t.city.street}
           </button>
-          <button onClick={() => setPicker(true)}>
-            <Compass size={17} />
-            {t.city.places}
+          <button aria-pressed={tools} aria-controls="ca-scene-tools" onClick={() => setTools(!tools)}>
+            <SlidersHorizontal size={17} />
+            {t.city.tools}
           </button>
         </div>
         <div className="ca-street-info ca-surface">
@@ -217,14 +222,16 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
           <div className="ca-cold-head">
             <span>© OpenStreetMap · {pack.date}</span>
             <button
+              id="ca-street-shelters"
               className="ca-link"
               onClick={() => {
                 void useWinter.getState().loadDistrict(id);
-                nav.open("warm");
+                nav.go({ tab: "shelter" });
               }}
             >
-              <Flame size={15} />
-              {t.city.warmHere}
+              <BedDouble size={15} />
+              {t.city.sheltersHere}
+              <ChevronRight size={14} />
             </button>
           </div>
         </div>
@@ -237,7 +244,7 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
           pins={localPins}
           choose={choose}
           show={setPin}
-          close={() => setPicker(false)}
+          close={nav.back}
           test={test}
         />
       )}

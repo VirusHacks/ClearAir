@@ -29,3 +29,14 @@ export function findDistricts(query:string){
 export function personalDistance(kind:"location"|"district",distance:number,lang:Lang){
  return kind==="location"?winterCopy(lang).km(distance)+" · ":"";
 }
+
+export type MapResult = {kind:"district";id:string} | {kind:"place";id:string;district:string;name:string};
+/** The map's one search: matching districts first, then named shelters and public places, at most `limit`. */
+export function mapSearch(query:string,pins:readonly {id:string;district:string;name:string}[],limit=8):MapResult[]{
+ const terms=words(query);
+ if(!terms.length) return [];
+ const districts=findDistricts(query).map(d=>({kind:"district" as const,id:d.id}));
+ const places=pins.filter(p=>{const name=words(p.name);return terms.every(t=>name.some(w=>w.startsWith(t)));})
+  .map(({id,district,name})=>({kind:"place" as const,id,district,name}));
+ return [...districts,...places].slice(0,limit);
+}

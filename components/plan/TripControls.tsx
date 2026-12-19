@@ -148,7 +148,8 @@ export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavail
   const lang = useWinter((s) => s.lang);
   if(pick || panel==="from" || panel==="to" || panel==="edit") return <TripEditor key={p.trip.gps && p.trip.from?"gps":"manual"} p={p} nav={nav} unavailable={unavailable}/>;
   const wt = winterCopy(lang);
-  if (!panel) return null;
+  // "streets" is the district scene's own search sheet; the scene draws it.
+  if (!panel || panel === "streets") return null;
   const { trip, answer } = p;
   const titles = {
     watch: WATCH.connect,
