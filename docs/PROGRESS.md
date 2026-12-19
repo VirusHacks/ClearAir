@@ -371,3 +371,39 @@ Checks: web lint, 387 tests and the build pass. Cloud typecheck and 155 tests pa
 ### Stage 11 needs
 
 The phone's **Me → Emergency contacts** uses the contact routes above with the planner's signed-in session: add with `ownerName`, list the status, remove, and show the invite code. The watch shows the confirmed count.
+
+## Stage 11 — City map and winter screens (2026-12-19)
+
+Plan: `docs/superpowers/plans/2026-12-19-stage-11-city-map-winter-screens.md`. Commits `be0f8a1..c7853f5`.
+
+- **Home.** A cold card shows tonight's level, the low and the feels-like for the trip's start (or New Delhi), with its source and age. It has two big buttons, "Find a warm place near me" and "Help someone in the cold", plus an EN/हिंदी toggle. Only the language is stored (`clearair-winter` holds `{lang}`).
+- **Warm places.** "Use my location" sends the location rounded to 3 decimals and never saves it. A district grid stays one tap away and opens by itself when location fails. Located shelters show "N of M beds used on the night of <date> (DUSIB)" with Call 14461 and Directions (destination only). Public warm places say "check opening hours". The helplines (14461, DUSIB WhatsApp, 112) are always shown.
+- **Help someone.** The steps, the helplines and a link to warm places.
+- **Me → Emergency contacts.** Add a contact (with your name), see its status ("Waiting to confirm" / confirmed), remove it, and get an invite code for the watch. This uses the Stage 10 routes.
+- **Trips.** A trip's answer carries a cold line (`ColdLine`) when cold applies. Cold never changes an AQI value or colour.
+- **Explore = all-Delhi overview.** An SVG map of the 13 districts (Yamuna and main roads from `data/delhi-overview.json`, 48 KB) that needs no WebGL. Each district has tonight's low and its shelter pins. A district card offers "Warm places here" and, where a pack exists, "Open in 3D". A text list of the districts sits under the map.
+- **District 3D packs.** `scripts/geo/cities/delhi.ts` builds any area with one shared projection (`delhiArea`). `lib/cities/district-packs.ts` maps districts to packs, and `store/geo-pack.ts` loads a pack only when it's opened. **East Delhi** is built (`public/geo/delhi-east-delhi`, 4.9 MB, 36 tiles) with its own header (`DistrictExplore`: name, Recenter, source note, All districts, Warm places here). The central pilot outline is hidden in other packs.
+- **Adopted test.** The untracked `lib/cold/winter-ui.test.ts` from before this stage (author unknown) became the spec for `lib/cold/winter-ui.ts`, and it now passes.
+
+### Evidence
+
+Chrome at 390×844, dark mode, `?fixture=cold-wave` (labelled test data). Screenshots are in `.cache/screenshots/stage11/` (ignored).
+
+1. **Two taps to Call on Fast 3G, location allowed** (`warm-allowed-3g.png`): Find a warm place → Use my location. "Near you" shelters with Call 14461 appeared **0.9 s** after the second tap. The headless browser can't answer the permission prompt, so the position came from a stub that grants it.
+2. **Location denied, Fast 3G** (`warm-denied-3g.png`): the note reads "We couldn't get your location. Pick your district below." Choosing South Delhi showed Call 14461 **0.6 s** later.
+3. **Overview size:** **1.46 MB** in total from a cold cache, measured on the dev build with unminified JavaScript (the budget is under 3 MB). It made no `/geo/` requests and drew 0 canvases.
+4. **Packs load on demand:** opening East Delhi fetched only `delhi-east-delhi` assets (about 4.96 MB transferred), and nothing before that (`east-3d.png`).
+5. **WebGL disabled** (`no-webgl-overview.png`): Help, Warm places → Old Delhi → Call, and the overview with its district cards all work. The district card says "This phone can't show the 3D map…" instead of offering 3D.
+6. **Lighthouse accessibility 100** on the overview and on the warm-places sheet.
+7. **Checks:** lint, typecheck, 402 web tests, `npm run build -- --webpack`, cloud typecheck and 155 cloud tests all pass.
+
+### Known issues and limits
+
+- Only East Delhi has a 3D pack. Bigger districts (Outer North ~748 km², South West ~575 km²) would go over the 5 MB pack budget at today's detail. They need coarser ground or split packs. Until then their card says 3D isn't available yet.
+- 170 of 383 DUSIB shelters have a location. The rest are counted in district totals but not pinned.
+- Hindi covers the winter screens and alerts only, as agreed.
+- The district card's bed counts come from the latest reported night, which can be a day or two old. The card says so.
+
+### Next
+
+Stage 7 (deploy) runs next. It needs a yes from you before it touches AWS.
