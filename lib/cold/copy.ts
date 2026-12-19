@@ -1,5 +1,6 @@
 /** Every winter sentence, in English and Hindi. No promises of a bed, safety or health. */
 import type { ColdLevel } from "./level";
+import { SHELTER_STALE_HOURS } from "./config";
 
 export type Lang = "en" | "hi";
 
@@ -35,3 +36,73 @@ export const HELPLINES = [
   { id: "rain-basera", name: "Rain Basera app (DUSIB)", url: "https://play.google.com/store/search?q=rain%20basera%20dusib&c=apps" },
   { id: "emergency", name: "Emergency", phone: "112" },
 ] as const;
+
+const DISTRICT_HI: Record<string, string> = {
+  "central-delhi": "मध्य दिल्ली", "central-north-delhi": "मध्य उत्तरी दिल्ली", "east-delhi": "पूर्वी दिल्ली",
+  "new-delhi": "नई दिल्ली", "north-delhi": "उत्तरी दिल्ली", "north-east-delhi": "उत्तर पूर्वी दिल्ली",
+  "north-west-delhi": "उत्तर पश्चिमी दिल्ली", "old-delhi": "पुरानी दिल्ली", "outer-north-delhi": "बाहरी उत्तरी दिल्ली",
+  "south-delhi": "दक्षिणी दिल्ली", "south-east-delhi": "दक्षिण पूर्वी दिल्ली", "south-west-delhi": "दक्षिण पश्चिमी दिल्ली",
+  "west-delhi": "पश्चिमी दिल्ली",
+};
+
+const ago = (min: number, lang: Lang) =>
+  min < 1 ? (lang === "hi" ? "अभी" : "just now")
+  : min < 60 ? (lang === "hi" ? `${Math.round(min)} मिनट पहले` : `${Math.round(min)} min ago`)
+  : lang === "hi" ? `${Math.floor(min / 60)} घंटे पहले` : `${Math.floor(min / 60)} hr ago`;
+
+/** Every sentence on the winter screens, in English and Hindi. */
+export function winterCopy(lang: Lang) {
+  const hi = lang === "hi";
+  return {
+    lang,
+    switchTo: hi ? "English" : "हिंदी",
+    districtName: (d: { id: string; name: string }) => (hi ? DISTRICT_HI[d.id] ?? d.name : d.name),
+    feels: (c: number) => (hi ? `महसूस ${Math.round(c)}°C` : `Feels like ${Math.round(c)}°C`),
+    feelsRange: (a: number, b: number) => (hi ? `महसूस ${Math.round(a)}–${Math.round(b)}°C` : `Feels like ${Math.round(a)}–${Math.round(b)}°C`),
+    minutesCold: (m: number) => (hi ? `${m} मिनट ठंड में` : `${m} min in the cold`),
+    tonight: (c: number) => (hi ? `आज रात न्यूनतम ${Math.round(c)}°C` : `Tonight's low ${Math.round(c)}°C`),
+    forecastNote: (min: number) => (hi ? `पूर्वानुमान · Open-Meteo · ${ago(min, lang)}` : `Forecast · Open-Meteo · ${ago(min, lang)}`),
+    layers: COLD_TEXT.layers(lang),
+    oldReport: (hours: number) => (hours <= SHELTER_STALE_HOURS ? null : hi ? `आश्रय रिपोर्ट ${Math.round(hours)} घंटे पुरानी है` : `Shelter report is ${Math.round(hours)} hours old`),
+    audience: {
+      women: hi ? "महिलाओं के लिए" : "Women",
+      family: hi ? "परिवारों के लिए" : "Families",
+      children: hi ? "बच्चों के लिए" : "Children",
+      men: hi ? "पुरुषों के लिए" : "Men",
+      general: hi ? "सभी के लिए" : "Everyone",
+    },
+    section: {
+      building: hi ? "भवन" : "Building", "porta-cabin": hi ? "पोर्टा केबिन" : "Porta cabin", "special-drive": hi ? "विशेष अभियान" : "Special drive",
+      temporary: hi ? "अस्थायी भवन" : "Temporary building", tent: hi ? "टेंट" : "Tent", summer: hi ? "गर्मी आश्रय" : "Summer shelter", other: hi ? "आश्रय" : "Shelter",
+    } as Record<string, string>,
+    findWarm: hi ? "पास में गर्म जगह खोजें" : "Find a warm place near me",
+    helpSomeone: hi ? "ठंड में किसी की मदद करें" : "Help someone in the cold",
+    useLocation: hi ? "मेरी लोकेशन इस्तेमाल करें" : "Use my location",
+    locationNote: hi ? "लोकेशन लगभग 100 मीटर तक गोल की जाती है और सहेजी नहीं जाती।" : "Your location is rounded to about 100 m and never saved.",
+    orDistrict: hi ? "या अपना ज़िला चुनें" : "Or choose your district",
+    shelters: hi ? "रैन बसेरे (DUSIB)" : "Night shelters (DUSIB)",
+    warmPlaces: hi ? "सार्वजनिक गर्म जगहें" : "Public warm places",
+    noShelters: hi ? "पास में कोई आश्रय का पता नहीं मिला। 14461 पर फ़ोन करें, वे सबसे नज़दीकी बताएँगे।" : "No shelter with a known location nearby. Call 14461 and they'll tell you the nearest.",
+    callFirst: COLD_TEXT.callFirst(lang),
+    publicPlace: COLD_TEXT.publicPlace(lang),
+    call: (n: string) => (hi ? `${n} पर कॉल करें` : `Call ${n}`),
+    whatsapp: hi ? "DUSIB व्हाट्सऐप" : "DUSIB WhatsApp",
+    directions: hi ? "रास्ता" : "Directions",
+    km: (k: number) => `${k.toFixed(1)} km`,
+    loading: hi ? "लोड हो रहा है…" : "Loading…",
+    failed: hi ? "अभी जानकारी लोड नहीं हो सकी। हेल्पलाइन हमेशा काम करती है।" : "Couldn't load right now. The helplines always work.",
+    retry: hi ? "फिर कोशिश करें" : "Try again",
+    nearYou: hi ? "आपके पास" : "Near you",
+    inDistrict: (name: string) => (hi ? `${name} में` : `In ${name}`),
+    changeArea: hi ? "जगह बदलें" : "Change area",
+    help: {
+      title: hi ? "ठंड में किसी की मदद करें" : "Help someone in the cold",
+      intro: hi ? "दिल्ली सरकार (DUSIB) की बचाव टीमें रात में लोगों को रैन बसेरों तक ले जाती हैं।" : "Delhi's shelter board (DUSIB) runs rescue teams at night that take people to a shelter.",
+      call: hi ? "24×7, मुफ़्त" : "24×7, free",
+      say: hi ? "बताएँ: जगह, पास का कोई निशान, कितने लोग, और क्या उन्हें तुरंत मदद चाहिए।" : "Tell them: the place, a nearby landmark, how many people, and whether they need help right away.",
+      stay: hi ? "अगर सुरक्षित हो तो पास रहें। किसी की फ़ोटो या लोकेशन ClearAir में सहेजी नहीं जाती।" : "Stay nearby if it's safe for you. ClearAir doesn't store anyone's photo or location.",
+      app: hi ? "रैन बसेरा ऐप (DUSIB)" : "Rain Basera app (DUSIB)",
+      emergency: hi ? "आपात स्थिति" : "Emergency",
+    },
+  };
+}
