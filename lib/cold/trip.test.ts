@@ -34,8 +34,6 @@ describe("cold on a trip", () => {
     const withCold = planTrip({ from: LAJPAT, to: CP, mode: "walk", leaveAt: null, now: NOW, snapshot: { ...base, cold: forecast([2, 2]) }, metro: METRO });
     expect(withCold.cold?.layers).toBe(true);
     expect(without.cold).toBeNull();
-    const { cold: _a, ...a } = withCold;
-    const { cold: _b, ...b } = without;
-    expect(a).toEqual(b);
+    expect({ ...withCold, cold: null }).toEqual({ ...without, cold: null });
   });
 });

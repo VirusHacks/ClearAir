@@ -10,7 +10,7 @@ const cached = (fetchedAt: string): ShelterData => ({ reportedAt: "2026-12-17T03
 const now = new Date("2026-12-19T04:00:00Z");
 
 function loader(stored: ShelterData | null, fetchFn: typeof fetch) {
-  const write = vi.fn(async (_: ShelterData) => undefined);
+  const write = vi.fn<(d: ShelterData) => Promise<void>>(async () => undefined);
   return { write, load: createShelterLoader({ read: async () => stored, write, fetchFn, locations: { 1: { lat: 28.642, lon: 77.239 } } }) };
 }
 
