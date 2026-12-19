@@ -242,3 +242,46 @@ Chrome at 390 × 844 against the running local services (web 3001, API 8787), li
 - The comparison varies one thing at a time. Stage 6.7 can extend `createComparison` (`store/comparison.ts`) to more scenarios. Keep its rule: nothing touches `usePlanStore` before apply, and apply re-checks the baseline and expiry.
 - The new components (`TripEditor`, `SavedPlaces`, `CompareTrips`, `trips.css`) are written compactly and aren't Prettier-formatted. There's no formatter in the repo.
 - Physical phones, screen readers other than the accessibility tree, and a real browser location grant were not tested here.
+
+## Stages 6.7–6.9 and Stage 8 — What if, journey layers, school and sharing, release polish (2026-12-19)
+
+Done in one session at the user's request ("continue with all the UI stages"). Stage 7 (AWS) was skipped: it needs approval for each AWS action.
+
+### 6.7 What if, and completed trips
+
+- **Compare options** (Home → Compare) checks every mode at the same departure, or the same mode now and 1–3 h later. It can also check one other time. The current plan is row 0 and is never requested again. Requests run three at a time, can be cancelled, ignore late answers, and write nothing until **Use this option**. Each row shows AQI with its basis, evidence pattern, minutes outdoors, total minutes and a separate visibility line.
+- `lib/plan/whatif.ts` names a winner only when the current plan and the option are both station-based (High or Medium) and any forecast is under 12 h old. An option wins if it is a better AQI category without more time outdoors, or the same category with at least 5 fewer minutes outdoors (`WHATIF_MIN_OPEN_SAVING_MIN`). Mode ties are reported as ties, and later times pick the earliest. Unreliable or failed options can't win, and the verdict says so ("partial", "unreliable"). No percentages, dose or health claims.
+- **Completed trips** live where they are recorded: the watch. Pairing doesn't sync history, so the phone's Trips tab explains that and links to pairing. Plans never count. The watch keeps finished-trip summaries for 8 days (at most 60, previously the last 10). The new **This week** page (Trip → This week) is opt-in and shows trips, time on trips, time with readings, and time at Poor or worse, plus a 7-day strip where empty days are gaps. It lists coverage gaps, offers **Delete trip history**, and counts live trips only. Older summaries without reading time leave those totals unknown.
+
+### 6.8 Journey layers
+
+- Layers **Natural** (haze from PM2.5), **Particles** (illustrative, the default as before) and **AQI** (the preview path coloured by the nearest planner sample for the hour on screen, grey where no sample is within 500 m). A legend explains the current layer. Particles never change haze, mist or AQI (tested).
+- The air panel names its basis: nearest trip sample, trip worst (the street is away from the planned line), or "No reliable reading here". A labelled **Back to trip** replaces the icon-only exit. Changing the hour kept progress at 40% on Ashoka Road.
+
+### 6.9 School, sharing, watch
+
+- **School card:** **At school** (the PE answer, school window in IST, school-hours worst AQI, forecast source, GRAP note and "not an official closure notice") sits above a separate **On the way** block with the trip headline, actions and fog. The watch glance text is unchanged, so phone and watch still match.
+- **Share:** composed on the device by `lib/plan/share.ts` and shown in full first. **Share** uses the system share sheet where available; **Copy** and **Cancel** work everywhere. It names only public catalogue places. GPS starts, pins and any endpoint matching a saved place become "A start/place in central Delhi", so a school on a public landmark isn't revealed. No coordinates, links or pairing details (tested).
+- **Watch:** Settings shows the paired trip (mode, school run), **Replace trip** (disconnect, then pair again) and **Disconnect** (with confirmation), and both stop reminders. The reminder explains it turns neutral when advice is over an hour old. Pairing text points to Me → Connect your watch. The phone's pairing sheet lists the steps and where reminders and disconnect live.
+
+### Stage 8 polish
+
+- Installable: `app/manifest.ts`, new ClearAir icons (`app/icon.svg`, `apple-icon.png`, a regenerated `favicon.ico`, 192/512 any and maskable PNGs in `public/icons/`), a per-scheme theme colour and `viewport-fit=cover`. No service worker on purpose: trip answers must never be served from a cache.
+- Freshness: coming back online, returning to the tab, or a one-minute check refreshes advice older than 10 minutes, or after an offline or error state (`needsRefresh`, tested).
+- No layout shift: Home holds its space until the saved trip is read, and saved places appear after the answer settles. CLS went from 0.34 to 0.
+- `app/error.tsx` (retry without logging, since errors can carry trip URLs) and `app/not-found.tsx` in the planner's style.
+- At 200% zoom (195 CSS px) and narrow phones, the header and route wrap instead of overlapping, and place names no longer break mid-word.
+
+### Evidence
+
+- Chrome at 390 × 844, dark and light, plus 1280 × 800 and 195 px. Captures in `.cache/screenshots/stage67/`, `stage68/`, `stage69/` and `stage8/` (ignored). Lighthouse (mobile, fixture trip): Accessibility, Best Practices, SEO and Agentic Browsing all 100, no failed audits. Report in `.cache/stage8-lighthouse/`.
+- End-to-end on a fresh profile with location denied: welcome, denied notice, India Gate and CP by search, card, Why, Compare verdict, Apply, Trips history notice, share preview (public names only), and storage with no GPS.
+- The local 3001 web server and 8787 API had stopped during the session. Browser checks used a separate `next dev -p 3002` without the API proxy, so trips came from the local pipeline and labelled fixtures. Live-provider answers for these stages were not re-checked.
+- Web lint, typecheck, 333 tests across 38 files and the Webpack build pass. Cloud typecheck and 128 tests pass. Swift: 100 tests (1 skipped, as before) and the watch app builds for the watchOS 27 simulator.
+
+### Known gaps
+
+- The watch's This week, Replace trip and settings screens were build-verified only. Simulator UI navigation wasn't automated this session. Check them on the simulator and a real watch.
+- No physical phone, screen-reader session or participant walkthrough (Stage 8's user research) was done. Those need people and devices.
+- Desktop is a centred phone column, not a two-pane layout.
+- Stage 7 (deploy, recorded mornings) is still to do, with approval for every AWS action.
