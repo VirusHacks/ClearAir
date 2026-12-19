@@ -58,6 +58,8 @@ public struct CommuteAnswer: Decodable, Sendable {
     public let generatedAt: Date
     public let glance: Glance
     public let samples: [Sample]
+    /// The cold on the trip (district forecast). Absent from older servers.
+    public let cold: TripColdInfo?
 
     /// Nearest planner sample in the Delhi pilot. The fix is never retained.
     public func nearest(_ point: GeoPoint) -> Int? {

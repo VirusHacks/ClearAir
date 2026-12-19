@@ -18,6 +18,8 @@ public struct WeeklySummary: Equatable, Sendable {
     public let readingSeconds: Double
     /// Seconds at Poor or worse; nil when any counted trip predates this measure.
     public let poorOrWorseSeconds: Double?
+    /// Seconds outdoors in the cold; nil when any counted trip predates this measure.
+    public let coldSeconds: Double?
     /// Trips with no reading at all (or recorded before reading time was kept).
     public let tripsWithoutReadings: Int
     public let daysWithTrips: Int
@@ -39,6 +41,7 @@ public struct WeeklySummary: Equatable, Sendable {
             activeSeconds: window.reduce(0) { $0 + $1.activeSeconds },
             readingSeconds: window.reduce(0) { $0 + ($1.exposedSeconds ?? 0) },
             poorOrWorseSeconds: poor,
+            coldSeconds: window.allSatisfy { $0.coldSeconds != nil } && !window.isEmpty ? window.reduce(0) { $0 + ($1.coldSeconds ?? 0) } : nil,
             tripsWithoutReadings: window.filter { ($0.exposedSeconds ?? 0) <= 0 }.count,
             daysWithTrips: days.filter { $0.trips > 0 }.count,
             days: days

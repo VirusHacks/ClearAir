@@ -45,6 +45,8 @@ public struct ExposureSummary: Codable, Hashable, Sendable {
     public var peakAqi: Int = 0
     public var peakZoneName: String?
     public var secondsAtOrAbovePoor: Double = 0
+    /// Active seconds outdoors in the cold (feels-like at or below 10 °C). Nil before it was kept.
+    public var coldSeconds: Double?
 
     public init() {}
 
@@ -213,6 +215,8 @@ public struct TripSummary: Codable, Hashable, Sendable, Identifiable {
     public var exposedSeconds: Double?
     /// Active seconds with a reading at Poor (AQI 201) or worse. Nil for older records.
     public var secondsAtOrAbovePoor: Double?
+    /// Active seconds in the cold. Nil for older records.
+    public var coldSeconds: Double?
 
     public init(trip: Trip, endedAt: Date) {
         id = trip.id
@@ -229,5 +233,6 @@ public struct TripSummary: Codable, Hashable, Sendable, Identifiable {
         destinationName = trip.destinationName
         exposedSeconds = trip.exposure.exposedSeconds
         secondsAtOrAbovePoor = trip.exposure.secondsAtOrAbovePoor
+        coldSeconds = trip.exposure.coldSeconds
     }
 }
