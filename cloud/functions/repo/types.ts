@@ -122,3 +122,34 @@ export interface AirRepo {
   /** Compact history points since `sinceIso`, oldest first. */
   history(sinceIso: string): Promise<LiveHistoryPoint[]>;
 }
+
+/** An emergency contact for the winter check-in. Receives nothing until `confirmed`. */
+export interface ContactRecord {
+  userId: string;
+  contactId: string;
+  kind: "email" | "device";
+  /** Email contacts only. Never logged or returned to anyone but the owner. */
+  email?: string;
+  /** Device contacts: the ClearAir account that joined with an invite code. */
+  contactUserId?: string;
+  label: string;
+  status: "pending" | "confirmed" | "stopped";
+  /** sha256 of the secret in the confirm and stop links. */
+  tokenHash: string;
+  createdAt: string;
+  confirmedAt?: string;
+}
+
+export interface SafetyRepo {
+  listContacts(userId: string): Promise<ContactRecord[]>;
+  getContact(userId: string, contactId: string): Promise<ContactRecord | null>;
+  putContact(contact: ContactRecord): Promise<void>;
+  removeContact(userId: string, contactId: string): Promise<void>;
+  /** Sent alert times since `since`, for the rate limit. */
+  recentAlerts(userId: string, since: Date): Promise<string[]>;
+  /** Stores an alert (with its location) for 24 hours. */
+  recordAlert(userId: string, at: string, payload: Record<string, unknown>): Promise<void>;
+  putInvite(code: string, userId: string, expires: Date): Promise<void>;
+  /** The inviting user, once; null when unknown, used or expired. */
+  takeInvite(code: string, now: Date): Promise<string | null>;
+}

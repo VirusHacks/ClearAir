@@ -19,7 +19,10 @@ import type {
   TripsRepo,
   UsersRepo,
   ZoneTransition,
+  ContactRecord,
+  SafetyRepo,
 } from "./types";
+import { ALERT_TTL_S } from "../domain/safety";
 
 const clone = <T>(v: T): T => structuredClone(v);
 
@@ -209,5 +212,39 @@ export class MemoryAirRepo implements AirRepo {
   }
   async history(sinceIso: string) {
     return this.stored.filter((s) => s.generatedAt >= sinceIso).map(toHistoryPoint);
+  }
+}
+
+export class MemorySafetyRepo implements SafetyRepo {
+  readonly contacts = new Map<string, ContactRecord>();
+  readonly alerts = new Map<string, { at: string; payload: Record<string, unknown>; expiresAt: number }>();
+  readonly invites = new Map<string, { userId: string; expires: number }>();
+
+  async listContacts(userId: string) {
+    return [...this.contacts.values()].filter((c) => c.userId === userId).sort((a, b) => a.contactId.localeCompare(b.contactId)).map(clone);
+  }
+  async getContact(userId: string, contactId: string) {
+    const c = this.contacts.get(`${userId}|${contactId}`);
+    return c ? clone(c) : null;
+  }
+  async putContact(c: ContactRecord) {
+    this.contacts.set(`${c.userId}|${c.contactId}`, clone(c));
+  }
+  async removeContact(userId: string, contactId: string) {
+    this.contacts.delete(`${userId}|${contactId}`);
+  }
+  async recentAlerts(userId: string, since: Date) {
+    return [...this.alerts.entries()].filter(([k, v]) => k.startsWith(`${userId}|`) && Date.parse(v.at) >= since.getTime()).map(([, v]) => v.at).sort();
+  }
+  async recordAlert(userId: string, at: string, payload: Record<string, unknown>) {
+    this.alerts.set(`${userId}|${at}`, { at, payload: clone(payload), expiresAt: Date.parse(at) / 1000 + ALERT_TTL_S });
+  }
+  async putInvite(code: string, userId: string, expires: Date) {
+    this.invites.set(code, { userId, expires: expires.getTime() });
+  }
+  async takeInvite(code: string, now: Date) {
+    const i = this.invites.get(code);
+    this.invites.delete(code);
+    return i && i.expires > now.getTime() ? i.userId : null;
   }
 }

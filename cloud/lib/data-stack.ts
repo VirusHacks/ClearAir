@@ -28,6 +28,8 @@ export class DataStack extends Stack {
   readonly users: dynamodb.Table;
   readonly idempotency: dynamodb.Table;
   readonly pairing: dynamodb.Table;
+  /** Winter check-in: emergency contacts, sent alerts (24 h) and invite codes. */
+  readonly safety: dynamodb.Table;
   /** Live air-quality snapshots: LATEST + timestamped history (TTL). */
   readonly airSnapshots: dynamodb.Table;
   /** Archive of every ingested snapshot (station observations included), for audit and analysis. */
@@ -64,6 +66,7 @@ export class DataStack extends Stack {
     this.users = table("Users", "userId", "sk", true);
     this.idempotency = table("Idempotency", "id", null, false);
     this.pairing = table("Pairing", "id", null, false);
+    this.safety = table("Safety", "userId", "sk", true);
     this.airSnapshots = table("AirSnapshots", "city", "sk", false);
 
     this.airArchive = new s3.Bucket(this, "AirArchive", {

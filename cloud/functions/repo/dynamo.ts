@@ -21,6 +21,7 @@ import {
   QueryCommand,
   type QueryCommandInput,
   ScanCommand,
+  DeleteCommand,
   TransactWriteCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
@@ -44,7 +45,10 @@ import type {
   TripsRepo,
   UsersRepo,
   ZoneTransition,
+  ContactRecord,
+  SafetyRepo,
 } from "./types";
+import { ALERT_TTL_S } from "../domain/safety";
 
 let shared: DynamoDBDocumentClient | null = null;
 export function documentClient(): DynamoDBDocumentClient {
@@ -580,5 +584,61 @@ export class DynamoCallBudget implements CallBudget {
     await this.db.send(
       new PutCommand({ TableName: this.table, Item: { city: "quota", sk: `${provider}#cooldown`, until: untilMs, expiresAt: Math.floor(untilMs / 1000) + 3600 } }),
     );
+  }
+}
+
+/**
+ * Safety table: CONTACT#<id> and ALERT#<iso> items under the user; invites under
+ * INVITE#<code>. Alerts (they hold the location) and invites expire via `expiresAt`.
+ */
+export class DynamoSafetyRepo implements SafetyRepo {
+  constructor(private readonly table: string, private readonly db = documentClient()) {}
+
+  async listContacts(userId: string) {
+    const items = await queryAll(this.db, {
+      TableName: this.table,
+      KeyConditionExpression: "userId = :u AND begins_with(sk, :p)",
+      ExpressionAttributeValues: { ":u": userId, ":p": "CONTACT#" },
+    });
+    return items.map((i) => stripKeys<ContactRecord>(i, "sk")!);
+  }
+  async getContact(userId: string, contactId: string) {
+    const res = await this.db.send(new GetCommand({ TableName: this.table, Key: { userId, sk: `CONTACT#${contactId}` } }));
+    return stripKeys<ContactRecord>(res.Item, "sk");
+  }
+  async putContact(c: ContactRecord) {
+    await this.db.send(new PutCommand({ TableName: this.table, Item: { ...c, sk: `CONTACT#${c.contactId}` } }));
+  }
+  async removeContact(userId: string, contactId: string) {
+    await this.db.send(new DeleteCommand({ TableName: this.table, Key: { userId, sk: `CONTACT#${contactId}` } }));
+  }
+  async recentAlerts(userId: string, since: Date) {
+    const items = await queryAll(this.db, {
+      TableName: this.table,
+      KeyConditionExpression: "userId = :u AND sk BETWEEN :a AND :b",
+      ExpressionAttributeValues: { ":u": userId, ":a": `ALERT#${since.toISOString()}`, ":b": "ALERT#~" },
+    });
+    return items.map((i) => String(i.at));
+  }
+  async recordAlert(userId: string, at: string, payload: Record<string, unknown>) {
+    await this.db.send(new PutCommand({ TableName: this.table, Item: { userId, sk: `ALERT#${at}`, at, payload, expiresAt: Math.floor(Date.parse(at) / 1000) + ALERT_TTL_S } }));
+  }
+  async putInvite(code: string, userId: string, expires: Date) {
+    await this.db.send(new PutCommand({ TableName: this.table, Item: { userId: `INVITE#${code}`, sk: "INVITE", owner: userId, expiresAt: Math.floor(expires.getTime() / 1000) } }));
+  }
+  async takeInvite(code: string, now: Date) {
+    try {
+      const res = await this.db.send(new DeleteCommand({
+        TableName: this.table,
+        Key: { userId: `INVITE#${code}`, sk: "INVITE" },
+        ConditionExpression: "attribute_exists(sk) AND expiresAt > :now",
+        ExpressionAttributeValues: { ":now": Math.floor(now.getTime() / 1000) },
+        ReturnValues: "ALL_OLD",
+      }));
+      return (res.Attributes?.owner as string | undefined) ?? null;
+    } catch (err) {
+      if (isConditionalFailure(err)) return null;
+      throw err;
+    }
   }
 }

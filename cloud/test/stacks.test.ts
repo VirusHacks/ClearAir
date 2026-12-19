@@ -28,6 +28,14 @@ describe("data stack", () => {
   const data = new DataStack(app, "Data", { env: { region: "ap-south-1" }, config });
   const template = Template.fromStack(data);
 
+  it("has a safety table whose alerts and invites expire", () => {
+    template.hasResourceProperties("AWS::DynamoDB::Table", {
+      TableName: "clearair-test-safety",
+      TimeToLiveSpecification: { AttributeName: "expiresAt", Enabled: true },
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true },
+    });
+  });
+
   it("has a Cognito app client for the Android app: email + password, no secret", () => {
     template.hasResourceProperties("AWS::Cognito::UserPoolClient", {
       ClientName: "clearair-test-android",
