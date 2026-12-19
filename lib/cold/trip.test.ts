@@ -37,3 +37,11 @@ describe("cold on a trip", () => {
     expect({ ...withCold, cold: null }).toEqual({ ...without, cold: null });
   });
 });
+
+it("ignores a cold forecast more than 12 hours old, judged at planning time", () => {
+  const later = new Date(NOW.getTime() + 13 * 3600_000);
+  expect(tripCold(forecast([2, 2]), LAJPAT, CP, later, 30, 30, later)).toBeNull();
+  // A fresh forecast still answers for a departure 13 hours ahead.
+  const ahead = forecast(Array.from({ length: 16 }, () => 2));
+  expect(tripCold(ahead, LAJPAT, CP, later, 30, 30, NOW)?.layers).toBe(true);
+});

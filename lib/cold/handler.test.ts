@@ -92,3 +92,15 @@ describe("city summary and shelter list", () => {
     expect(body.attribution).toMatch(/DUSIB/);
   });
 });
+
+describe("stale cold forecasts", () => {
+  it("treats a forecast more than 12 hours old as unknown, never as current", async () => {
+    const old = new Date(NOW.getTime() + 13 * 3600_000);
+    const res = await winterResponse(GATE, deps({ now: old }));
+    if (res.status !== 200) throw new Error("expected 200");
+    expect(res.body.cold).toBeNull();
+    expect(res.body.text.level.en).toBe("No cold forecast right now");
+    const city = await cityWinterResponse(deps({ now: old }));
+    expect(city.districts.every((d) => d.cold === null)).toBe(true);
+  });
+});

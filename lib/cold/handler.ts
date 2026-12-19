@@ -15,7 +15,7 @@ import { DELHI, inBox } from "../live-data/city";
 import { MAX_COORD_DECIMALS } from "../plan/config";
 import { COLD_TEXT, HELPLINES } from "./copy";
 import { DISTRICTS, DISTRICT_SOURCE, districtAt } from "./districts";
-import { coldLevel, layersAdvice, type ColdLevel } from "./level";
+import { coldLevel, freshCold, layersAdvice, type ColdLevel } from "./level";
 import { nearestShelters, type Shelter, type ShelterData } from "./shelters";
 import { nearestWarm, WARM_SOURCE, type WarmPlace } from "./warm";
 
@@ -48,14 +48,15 @@ export interface ColdNow {
 
 /** The district's forecast for the current hour. Null without a usable forecast. */
 export function coldFor(snapshot: LiveSnapshot | null, districtId: string, now: Date): ColdNow | null {
-  const point: ColdPoint | undefined = snapshot?.cold?.points.find((p) => p.id === districtId);
-  if (!snapshot?.cold || !point || !point.hourly.length) return null;
+  const cold = freshCold(snapshot?.cold, now);
+  const point: ColdPoint | undefined = cold?.points.find((p) => p.id === districtId);
+  if (!cold || !point || !point.hourly.length) return null;
   const current = [...point.hourly].reverse().find((h) => Date.parse(h.time) <= now.getTime()) ?? point.hourly[0];
   if (current.tempC === null && point.minTonightC === null) return null;
   return {
     basis: "forecast",
     source: "Open-Meteo",
-    issuedAt: snapshot.cold.issuedAt,
+    issuedAt: cold.issuedAt,
     level: coldLevel(point.minTonightC, current.feelsLikeC),
     nowC: current.tempC,
     feelsLikeC: current.feelsLikeC,

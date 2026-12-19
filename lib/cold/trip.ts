@@ -3,7 +3,7 @@ import type { GeoPoint } from "../../types/api";
 import type { ColdForecast } from "../../types/live";
 import { COLD_TEXT } from "./copy";
 import { districtAt } from "./districts";
-import { coldLevel, layersAdvice, type ColdLevel } from "./level";
+import { coldLevel, freshCold, layersAdvice, type ColdLevel } from "./level";
 
 export interface TripCold {
   feelsLikeMinC: number | null;
@@ -19,7 +19,8 @@ export interface TripCold {
   issuedAt: string;
 }
 
-export function tripCold(cold: ColdForecast | null | undefined, from: GeoPoint, to: GeoPoint, leave: Date, minutes: number, openMinutes: number): TripCold | null {
+export function tripCold(forecast: ColdForecast | null | undefined, from: GeoPoint, to: GeoPoint, leave: Date, minutes: number, openMinutes: number, now: Date = leave): TripCold | null {
+  const cold = freshCold(forecast, now);
   if (!cold) return null;
   const ids = new Set([districtAt(from).id, districtAt(to).id]);
   const points = cold.points.filter((p) => ids.has(p.id));

@@ -232,7 +232,7 @@ export function planTrip(input: PlanInput): TripAnswer {
     evidence: { level: trip.evidence, text: evidenceText(trip.evidence, stations.length, oldest, !snapshot), stationCount: stations.length, oldestReadingMin: oldest },
     school: input.purpose === "school" ? school(input, fresh) : null,
     // A separate forecast: it never changes the air, the actions or the fog above.
-    cold: tripCold(snapshot?.cold, from, to, leave, totalMinutes, open),
+    cold: tripCold(snapshot?.cold, from, to, leave, totalMinutes, open, now),
     reasons,
     samples: points.map((p, i) => ({ lat: round4(p.at.lat), lon: round4(p.at.lon), aqi: atLeave[i].aqi, pm25: atLeave[i].pm25, evidence: atLeave[i].evidence })),
     timeline: timeline(points, base, input, fresh),
