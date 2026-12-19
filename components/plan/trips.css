@@ -1,6 +1,6 @@
 .ca-map dialog:has(.ca-editor,.ca-compare){max-height:94dvh;}
 .ca-editor{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
-.ca-editor .ca-note,.ca-search .ca-note{font-size:13px;}
+.ca-editor .ca-note,.ca-place-search .ca-note{font-size:13px;}
 .ca-editor-tools,.ca-edit-options,.ca-searchbox,.ca-book-row,.ca-undo,.ca-confirm,.ca-itinerary,.ca-toggle button,.ca-pair button{
   display:flex;align-items:center;gap:8px;
 }

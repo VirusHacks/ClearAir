@@ -1,9 +1,8 @@
 import {
-  ArrowRight,
+  ChevronDown,
   ChevronRight,
   CloudOff,
   Map as MapIcon,
-  MapPinned,
   Pencil,
   Play,
   RefreshCw,
@@ -18,7 +17,8 @@ import {
 } from "lucide-react";
 import { HISTORY, HOME, PLACES, SHARE, MAP_TEXT, MODE_NAMES, PHONE, TRIP, WATCH, delhiTime, leaveLabel } from "@/lib/plan/copy";
 import { AnswerCard } from "./AnswerCard";
-import { Endpoints, Options, Shortcuts, type Controls } from "./TripControls";
+import { Shortcuts, type Controls } from "./TripControls";
+import { TripEditor } from "./TripEditor";
 import { RecentPlaces } from "./SavedPlaces";
 import { winterCopy } from "@/lib/cold/copy";
 import { useWinter } from "@/store/winter";
@@ -30,17 +30,15 @@ function Places({ p, nav }: Controls) {
   return (
     <>
       <Shortcuts p={p} nav={nav} />
-      {!p.trip.to && <p className="ca-note mt-3">{HOME.savedHint}</p>}
-      <RecentPlaces p={p} nav={nav} />
+      {(p.recent.length > 0 || p.removed?.recent) && <RecentPlaces p={p} nav={nav} />}
     </>
   );
 }
 
 /** No complete trip yet: both ends, mode and time, then one check. */
 function TripEntry({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
-  const missing = p.trip.from ? "to" : "from";
   return (
-    <>
+    <section className="ca-trip-entry">
       <h1>{HOME.plan}</h1>
       <p className="ca-note mt-1">{TRIP.coverage}</p>
       {p.trip.gps && !p.trip.from && (
@@ -49,27 +47,8 @@ function TripEntry({ p, nav, unavailable }: Controls & { unavailable: boolean })
           {HOME.again}
         </p>
       )}
-      <section className="ca-surface ca-trip-entry mt-4">
-        <Endpoints p={p} nav={nav} />
-        <Options p={p} nav={nav} />
-        <button id="ca-check" className="ca-primary mt-3" onClick={() => nav.open(missing)}>
-          {TRIP.check}
-          <ArrowRight size={18} />
-        </button>
-        {!unavailable && (
-          <button id="ca-on-map" className="ca-row mt-2" onClick={() => nav.go({ tab: "home", pick: missing })}>
-            <MapPinned size={18} />
-            {TRIP.onMap}
-            <ChevronRight className="ml-auto" size={17} />
-          </button>
-        )}
-        <p className="ca-note mt-2 flex items-start gap-2">
-          <ShieldCheck size={16} className="shrink-0" />
-          {HOME.privacy}
-        </p>
-      </section>
-      <Places p={p} nav={nav} />
-    </>
+      <TripEditor p={p} nav={nav} unavailable={unavailable} inline />
+    </section>
   );
 }
 
@@ -83,18 +62,6 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
   const t = winterCopy(useWinter((s) => s.lang));
   return (
     <>
-      <header className="ca-header">
-        <button id="ca-to-start" className="ca-brand" onClick={() => nav.go({ tab: "start" })} aria-label={t.entry.start}>
-          <Wind size={26} strokeWidth={2.4} />
-          {PHONE.brand}
-        </button>
-        {complete && (
-          <button id="ca-refresh" disabled={loading} onClick={() => void p.load()} className="ca-link">
-            <RefreshCw size={15} className={loading ? "motion-safe:animate-spin" : ""} />
-            {HOME.refresh}
-          </button>
-        )}
-      </header>
       {status === "idle" ? (
         // Before the saved trip is read from this device: hold the space instead of flashing the entry form.
         <div className="ca-pending" role="status" aria-label={MAP_TEXT.loading}>
@@ -103,81 +70,97 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
       ) : !complete ? (
         <TripEntry p={p} nav={nav} unavailable={unavailable} />
       ) : (
-        <>
-          <section className="ca-route">
-            <h1>{p.to}</h1>
-            <div className="mt-1 flex items-start justify-between gap-2">
-              <p className="ca-note">
-                {p.from} · {MODE_NAMES[trip.mode]} · {leaveLabel(trip.leaveAt, p.now)}
-                <br />
-                {TRIP.coverage}
-                {answer && " · " + HOME.checked + " " + delhiTime(answer.generatedAt)}
-                {p.fixture && " · " + PHONE.test}
-              </p>
-              <button id="ca-edit" className="ca-link shrink-0" onClick={() => nav.open("edit")}>
-                <Pencil size={15} />
-                {TRIP.edit}
-              </button>
-            </div>
-            {p.expiredDeparture && <p className="ca-note mt-2" role="status">{PLACES.expired}</p>}
-          </section>
-          <section className="ca-surface ca-brief" aria-label={PHONE.trip}>
-            {answer ? (
-              <AnswerCard answer={answer} why={() => nav.open("why")} />
-            ) : loading ? (
-              <div role="status">
-                <h2 className="ca-detail">
-                  <Wind className="motion-safe:animate-pulse" />
-                  {MAP_TEXT.loading}
-                </h2>
-                <div className="ca-skeleton" />
-              </div>
-            ) : (
-              <div role="alert">
-                <h2 className="ca-detail">
-                  {offline ? <WifiOff /> : <CloudOff />}
-                  {offline ? HOME.offline : PHONE.offline}
-                </h2>
-                <p className="mt-2">{offline ? HOME.reconnect : HOME.failure}</p>
-              </div>
-            )}
-            {missing && <p className="ca-note mt-2">{HOME.missing}</p>}
-            {(missing || (!answer && !loading)) && (
-              <button id="ca-retry" className="ca-primary mt-3" onClick={() => void p.load()}>
-                <RefreshCw size={16} />
-                {PHONE.retry}
-              </button>
-            )}
-          </section>
-          {answer && (
-            <>
-              <button id="ca-compare" className="ca-primary mt-4 w-full" onClick={() => nav.open("compare")}>
-                <Scale size={17} />
-                {TRIP.compare}
-              </button>
-              <div className="ca-actions mt-2">
-                {!unavailable && (
-                  <button id="ca-preview" className="ca-chip" onClick={() => nav.go({ tab: "home", view: "journey" })}>
-                    <Play size={16} />
-                    {HOME.preview}
-                  </button>
-                )}
-                <button id="ca-share" className="ca-chip" onClick={() => nav.open("share")}>
-                  <Share2 size={16} />
-                  {SHARE.button}
+        <div className="ca-trip-answer">
+          <div className="ca-trip-decision">
+            <section className="ca-route">
+              <header className="ca-header gap-3">
+                <h1>{p.to}</h1>
+                <button id="ca-refresh" disabled={loading} onClick={() => void p.load()} className="ca-link shrink-0">
+                  <RefreshCw size={15} className={loading ? "motion-safe:animate-spin" : ""} />
+                  {HOME.refresh}
+                </button>
+              </header>
+              <div className="mt-1 flex items-start justify-between gap-2">
+                <p className="ca-note">
+                  {p.from} · {MODE_NAMES[trip.mode]} · {leaveLabel(trip.leaveAt, p.now)}
+                  <br />
+                  {TRIP.coverage}
+                  {answer && " · " + HOME.checked + " " + delhiTime(answer.generatedAt)}
+                  {p.fixture && " · " + PHONE.test}
+                </p>
+                <button id="ca-edit" className="ca-link shrink-0" onClick={() => nav.open("edit")}>
+                  <Pencil size={15} />
+                  {TRIP.edit}
                 </button>
               </div>
-              {!unavailable && answer.timeline.length > 0 && (
-                <button id="ca-forecast-map" className="ca-row mt-2" onClick={() => nav.go({ tab: "home", view: "compare", hour: 0 })}>
-                  <MapIcon size={18} />
-                  {TRIP.forecastMap}
-                  <ChevronRight className="ml-auto" size={17} />
+              {p.expiredDeparture && (
+                <p className="ca-note mt-2" role="status">
+                  {PLACES.expired}
+                </p>
+              )}
+            </section>
+            <section className="ca-surface ca-brief" aria-label={PHONE.trip}>
+              {answer ? (
+                <AnswerCard answer={answer} why={() => nav.open("why")} />
+              ) : loading ? (
+                <div role="status">
+                  <h2 className="ca-detail">
+                    <Wind className="motion-safe:animate-pulse" />
+                    {MAP_TEXT.loading}
+                  </h2>
+                  <div className="ca-skeleton" />
+                </div>
+              ) : (
+                <div role="alert">
+                  <h2 className="ca-detail">
+                    {offline ? <WifiOff /> : <CloudOff />}
+                    {offline ? HOME.offline : PHONE.offline}
+                  </h2>
+                  <p className="mt-2">{offline ? HOME.reconnect : HOME.failure}</p>
+                </div>
+              )}
+              {missing && <p className="ca-note mt-2">{HOME.missing}</p>}
+              {(missing || (!answer && !loading)) && (
+                <button id="ca-retry" className="ca-primary mt-3" onClick={() => void p.load()}>
+                  <RefreshCw size={16} />
+                  {PHONE.retry}
                 </button>
               )}
-            </>
-          )}
+            </section>
+            {answer && (
+              <>
+                <button id="ca-compare" className="ca-primary mt-4 w-full" onClick={() => nav.open("compare")}>
+                  <Scale size={17} />
+                  {TRIP.compare}
+                </button>
+                <div className="ca-actions mt-2">
+                  {!unavailable && (
+                    <button id="ca-preview" className="ca-chip" onClick={() => nav.go({ tab: "home", view: "journey" })}>
+                      <Play size={16} />
+                      {HOME.preview}
+                    </button>
+                  )}
+                  <button id="ca-share" className="ca-chip" onClick={() => nav.open("share")}>
+                    <Share2 size={16} />
+                    {SHARE.button}
+                  </button>
+                </div>
+                {!unavailable && answer.timeline.length > 0 && (
+                  <button
+                    id="ca-forecast-map"
+                    className="ca-row mt-2"
+                    onClick={() => nav.go({ tab: "home", view: "compare", hour: 0 })}
+                  >
+                    <MapIcon size={18} />
+                    {TRIP.forecastMap}
+                    <ChevronRight className="ml-auto" size={17} />
+                  </button>
+                )}
+              </>
+            )}
+          </div>
           {answer && !unavailable && trip.to && (
-            <section className="mt-5" aria-label={t.city.destination}>
+            <section className="ca-destination" aria-label={t.city.destination}>
               <h2>{t.city.destination}</h2>
               <StreetPreview
                 district={districtAt(trip.to).id}
@@ -188,8 +171,16 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
             </section>
           )}
           {/* Saved places wait for the answer so the card can't push them down while it loads. */}
-          {!loading && <Places p={p} nav={nav} />}
-        </>
+          {!loading && (
+            <details className="ca-trip-book">
+              <summary>
+                {t.entry.saved}
+                <ChevronDown size={18} />
+              </summary>
+              <Places p={p} nav={nav} />
+            </details>
+          )}
+        </div>
       )}
     </>
   );

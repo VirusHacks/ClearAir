@@ -1,0 +1,379 @@
+/* The same navigation landmark stays within reach on every task. */
+.ca-map {
+  --canvas: #f6f8f7;
+  --ink: #112e31;
+  --ice: #006c60;
+  --ink-2: #4c6468;
+}
+@media (prefers-color-scheme: dark) {
+  .ca-map {
+    --canvas: #0b1c21;
+    --ink: #effbf9;
+    --ice: #7ae1ce;
+    --ink-2: #b5cacc;
+  }
+}
+.ca-map .ca-brand {
+  gap: 9px;
+  color: var(--ink);
+  letter-spacing: -.055em;
+  font-size: 22px;
+}
+.ca-brand svg {
+  box-sizing: content-box;
+  padding: 6px;
+  color: var(--on-ice);
+  background: var(--ice);
+  border-radius: 12px;
+}
+.ca-nav {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#ca-to-start .ca-brand {
+  display: none;
+}
+@media (max-width: 400px) {
+  .ca-nav button {font-size: 12px}
+}
+@media (min-width: 900px) {
+  .ca-map {--top-nav: 76px}
+  .ca-nav {
+    padding-inline: max(28px, (100% - 1120px) / 2);
+    align-items: center;
+  }
+  .ca-nav button {min-height: 44px}
+  #ca-to-start {margin-right: auto; padding: 0}
+  #ca-to-start > :not(.ca-brand) {display: none}
+  #ca-to-start .ca-brand {display: flex}
+  .ca-page {max-width: 650px}
+}
+
+/* Start has a fixed reading order. Neither the forecast nor WebGL blocks a task. */
+.ca-page[data-task="start"] {
+  padding-bottom: max(22px, env(safe-area-inset-bottom));
+}
+.ca-start .ca-header {
+  gap: 8px;
+  margin-right: -8px;
+}
+.ca-start-city {
+  border-left: 1px solid var(--line-strong);
+  color: var(--ink-2);
+  padding-left: 12px;
+  margin-left: 4px;
+  font-size: 15px;
+  font-weight: 530;
+}
+.ca-start .ca-header .ca-link {padding-inline: 7px}
+.ca-start .ca-header button {color: var(--ink)}
+.ca-start-body {margin-top: clamp(22px, 4.5dvh, 46px)}
+.ca-start-choice h1 {
+  font-size: clamp(26px, 7.6vw, 34px);
+  margin-bottom: 18px;
+  font-weight: 670;
+}
+.ca-start-choice ul {
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.ca-start-choice li + li {border-top: 1px solid var(--line)}
+.ca-start-task {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  min-height: 89px;
+  padding: 14px;
+}
+.ca-start-task strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 640;
+  letter-spacing: -.025em;
+}
+.ca-start-task .ca-note, .ca-start-notice .ca-note {display: block; margin-top: 3px}
+.ca-start-task > svg {color: var(--ink-2)}
+.ca-task-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  color: #006c5a;
+  background: #dbf4eb;
+}
+#ca-start-trip .ca-task-icon {color: #285fa1; background: #e4efff}
+#ca-start-map .ca-task-icon {color: #9d5113; background: #fff0d8}
+@media (hover: hover) {
+  .ca-start-task:hover {background: var(--hover)}
+  .ca-start-task:hover > svg {color: var(--ice); transform: translateX(3px)}
+  .ca-start .ca-street-preview:hover .ca-street-preview-open {background: #d8f8ee}
+}
+.ca-start-help {margin: 23px 0 14px}
+.ca-call-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.ca-call-line strong {font-weight: 600}
+.ca-call-line .ca-primary {
+  width: auto;
+  min-height: 44px;
+  flex-shrink: 0;
+  padding-inline: 16px;
+  border-radius: 100px;
+}
+.ca-start-help .ca-link {color: var(--ice); font-size: 14px; margin-top: 3px}
+.ca-start-notice {
+  background: var(--hover);
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin: 10px 0 18px;
+}
+.ca-start-notice summary {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.ca-start-notice summary::-webkit-details-marker {display: none}
+.ca-start-notice[open] summary > svg:last-child {transform: rotate(90deg)}
+.ca-notice-action {display: block; color: var(--ice); font-size: 14px; margin-top: 6px; font-weight: 600}
+.ca-start .ca-street-preview {
+  margin: 0;
+  height: clamp(185px, 25dvh, 260px);
+  border: none;
+  border-radius: 22px;
+  isolation: isolate;
+}
+.ca-start .ca-street-preview-caption {
+  inset: auto 0 0;
+  background: linear-gradient(transparent, #0c2327eb);
+  color: white;
+  border-radius: 0;
+  padding: 40px 16px 16px;
+  align-items: flex-end;
+}
+.ca-start .ca-street-preview-caption strong {font-size: 18px; letter-spacing: -.02em}
+.ca-start .ca-street-preview-caption small {color: white}
+.ca-start .ca-street-preview-open {
+  border-radius: 100px;
+  background: white;
+  color: #103633;
+  min-height: 40px;
+  padding: 0 12px;
+  gap: 6px;
+}
+@media (max-width: 365px) {
+  .ca-start-task {gap: 10px; padding: 12px}
+  .ca-task-icon {width: 38px; height: 40px}
+  .ca-start .ca-header {gap: 3px}
+  .ca-start .ca-street-preview-caption {padding-inline: 12px}
+  .ca-start-city {padding-left: 7px}
+  .ca-start .ca-brand {font-size: 19px; gap: 6px}
+}
+@media (min-width: 900px) {
+  .ca-page[data-task="start"] {max-width: 1176px; padding: 28px}
+  .ca-start .ca-header {gap: 16px}
+  .ca-start .ca-brand {font-size: 25px}
+  .ca-start .ca-header .ca-link {font-size: 15px}
+  .ca-start-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    column-gap: clamp(44px, 6vw, 90px);
+    margin: clamp(48px, 11vh, 148px) auto 0;
+  }
+  .ca-start-body:not(:has(.ca-street-preview)) {
+    display: block;
+    max-width: 540px;
+  }
+  .ca-start-choice h1 {font-size: clamp(34px, 3.2vw, 48px); margin: 0 0 30px}
+  .ca-start-task {min-height: clamp(92px, 11.8vh, 115px); padding: 20px; gap: 18px}
+  .ca-task-icon {width: 52px; height: 52px; border-radius: 17px}
+  .ca-start-task strong {font-size: 21px}
+  .ca-start-task .ca-note {font-size: 15px}
+  .ca-start-help {margin: 28px 0 0}
+  .ca-start-help strong {font-size: 17px}
+  .ca-start-help .ca-link {font-size: 15px}
+  .ca-start-notice {grid-column: 1 / -1; margin-top: 28px}
+  .ca-start .ca-street-preview {
+    grid-area: 1 / 2 / 3 / 3;
+    height: 100%;
+    min-height: 0;
+    border-radius: 32px;
+  }
+  .ca-start .ca-street-preview canvas {position: absolute; inset: 0}
+  .ca-start .ca-street-preview-caption {padding: 90px 30px 28px}
+  .ca-start .ca-street-preview-caption strong {font-size: 28px}
+  .ca-start .ca-street-preview-caption small {font-size: 13px}
+  .ca-start .ca-street-preview-open {font-size: 15px; min-height: 46px; padding-inline: 18px}
+}
+
+/* Trip uses one editor. Search stays beside the route where space permits. */
+.ca-pair:not(:has(.ca-icon)) {grid-template-columns: minmax(0, 1fr)}
+.ca-trip-entry h1, .ca-shelter .ca-header h1, .ca-city > .ca-cold-head h1 {
+  font-size: 30px;
+  margin: 0;
+}
+.ca-trip-entry > .ca-note {font-size: 14px}
+.ca-trip-entry .ca-editor {margin-top: 20px; gap: 12px}
+.ca-trip-entry .ca-end {background: var(--panel-solid); min-height: 52px}
+.ca-trip-entry .ca-end[aria-pressed=true] {box-shadow: inset 0 0 0 1px var(--ice)}
+.ca-trip-entry .ca-end svg {color: var(--ice)}
+.ca-trip-entry .ca-editor-tools {justify-content: flex-start; gap: 2px 20px}
+.ca-trip-entry .ca-editor-tools + .ca-note {margin-top: -12px}
+.ca-trip-entry .ca-searchbox {background: var(--panel-solid); min-height: 50px}
+.ca-trip-entry .ca-searchbox input::placeholder {font-size: 15px}
+.ca-trip-entry .ca-results {height: auto; border: 0; margin-top: 6px; overscroll-behavior: auto}
+.ca-trip-entry .ca-results .ca-row svg {color: var(--ice)}
+.ca-trip-entry .ca-editor > .ca-primary {position: static}
+@media (min-width: 900px) {
+  .ca-page:has(.ca-trip-entry) {max-width: 1020px; padding-top: 60px}
+  .ca-trip-entry .ca-editor {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: repeat(6, auto) 1fr;
+    column-gap: 60px;
+    margin-top: 32px;
+  }
+  .ca-trip-entry .ca-editor > * {grid-column: 1}
+  .ca-trip-entry .ca-editor .ca-place-search {grid-area: 1 / 2 / -1 / 3}
+  .ca-trip-entry .ca-place-search .ca-results {max-height: max(300px, 100dvh - 332px)}
+  .ca-trip-entry .ca-editor:has(.ca-place-search) > .ca-primary {grid-row: 6}
+  .ca-page:has(.ca-trip-entry):not(:has(.ca-place-search)) {max-width: 590px}
+  .ca-trip-entry .ca-editor:not(:has(.ca-place-search)) {grid-template-columns: 1fr}
+}
+
+/* District selection and the single, always reachable shelter-board number. */
+.ca-page .ca-shelter-call {margin: 12px 0 4px; padding: 10px 0 14px}
+.ca-shelter-call .ca-note {margin-top: 6px}
+.ca-shelter .ca-header h1 {overflow-wrap: anywhere; outline: none}
+.ca-shelter .ca-header {flex-wrap: wrap}
+.ca-shelter .ca-header h1 {min-width: 160px}
+.ca-shelter #ca-shelter-change {padding: 0 8px}
+.ca-shelter #ca-shelter-locate {
+  background: var(--panel-solid);
+  border: 1px solid var(--line);
+  color: var(--ice);
+  padding-inline: 14px;
+  border-radius: 12px;
+}
+.ca-shelter #ca-shelter-locate:hover {border-color: var(--ice)}
+.ca-area-picker h3 {font-size: 16px; font-weight: 590; margin-top: 24px}
+#ca-shelter-privacy {margin-top: 8px}
+.ca-area-picker .ca-district-list {margin-top: 6px}
+.ca-area-picker .ca-row[aria-pressed=true], .ca-map-directory .ca-row[aria-pressed=true] {padding-left: 10px}
+.ca-shelter-results .ca-link {color: var(--ice)}
+.ca-shelter-results > a {float: right; font-size: 13px}
+.ca-shelter-results .ca-warm-head {margin-top: 0; line-height: 44px}
+.ca-shelter-results .ca-places {gap: 14px; margin: 14px 0 22px; clear: both}
+.ca-shelter-results .ca-place {
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid);
+  gap: 6px;
+  align-content: start;
+}
+.ca-shelter-results .ca-place-name {font-size: 17px}
+.ca-shelter-results .ca-place-actions .ca-chip {background: var(--hover); color: var(--ice); border: none}
+.ca-shelter-results .ca-place .ca-link {margin-top: 0}
+.ca-shelter-results .ca-place:has(.ca-place-actions) {grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center}
+.ca-shelter-results .ca-place > * {grid-column: 1 / -1}
+.ca-shelter-results .ca-place-actions:has(+ .ca-link) {grid-column: 1; margin-top: 0}
+.ca-shelter-results .ca-place-actions + .ca-link {grid-column: 2}
+label.ca-search {font-size: 16px}
+@media (min-width: 900px) {
+  .ca-page[data-task=shelter] {max-width: 900px; padding-top: 52px}
+  .ca-shelter .ca-header h1, .ca-trip-entry h1 {font-size: 38px}
+  .ca-area-picker .ca-district-list, .ca-shelter-results .ca-places {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    column-gap: 28px;
+  }
+  .ca-area-picker {
+    display: grid;
+    grid-template-columns: minmax(230px, 1fr) minmax(0, 2.1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 6px 52px;
+    padding-top: 22px;
+  }
+  .ca-area-picker > * {grid-column: 1}
+  .ca-area-picker h2, .ca-area-picker h3 {font-size: 18px; margin-top: 0}
+  .ca-area-picker h3 {grid-area: 1 / 2}
+  .ca-area-picker label {grid-area: 2 / 2}
+  .ca-area-picker .ca-district-list, .ca-area-picker [role=status] {grid-area: 3 / 2; align-content: start}
+  .ca-shelter-results .ca-places {align-items: start}
+}
+
+/* Keep the selected district and its actions in sight beside the map. */
+.ca-city {grid-template-columns: minmax(0,1fr)}
+.ca-city > .ca-cold-head .ca-link {padding-inline: 6px}
+.ca-city > .ca-cold-head {flex-wrap: wrap; gap: 0 6px}
+.ca-city > .ca-note {margin: -5px 0 5px}
+.ca-city .ca-layers {flex-wrap: wrap; justify-content: center; margin: 10px 0 0}
+.ca-city .ca-layers .ca-chip {flex: 1 1 auto; min-height: 44px; padding-inline: 9px}
+.ca-city .ca-layers .ca-chip[aria-pressed=true] {color: var(--ice); background: var(--hover); border-color: var(--ice)}
+.ca-city .ca-district-card .ca-cold-head {flex-wrap: wrap}
+.ca-city .ca-district-card .ca-row {border-bottom: 0; min-height: 44px}
+.ca-city .ca-district-card .ca-primary {margin-top: 6px}
+.ca-map-directory summary {cursor: pointer; font-weight: 620; display: flex; align-items: center; justify-content: space-between; min-height: 48px}
+.ca-map-directory[open] summary svg {transform: rotate(180deg)}
+.ca-city .ca-city-map {background: color-mix(in srgb, var(--sky) 13%, var(--panel-solid))}
+.ca-city .ca-city-map image {opacity: .22}
+.ca-city .ca-city-map .ca-district {fill: color-mix(in srgb, var(--ice) 9%, transparent)}
+.ca-city .ca-city-map .ca-district:is(:hover,:focus-visible,[aria-pressed=true]) {fill: color-mix(in srgb, var(--ice) 32%, transparent)}
+.ca-city .ca-city-map .ca-district:focus-visible {stroke: var(--ink); stroke-width: 9}
+@media (min-width: 900px) {
+  .ca-page:has(.ca-city) {max-width: 1156px; padding-top: 40px}
+  .ca-city {
+    grid-template-columns: minmax(0, 1.6fr) minmax(348px, 1fr);
+    gap: 16px clamp(24px, 3.5vw, 52px);
+    grid-template-rows: repeat(5, auto) 1fr;
+  }
+  .ca-city > * {grid-column: 2}
+  .ca-city .ca-map-plot {grid-area: 1 / 1 / 7 / 2; align-self: start; position: sticky; top: 24px}
+  .ca-city .ca-city-map svg {max-height: max(380px, 100dvh - 234px)}
+  .ca-city .ca-district-card {padding: 20px; align-self: start}
+  .ca-city .ca-district-card h2 {font-size: 21px}
+  .ca-city .ca-district-card .ca-note {font-size: 14px}
+  .ca-city .ca-district-label {font-size: 30px}
+  .ca-city .ca-layers {margin-top: 14px; gap: 12px}
+}
+
+.ca-trip-answer .ca-route, .ca-trip-answer .ca-route h1 {margin-top: 0}
+.ca-trip-answer .ca-brief h2 {font-size: 21px}
+.ca-trip-answer .ca-route .ca-note {font-size: 14px; line-height: 1.5}
+.ca-destination {margin-top: 24px; min-width: 0}
+.ca-trip-book {margin-top: 14px; grid-column: 1 / -1}
+.ca-trip-book summary {
+  display: flex;
+  cursor: pointer;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  min-height: 50px;
+  border-bottom: 1px solid var(--line);
+}
+.ca-trip-book[open] summary svg {transform: rotate(180deg)}
+@media (min-width: 900px) {
+  .ca-page:has(.ca-destination .ca-street-preview) {max-width: 1156px; padding-top: 52px}
+  .ca-trip-answer:has(.ca-street-preview) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 22px clamp(28px, 4vw, 64px);
+  }
+  .ca-trip-answer h1 {font-size: 34px}
+  .ca-destination {margin-top: 0; display: flex; flex-direction: column}
+  .ca-destination h2 {line-height: 44px; font-size: 21px}
+  .ca-destination .ca-street-preview {flex: 1; min-height: 320px; margin: 10px 0 0; max-height: 600px}
+  .ca-destination .ca-street-preview canvas {position: absolute; inset: 0}
+  .ca-destination .ca-street-preview-caption {inset: auto 16px 16px; padding: 14px}
+  .ca-destination .ca-street-preview-caption strong {font-size: 18px}
+  .ca-destination .ca-street-preview-open {font-size: 15px}
+  .ca-trip-book[open] .ca-shortcuts > .grid {grid-template-columns: repeat(3, minmax(0, 1fr))}
+}

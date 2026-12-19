@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./planner.css";
 import "./trips.css";
 import "./winter/winter.css";
-import { ArrowLeft, BedDouble, ChevronRight, Compass, LocateFixed, MapPinned, Route, Settings, X } from "lucide-react";
+import "./tasks.css";
+import { ArrowLeft, BedDouble, ChevronRight, Compass, House, LocateFixed, MapPinned, Route, Settings, X } from "lucide-react";
 import { JourneyPanel } from "@/components/journey/JourneyPanel";
 import { useJourney } from "@/store/journey";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
@@ -18,7 +19,7 @@ import { DISTRICTS } from "@/lib/cold/districts";
 import { winterCopy } from "@/lib/cold/copy";
 import { useWinter } from "@/store/winter";
 import { Home, Me } from "./Home";
-import { Start } from "./Start";
+import { Brand, Start } from "./Start";
 import { Shelter } from "./winter/Shelter";
 import { entryTab } from "@/lib/cold/entry";
 import { CityOverview } from "./winter/CityOverview";
@@ -27,7 +28,7 @@ import { Endpoints, PlaceList, TripSheet, selectPoint, type Controls } from "./T
 import { useNavigation } from "./useNavigation";
 import { useMapPicker, usePlanner } from "./usePlanner";
 
-// Inside a task: Shelter, Trip, Map and Settings. Start has no tab; the brand returns to it.
+// A consistent way home, even from Settings and the district scene.
 const tabs = { shelter: BedDouble, home: Route, explore: Compass, me: Settings } as const;
 
 function Credit() {
@@ -75,6 +76,7 @@ function Explore({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
   const {outside,setOutside}=p;
   const end = pick ?? (p.trip.from ? "to" : "from");
   const complete = !!p.trip.from && !!p.trip.to;
+  const returnToList = () => nav.screen.inlinePick ? nav.back() : nav.open(end, nav.screen.saving);
   const ready = useDelhiMapStore((s) => s.assets.ready);
   useEffect(()=>{
     useDelhiMapStore.setState({framePilot: !!pick || !p.answer});
@@ -152,7 +154,7 @@ function Explore({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
           {pick ? (
             <div className="flex items-center justify-between">
               <h2>{PHONE[pick]}</h2>
-              <button className="ca-icon" onClick={()=>nav.open(pick,nav.screen.saving)} aria-label={PHONE.cancel}>
+              <button className="ca-icon" onClick={returnToList} aria-label={PHONE.cancel}>
                 <X size={18} />
               </button>
             </div>
@@ -163,7 +165,7 @@ function Explore({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
             {outside ? PHONE.outside : end === "from" ? PHONE.chooseFrom : PHONE.chooseTo}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button id="ca-list" className="ca-chip flex-1" onClick={() => nav.open(end, nav.screen.saving)}>
+            <button id="ca-list" className="ca-chip flex-1" onClick={returnToList}>
               <MapPinned size={17} />
               {HOME.list}
             </button>
@@ -285,13 +287,15 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
           <Overlay {...tools} />
         ) : onMap ? (
           packId !== "central" && !pick && !unavailable ? <DistrictExplore nav={nav} packId={packId} /> : <Explore {...tools} />
-        ) : (
-          <div className="ca-scroll" key={tab}>
-            <div className="ca-page">
+        ) : null}
+        {/* A draft (including a private start) stays mounted while the map picker is open. */}
+        {(!onMap || nav.screen.inlinePick) && (
+          <div className="ca-scroll" key={tab} hidden={onMap}>
+            <div className="ca-page" data-task={tab}>
               {tab === "start" ? (
                 <Start {...tools} />
               ) : tab === "shelter" ? (
-                <Shelter nav={nav} unavailable={unavailable} />
+                <Shelter nav={nav} unavailable={unavailable} now={p.now} />
               ) : tab === "home" || tab === "trips" ? (
                 // "trips" survives only in old history entries; Trip now holds saved and recent places.
                 <Home {...tools} />
@@ -305,6 +309,11 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
         )}
         {!view && !pick && tab !== "start" && (
           <nav aria-label={HOME.navigation} className="ca-nav">
+            <button id="ca-to-start" onClick={() => nav.go({ tab: "start" })} aria-label={names.start}>
+              <House size={21} />
+              <span>{names.startLabel}</span>
+              <Brand />
+            </button>
             {(Object.keys(tabs) as (keyof typeof tabs)[]).map((name) => {
               const Icon = tabs[name];
               return (

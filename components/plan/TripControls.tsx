@@ -146,6 +146,7 @@ export function selectPoint({ p, nav }: Controls, end: End, point: GeoPoint, pla
 export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavailable: boolean; removed: () => void }) {
   const { panel, pick } = nav.screen;
   const lang = useWinter((s) => s.lang);
+  if(nav.screen.inlinePick) return null;
   if(pick || panel==="from" || panel==="to" || panel==="edit") return <TripEditor key={p.trip.gps && p.trip.from?"gps":"manual"} p={p} nav={nav} unavailable={unavailable}/>;
   const wt = winterCopy(lang);
   // "streets" is the district scene's own search sheet; the scene draws it.

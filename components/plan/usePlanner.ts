@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { delhiToGeo } from "@/lib/cities/delhi-bounds";
 import { HOME, PHONE, PLACES } from "@/lib/plan/copy";
+import { useWinter } from "@/store/winter";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
 import { needsRefresh, roundPoint, tripFromParams, usePlanStore, type Place, type TripInput } from "@/store/plan-store";
 import type { GeoPoint } from "@/types/api";
@@ -72,7 +73,9 @@ export function usePlanner() {
       const page = new URL(window.location.href);
       const params = page.searchParams;
       const link = tripFromParams(params);
-      s.setFixture(process.env.NODE_ENV === "development" ? params.get("fixture") : null);
+      const fixture = process.env.NODE_ENV === "development" ? params.get("fixture") : null;
+      s.setFixture(fixture);
+      useWinter.getState().setFixture(fixture);
       if (link) {
         s.setTrip({ mode: "metro", leaveAt: null, ...link.trip });
         // Import once. Reloading after an edit or removal must not replay old pins.
