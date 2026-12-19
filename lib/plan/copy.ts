@@ -477,3 +477,11 @@ export const SCHOOL_CARD = {
   worst: "worst over school hours at the school",
   official: "This is guidance from forecasts, not an official closure notice.",
 };
+
+export const FAILURE = {
+  title: "Something went wrong",
+  body: "ClearAir hit a problem showing this screen. Your saved trip and places are still on this device.",
+  retry: "Try again", home: "Go to your trip",
+  missing: "Page not found",
+  missingBody: "This page doesn’t exist. Your trip planner is one tap away.",
+};

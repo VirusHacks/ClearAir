@@ -114,6 +114,15 @@ export function departureSlider(answer: TripAnswer | null): SliderPosition {
   return { kind: "later", index: Math.max(0, index) };
 }
 
+/** Advice older than this is refreshed when the page is seen again. */
+export const FRESH_FOR_MS = 10 * 60_000;
+
+/** Whether returning to the page (or reconnecting) should fetch a new answer. */
+export function needsRefresh(s: { status: string; answer: TripAnswer | null }, now = Date.now()): boolean {
+  if (s.status === "offline" || s.status === "error") return true;
+  return s.status === "ready" && !!s.answer && now - Date.parse(s.answer.generatedAt) > FRESH_FOR_MS;
+}
+
 /** Shared transport only. Requesting an option must not touch the active plan. */
 export async function fetchTrip(q:string,signal:AbortSignal):Promise<TripAnswer>{
   const res=await fetch(`/api/trip?${q}`,{cache:"no-store",signal});

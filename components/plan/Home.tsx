@@ -142,7 +142,12 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
         {answer ? HOME.checked + " " + delhiTime(answer.generatedAt) : delhiTime(p.now)}
         {p.fixture && <b>{PHONE.test}</b>}
       </div>
-      {!complete ? (
+      {status === "idle" ? (
+        // Before the saved trip is read from this device: hold the space instead of flashing the first-visit screen.
+        <div className="ca-pending" role="status" aria-label={MAP_TEXT.loading}>
+          <div className="ca-skeleton" />
+        </div>
+      ) : !complete ? (
         <Welcome p={p} nav={nav} />
       ) : (
         <>
@@ -207,7 +212,8 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
           )}
         </>
       )}
-      <Shortcuts p={p} nav={nav} />
+      {/* Saved places wait for the answer so the card can't push them down while it loads. */}
+      {!loading && <Shortcuts p={p} nav={nav} />}
     </>
   );
 }

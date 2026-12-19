@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { delhiToGeo } from "@/lib/cities/delhi-bounds";
 import { HOME, PHONE, PLACES } from "@/lib/plan/copy";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
-import { roundPoint, tripFromParams, usePlanStore, type Place, type TripInput } from "@/store/plan-store";
+import { needsRefresh, roundPoint, tripFromParams, usePlanStore, type Place, type TripInput } from "@/store/plan-store";
 import type { GeoPoint } from "@/types/api";
 
 import { inPilot, pinName, same } from "@/lib/plan/places";
@@ -84,12 +84,26 @@ export function usePlanner() {
       void s.load();
     }, 0);
     const offline = () => usePlanStore.getState().disconnect();
+    // Coming back online, or back to the tab, never leaves old advice on screen.
+    const refresh = () => {
+      const s = usePlanStore.getState();
+      if (document.visibilityState === "visible" && navigator.onLine && needsRefresh(s)) {
+        s.expireDeparture();
+        void s.load();
+      }
+    };
     window.addEventListener("offline", offline);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const stale = window.setInterval(refresh, 60_000);
     return () => {
       invalidateLocation();
       window.clearTimeout(timer);
       window.clearInterval(clock);
       window.removeEventListener("offline", offline);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      window.clearInterval(stale);
     };
   }, []);
 

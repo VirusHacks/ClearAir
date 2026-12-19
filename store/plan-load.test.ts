@@ -133,3 +133,13 @@ it("rolls a remembered departure that has passed to the same IST time next, with
     vi.useRealTimers();
   }
 });
+
+it("treats an answer older than ten minutes, or none after going offline, as needing a refresh", async () => {
+  const { needsRefresh } = await import("./plan-store");
+  const now = Date.parse(answer.generatedAt);
+  expect(needsRefresh({ status: "ready", answer }, now + 5 * 60_000)).toBe(false);
+  expect(needsRefresh({ status: "ready", answer }, now + 11 * 60_000)).toBe(true);
+  expect(needsRefresh({ status: "offline", answer: null }, now)).toBe(true);
+  expect(needsRefresh({ status: "loading", answer: null }, now)).toBe(false);
+  expect(needsRefresh({ status: "empty", answer: null }, now)).toBe(false);
+});

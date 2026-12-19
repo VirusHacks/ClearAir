@@ -123,3 +123,11 @@
 .ca-share .ca-confirm .ca-chip{gap:6px}
 .ca-actions{display:flex;gap:8px}.ca-actions .ca-primary{flex:1}.ca-actions .ca-chip{min-height:48px;border-radius:13px;padding:0 16px;gap:6px}
 .ca-steps{list-style:decimal;padding-left:20px;display:grid;gap:4px;font-size:15px}
+.ca-pending{min-height:60dvh;padding-top:12px}.ca-pending .ca-skeleton{height:320px;border-radius:22px}
+/* Narrow phones and 200% zoom: wrap rather than overlap, and never break a place name mid-word. */
+.ca-header{flex-wrap:wrap;gap:4px 12px}
+.ca-brand{flex-shrink:0}
+.ca-route>div:first-child{flex-wrap:wrap}
+.ca-route>div:first-child>div{min-width:0;flex:1 1 9rem}
+.ca-route strong{overflow-wrap:normal;word-break:normal;hyphens:auto}
+@media (max-width:300px){.ca-options{flex-wrap:wrap}.ca-options>*{flex:1 1 100%}}
