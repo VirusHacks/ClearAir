@@ -22,10 +22,11 @@ final class MotionAdapter {
 
 /// The latest heart rate from the last 10 minutes, when HealthKit allows reading it.
 /// Context for an alert only: never a trigger, never a medical judgement.
-@MainActor
+@MainActor @Observable
 final class HeartRateAdapter {
-    private let store = HKHealthStore()
-    private let type = HKQuantityType(.heartRate)
+    static let optInKey = "clearair.heartRateInAlerts"
+    @ObservationIgnored private let store = HKHealthStore()
+    @ObservationIgnored private let type = HKQuantityType(.heartRate)
 
     func requestAccess() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }

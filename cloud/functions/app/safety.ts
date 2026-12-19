@@ -157,7 +157,7 @@ async function checkInAlert(req: ApiRequest & { user: AuthUser }, ctx: AppContex
   const body = (req.body ?? {}) as Record<string, unknown>;
   const reason = body.reason as CheckInReason;
   if (!REASONS.includes(reason)) badRequest(`reason must be one of ${REASONS.join(", ")}`);
-  const wearer = typeof body.wearer === "string" && body.wearer.trim() ? body.wearer.trim().slice(0, 40) : "Your contact";
+  const wearer = typeof body.wearer === "string" && body.wearer.trim() ? body.wearer.trim().slice(0, 40) : "A ClearAir user";
   const loc = body.location as Record<string, unknown> | null | undefined;
   const location = loc
     ? { lat: num(loc.lat, -90, 90, "location.lat")!, lon: num(loc.lon, -180, 180, "location.lon")!, accuracyM: num(loc.accuracyM, 0, 100_000, "location.accuracyM") }

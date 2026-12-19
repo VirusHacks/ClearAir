@@ -96,6 +96,19 @@ final class SafetyModelTests: XCTestCase {
         XCTAssertFalse(String(decoding: (try? Data(contentsOf: store.directory.appendingPathComponent("trip.json"))) ?? Data(), as: UTF8.self).contains("28.61324"), "the fix is never stored")
     }
 
+    func testAskingRequestsAFreshFixAndAnUnnamedWearerIsSentAsEmpty() async throws {
+        let model = try await launch()
+        model.wearerName = ""
+        await startColdTrip(model)
+        let before = location.fixRequests
+        clock.now += 20 * 60
+        await model.safetyTick()
+        XCTAssertGreaterThan(location.fixRequests, before, "a fresh fix for the alert")
+        clock.now += 61
+        await model.safetyTick()
+        XCTAssertEqual(http.bodies("/v1/checkin/alert").first?["wearer"] as? String, "")
+    }
+
     func testImOKSendsNothing() async throws {
         let model = try await launch()
         await startColdTrip(model)

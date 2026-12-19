@@ -104,8 +104,10 @@ struct SettingsView: View {
 /// Cold check-in: the name contacts see, on or off, and how many contacts have confirmed.
 private struct SafetySection: View {
     @Environment(AeroscopeModel.self) private var model
+    @Environment(HeartRateAdapter.self) private var heartRate
     @State private var name = ""
     @State private var enabled = true
+    @AppStorage(HeartRateAdapter.optInKey) private var includeHeartRate = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -114,6 +116,9 @@ private struct SafetySection: View {
             Text("During a cold trip, if you stop moving for 20 minutes the watch asks. No answer in 60 seconds alerts your confirmed contacts.")
                 .font(.caption2)
             TextField("Your name for alerts", text: $name).onSubmit { model.wearerName = name }
+            Toggle("Include heart rate in alerts", isOn: $includeHeartRate)
+                .onChange(of: includeHeartRate) { _, on in if on { Task { await heartRate.requestAccess() } } }
+            Text("For your contacts' context only. Off by default.").font(.caption2).foregroundStyle(.secondary)
             if let n = model.confirmedContacts {
                 Text(n == 0 ? "No confirmed contacts yet" : n == 1 ? "1 confirmed contact" : "\(n) confirmed contacts").font(.footnote)
             }

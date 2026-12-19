@@ -72,6 +72,8 @@ extension AeroscopeModel {
             await perform(effect)
         } else if case .asking = checkIn.state, before != checkIn.state {
             deps.haptics.play(.alert)
+            // A fresh fix arrives within the 60-second countdown, so the alert can say where.
+            if locationAuthorization.isAuthorized { deps.location.requestFix() }
         }
     }
 
@@ -85,6 +87,7 @@ extension AeroscopeModel {
         guard trip?.phase == .active else { return }
         checkIn.fall(at: now)
         deps.haptics.play(.alert)
+        if locationAuthorization.isAuthorized { deps.location.requestFix() }
     }
 
     private func perform(_ effect: CheckInEffect) async {
@@ -95,7 +98,8 @@ extension AeroscopeModel {
         }
         let fix = safetyFix
         let body = CheckInAlertBody(
-            wearer: wearerName.isEmpty ? "Your contact" : wearerName,
+            // Empty when unnamed: the server words it ("A ClearAir user").
+            wearer: wearerName,
             reason: reason,
             at: now,
             location: fix.map { .init(lat: $0.point.lat, lon: $0.point.lon, accuracyM: $0.accuracyMeters) },

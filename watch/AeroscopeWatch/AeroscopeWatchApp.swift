@@ -11,6 +11,7 @@ struct AeroscopeWatchApp: App {
             RootView()
                 .environment(services.model)
                 .environment(services.reminder)
+                .environment(services.heartRate)
                 .tint(.cyan)
                 .onAppear { services.scheduleNextRefresh() }
         }
@@ -29,7 +30,7 @@ final class WatchServices {
     let reminder = LeaveReminder()
     private let notifications = UserNotificationsBridge()
     private let motion = MotionAdapter()
-    private let heartRate = HeartRateAdapter()
+    let heartRate = HeartRateAdapter()
     private let falls = FallAdapter()
 
     init() {
@@ -43,11 +44,11 @@ final class WatchServices {
             location: CoreLocationProvider(), notifier: notifications, haptics: WatchHaptics(),
             connectivity: nil, dataset: dataset, defaultBaseURL: url,
             deviceId: "watch", bundleId: Bundle.main.bundleIdentifier ?? "app.clearair.companion.watchkitapp",
-            heartRate: { [heartRate] in await heartRate.latest() }
+            // Only when the wearer turned it on in Settings (asked there, with its purpose).
+            heartRate: { [heartRate] in UserDefaults.standard.bool(forKey: HeartRateAdapter.optInKey) ? await heartRate.latest() : nil }
         ), plannerOnly: true)
         motion.start(model)
         falls.start(model)
-        Task { [heartRate] in await heartRate.requestAccess() }
     }
 
     func scheduleNextRefresh() {

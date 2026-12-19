@@ -70,6 +70,14 @@ describe("emergency contacts", () => {
 });
 
 describe("check-in alerts", () => {
+  it("names an unnamed wearer plainly instead of echoing a placeholder", async () => {
+    const { add, open, alert, messenger } = world();
+    await open(await add("ravi@example.test"));
+    await alert({ ...ALERT, wearer: "" });
+    expect(messenger.outbox.at(-1)!.subject).toBe("ClearAir: A ClearAir user didn't answer a check-in");
+    expect(messenger.outbox.at(-1)!.text).toContain("because A ClearAir user added you");
+  });
+
   it("rate-limits a second alert within ten minutes and sends nothing for it", async () => {
     const { add, open, alert, messenger } = world();
     await open(await add("ravi@example.test"));

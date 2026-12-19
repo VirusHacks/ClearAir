@@ -64,7 +64,7 @@ struct RootView: View {
 }
 
 #if DEBUG
-/// Simulator capture only: `-ClearAirPage home|trip|settings`, `-ClearAirCheckIn still|manual`.
+/// Simulator capture only: `-ClearAirPage home|trip|settings`, `-ClearAirCheckIn still|manual|ok`.
 enum DebugLaunch {
     @MainActor static func apply(_ model: AeroscopeModel, page: (RootView.Page) -> Void) async {
         let args = ProcessInfo.processInfo.arguments
@@ -72,7 +72,15 @@ enum DebugLaunch {
         if let p = value("-ClearAirPage") { page(p == "trip" ? .trip : p == "settings" ? .settings : .home) }
         guard let mode = value("-ClearAirCheckIn"), model.answer != nil else { return }
         if model.trip == nil { model.startCommute() }
-        if mode == "manual" { await model.sendHelp() } else { await model.debugAskForCheckIn() }
+        switch mode {
+        case "manual": await model.sendHelp()
+        case "ok":
+            // Answers through the same call as the I'm OK button, a few seconds into the countdown.
+            await model.debugAskForCheckIn()
+            try? await Task.sleep(for: .seconds(4))
+            model.imOK()
+        default: await model.debugAskForCheckIn()
+        }
     }
 }
 #endif
