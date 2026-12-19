@@ -14,7 +14,7 @@
     "stages": {
       "prod": {
         "region": "ap-south-1",
-        "webUrl": "http://localhost:3000",
+        "webUrl": "https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws",
         "devOrigins": [],
         "zonesTableName": "",
         "scenariosTableName": "",
