@@ -10,6 +10,8 @@ export type Screen = {
   pick?: End;
   saving?: Place;
   view?: "compare" | "journey";
+  /** Explore's 3D map, opened from the all-Delhi overview. */
+  map3d?: boolean;
   hour?: number;
   trigger?: string;
 };

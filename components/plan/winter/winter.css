@@ -36,3 +36,20 @@
 .ca-status{font-weight:600}
 .ca-confirmed{color:var(--ice)}
 .ca-code{font:600 18px/1.3 var(--font-geist-mono),monospace;letter-spacing:.1em}
+.ca-city{display:grid;gap:10px}
+.ca-city-map{position:relative;border-radius:18px;overflow:hidden;background:var(--panel-solid);border:1px solid var(--line)}
+.ca-city-map svg{display:block;width:100%;height:auto}
+.ca-district{fill:var(--hover);stroke:var(--line-strong);stroke-width:2;cursor:pointer;outline:none}
+.ca-district:hover,.ca-district:focus-visible{fill:color-mix(in srgb,var(--ice) 18%,transparent)}
+.ca-district[aria-pressed=true]{stroke:var(--ice);stroke-width:5;fill:color-mix(in srgb,var(--ice) 14%,transparent)}
+.ca-roads{fill:none;stroke:var(--ink-2);stroke-opacity:.35;stroke-width:1.4;pointer-events:none}
+.ca-river{fill:none;stroke:#6aa6c8;stroke-width:5;stroke-linecap:round;pointer-events:none}
+.ca-pin{fill:var(--ink);stroke:var(--panel-solid);stroke-width:2;cursor:pointer}
+.ca-district-label{font:700 30px var(--font-geist-sans),sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:middle;pointer-events:none;paint-order:stroke;stroke:var(--panel-solid);stroke-width:6px}
+.ca-credit{position:absolute;right:6px;bottom:4px;font-size:10px;color:var(--ink-2)}
+.ca-popup{position:relative;display:grid;gap:6px;padding-right:48px}
+.ca-popup .ca-icon{position:absolute;right:6px;top:6px}
+.ca-district-card{display:grid;gap:6px}
+.ca-district-list{display:grid}
+.ca-district-list .ca-row{min-height:48px;text-align:left}
+.ca-district-list .ca-row[aria-pressed=true]{box-shadow:inset 3px 0 var(--ice)}

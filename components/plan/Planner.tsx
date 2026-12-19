@@ -14,6 +14,7 @@ import { AirSlider } from "@/components/app/AirSlider";
 import { HOME, JOURNEY, PHONE, PLACES } from "@/lib/plan/copy";
 import { DELHI_VIEW } from "@/components/world/geo/city";
 import { Home, Me, Trips } from "./Home";
+import { CityOverview } from "./winter/CityOverview";
 import { Endpoints, PlaceList, TripSheet, selectPoint, type Controls } from "./TripControls";
 import { useNavigation, type Tab } from "./useNavigation";
 import { useMapPicker, usePlanner } from "./usePlanner";
@@ -196,7 +197,7 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
   const p = usePlanner();
   const nav = useNavigation(p.cancelLocation);
   const { tab, view, pick } = nav.screen;
-  const onMap = tab === "explore" || !!pick || !!view;
+  const onMap = (tab === "explore" && !!nav.screen.map3d) || !!pick || !!view;
   const [removed, setRemoved] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const journey = useJourney((s) => s.status);
@@ -231,6 +232,8 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
                 <Home {...tools} />
               ) : tab === "trips" ? (
                 <Trips {...tools} />
+              ) : tab === "explore" ? (
+                <CityOverview {...tools} />
               ) : (
                 <Me nav={nav} removed={removed && !p.trip.from && !p.trip.to} />
               )}
@@ -247,7 +250,7 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
                   id={`ca-nav-${name}`}
                   aria-current={tab === name ? "page" : undefined}
                   onClick={() => {
-                    if (tab === name) root.current?.querySelector(".ca-scroll")?.scrollTo(0, 0);
+                    if (tab === name && !nav.screen.map3d) root.current?.querySelector(".ca-scroll")?.scrollTo(0, 0);
                     else nav.go({ tab: name });
                   }}
                 >

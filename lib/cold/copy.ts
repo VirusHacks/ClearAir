@@ -95,6 +95,17 @@ export function winterCopy(lang: Lang) {
     nearYou: hi ? "आपके पास" : "Near you",
     inDistrict: (name: string) => (hi ? `${name} में` : `In ${name}`),
     changeArea: hi ? "जगह बदलें" : "Change area",
+    city: {
+      title: hi ? "आज रात दिल्ली" : "Delhi tonight",
+      intro: hi ? "हर ज़िले का आज रात का न्यूनतम तापमान (पूर्वानुमान) और रैन बसेरे। किसी ज़िले को चुनें।" : "Each district's low tonight (forecast) and its night shelters. Choose a district.",
+      shelters: (n: number) => (hi ? `${n} रैन बसेरे` : n === 1 ? "1 shelter" : `${n} shelters`),
+      beds: (used: number, cap: number) => (hi ? `हाल की रात ${cap} में से ${used} बिस्तर इस्तेमाल हुए (DUSIB)` : `${used} of ${cap} beds used on the latest reported night (DUSIB)`),
+      warmHere: hi ? "यहाँ गर्म जगहें" : "Warm places here",
+      open3d: hi ? "3D में देखें" : "Open in 3D",
+      no3d: hi ? "इस ज़िले का 3D नक्शा अभी उपलब्ध नहीं।" : "3D isn't available for this district yet.",
+      list: hi ? "सभी ज़िले" : "All districts",
+      close: hi ? "बंद करें" : "Close",
+    },
     contacts: {
       title: hi ? "आपातकालीन संपर्क" : "Emergency contacts",
       intro: hi ? "अगर ठंड में आपकी घड़ी पूछे \"क्या आप ठीक हैं?\" और आप जवाब न दें, तो इन लोगों को समय और आपकी आख़िरी लोकेशन ईमेल होती है।" : "If your watch asks \"Are you OK?\" on a cold trip and you don't answer, these people get an email with the time and your last location.",
