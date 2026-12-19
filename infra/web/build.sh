@@ -10,13 +10,17 @@ OUT="$ROOT/infra/web/.build"
 APP="$OUT/app"
 
 cd "$ROOT"
-npm run build
+npm run build -- --webpack
 
 rm -rf "$OUT"
+# Keep the runtime files only. Tracing can pull in the entire repository,
+# including local caches, screenshots and another copy of public/.
 mkdir -p "$APP"
-cp -R .next/standalone/. "$APP/"
-cp -R .next/static "$APP/.next/static"
-[ -d public ] && cp -R public "$APP/public"
+cp -R .next/standalone/{server.js,package.json,node_modules,.next} "$APP/"
+if [ -d .next/standalone/data ]; then cp -R .next/standalone/data "$APP/"; fi
+mkdir -p "$APP/.next/static" "$APP/public"
+cp -R .next/static/. "$APP/.next/static/"
+cp -R public/. "$APP/public/"
 rm -rf "$APP/.next/cache"
 ln -s /tmp/cache "$APP/.next/cache"
 cp infra/web/run.sh "$APP/run.sh"
@@ -42,5 +46,6 @@ if find "$APP/node_modules" -path '*darwin*' -name '*.node' 2>/dev/null | grep -
   exit 1
 fi
 
+node infra/web/check-bundle.mjs
 (cd "$APP" && zip -qry "$OUT/web.zip" .)
 echo "packaged $(du -h "$OUT/web.zip" | cut -f1) -> $OUT/web.zip"

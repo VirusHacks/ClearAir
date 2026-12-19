@@ -104,7 +104,8 @@ for STACK in "${STACKS[@]}"; do
     fi
     if [[ "$PACKAGING" == "zip" ]]; then
       ZIP="$(mktemp -t clearair).zip"
-      (cd "cdk.out/$SRC" && zip -qr -X "$ZIP" .)
+      # Preserve the web adapter's /tmp/cache symlink, just like the local bundle.
+      (cd "cdk.out/$SRC" && zip -qry -X "$ZIP" .)
       aws_ s3 cp "$ZIP" "s3://$BUCKET/$KEY" --only-show-errors
       rm -f "$ZIP"
     else
