@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>City blocks · ClearAir studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#f4f9f8;background:#102631}canvas{display:block}
+form{position:fixed;left:16px;top:16px;width:min(342px,100% - 32px);background:#102631f7;border:1px solid #ffffff25;border-radius:19px;padding:16px;box-shadow:0 12px 38px #08182435}
+h1{font-size:21px;letter-spacing:-.05em;margin:0 0 8px}small,output{color:#c9dedf;font-size:12px}
+div{display:flex;gap:8px;margin:12px 0}label{display:flex;align-items:center;gap:6px}div label{display:grid;flex:1;font-size:12px}
+input,button{min-height:42px;font:inherit;color:inherit;padding:6px 10px;border:1px solid #6a858d;background:#203a45;border-radius:10px;min-width:0;width:100%}button{cursor:pointer}button:first-child{background:#72e9df;color:#102631;font-weight:600}
+input[type=checkbox]{width:18px;accent-color:#72e9df}summary{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid white}
+</style>
+<canvas aria-hidden="true"></canvas>
+<form id="form"><h1>City blocks</h1><output id="stats"></output>
+<details open><summary>Illustrative model · 1 km²</summary>
+<div><label>Seed<input id="seed" type="number" min="1" max="4294967295" required></label>
+<label>Block size<input id="size" type="number" value="80" min="48" max="96" required></label>
+<label>Road width<input id="width" type="number" value="12" min="8" max="18" required></label></div>
+<div><button>Regenerate</button><button type="button" id="night">Night</button><button type="button" id="reset">Reset</button></div>
+<label><input id="orbit" type="checkbox">Orbit camera</label>
+<small>Drag to orbit · Pinch to zoom · Two fingers to pan</small></details></form>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/":"https://cdn.jsdelivr.net/npm/three@0.186.1/"}}</script>
+<script type="module">
+// scripts/geo/city-lab.ts
+import * as T2 from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+
+// components/world/district/massing.ts
+import * as T from "three";
+
+// lib/cities/random.ts
+function seedRandom(seed2) {
+  let a = seed2 >>> 0;
+  return () => {
+    a = a + 1831565813 >>> 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// components/world/district/massing.ts
+var Faces = class {
+  constructor() {
+    this.points = [];
+    this.colours = [];
+    this.uv = [];
+    this.indices = [];
+  }
+  vertex(x, y, z, c, u = 0, v = 0) {
+    this.points.push(x, y, z);
+    this.colours.push(c.r, c.g, c.b);
+    this.uv.push(u, v);
+  }
+  mesh(material) {
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(this.points, 3));
+    g.setAttribute("color", new T.Float32BufferAttribute(this.colours, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(this.uv, 2));
+    g.setIndex(this.indices);
+    g.computeVertexNormals();
+    const m = new T.Mesh(g, material);
+    m.castShadow = m.receiveShadow = true;
+    return m;
+  }
+};
+function windows(night2, emission) {
+  const canvas2 = document.createElement("canvas");
+  canvas2.width = 512;
+  canvas2.height = 512;
+  const c = canvas2.getContext("2d"), rand = seedRandom(4242);
+  c.fillStyle = emission ? "#000" : "#fff";
+  c.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 8; i++)
+    for (let j = 0; j < 8; j++) {
+      const x = i * 64, y = j * 64;
+      const lit = night2 && rand() < 0.42;
+      if (emission) {
+        if (lit) {
+          c.fillStyle = "#ffce81";
+          c.fillRect(x + 10, y + 15, 44, 32);
+        }
+      } else {
+        c.fillStyle = "#b9b6af";
+        c.fillRect(x, y, 64, 4);
+        c.fillStyle = "#e3ded6";
+        c.fillRect(x + 6, y + 11, 52, 42);
+        c.fillStyle = lit ? "#ffe0aa" : rand() > 0.4 ? "#405769" : "#627e88";
+        c.fillRect(x + 9, y + 14, 46, 33);
+        c.fillStyle = "#192d3f";
+        c.fillRect(x + 9, y + 14, 46, 5);
+        c.fillStyle = "#9caaa7";
+        c.fillRect(x + 31, y + 15, 2, 32);
+        c.fillStyle = "#f7f5ea";
+        c.fillRect(x + 6, y + 47, 52, 4);
+        c.fillStyle = "#a7a3a0";
+        c.fillRect(x + 5, y + 51, 54, 3);
+      }
+    }
+  const t = new T.CanvasTexture(canvas2);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+var walls = ["#f6e1bc", "#e3a77f", "#f4ebe1", "#b5d0ca", "#e4ba98", "#f8e0bc", "#e5c2bb", "#d4c8b7", "#ffecd6", "#adbecf"];
+var roof = ["#ddd1bb", "#ced1c4", "#d4b293", "#ede4d0", "#ced5d8"];
+var Blocks = class {
+  constructor() {
+    this.walls = new Faces();
+    this.roofs = new Faces();
+    this.boxes = [];
+    this.leaves = [];
+    this.lights = [];
+  }
+  box(x, y, z, w, h, d, a, c, glow = false) {
+    (glow ? this.lights : this.boxes).push([x, y, z, w, h, d, a, c]);
+  }
+  tree(x, z, r, rand) {
+    this.box(x, r * 0.84, z, 0.32, r * 1.7, 0.32, 0, "#624437");
+    const k = rand(), c = k < 0.3 ? "#508252" : k < 0.65 ? "#739740" : "#3e7353";
+    this.leaves.push(
+      [x, r * 1.85, z, r, r * 1.22, r, rand() * 5, c],
+      [x + r * 0.48, r * 1.58, z + r * 0.33, r * 0.74, r * 0.81, r * 0.76, rand() * 5, c]
+    );
+  }
+  building(path, height, rand, tower = false) {
+    const n = path.length / 2;
+    if (n < 3) return;
+    const poly = [];
+    let x = 0, z = 0;
+    for (let j = 0; j < path.length; j += 2) {
+      poly.push(new T.Vector2(path[j], path[j + 1]));
+      x += path[j] / n;
+      z += path[j + 1] / n;
+    }
+    const tris = T.ShapeUtils.triangulateShape(poly, []);
+    if (!tris.length) return;
+    const color = new T.Color(walls[Math.floor(rand() * walls.length)]);
+    const top = new T.Color(roof[Math.floor(rand() * roof.length)]);
+    const trim = color.clone().multiplyScalar(0.76);
+    const floors = Math.max(1, Math.round(height / 3.25));
+    const phase = Math.floor(rand() * 8) / 8;
+    const tier = (scale, base, h) => {
+      const ring = poly.map((p) => new T.Vector2(x + (p.x - x) * scale, z + (p.y - z) * scale));
+      const offset = this.roofs.points.length / 3;
+      for (const p of ring) this.roofs.vertex(p.x, h, p.y, top);
+      for (const [a, b, c] of tris) this.roofs.indices.push(offset + c, offset + b, offset + a);
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length], len = a.distanceTo(b);
+        const wall = (mesh, lo, hi, c, u, v) => {
+          const k = mesh.points.length / 3;
+          mesh.vertex(a.x, lo, a.y, c, phase, 0);
+          mesh.vertex(b.x, lo, b.y, c, phase + u, 0);
+          mesh.vertex(b.x, hi, b.y, c, phase + u, v);
+          mesh.vertex(a.x, hi, a.y, c, phase, v);
+          mesh.indices.push(k, k + 1, k + 2, k, k + 2, k + 3);
+        };
+        wall(this.walls, base, h, color, Math.max(1, Math.round(len / 3.1)) / 8, Math.max(1, Math.round((h - base) / 3.25)) / 8);
+        wall(this.roofs, h, h + 0.48, trim, 0, 0);
+        if (len > 5 && Math.abs(x) < 145 && Math.abs(z) < 145) {
+          const angle = Math.atan2(b.y - a.y, b.x - a.x);
+          this.box((a.x + b.x) / 2, h + 0.48, (a.y + b.y) / 2, len + 0.12, 0.19, 0.32, angle, "#f6ecda");
+          if (!base && len > 8 && rand() < 0.45) {
+            this.box((a.x + b.x) / 2, 3, (a.y + b.y) / 2, len * 0.85, 0.32, 2.1, angle, rand() < 0.5 ? "#b8573a" : "#28655f");
+          }
+        }
+      }
+    };
+    if (tower && floors > 6) {
+      tier(1, 0, 9.75);
+      tier(0.78, 9.75, height);
+    } else tier(1, 0, height);
+    if (Math.hypot(x, z) < 215 && rand() < 0.66 && T.ShapeUtils.area(poly) ** 2 > 6500) {
+      const area = ([i, j, k]) => Math.abs(T.ShapeUtils.area([poly[i], poly[j], poly[k]]));
+      const tri = tris.reduce((a2, b2) => area(a2) > area(b2) ? a2 : b2);
+      const [a, b, c] = tri.map((i) => poly[i]);
+      const rx = (a.x + b.x + c.x) / 3, rz = (a.y + b.y + c.y) / 3;
+      if (area(tri) > 25) {
+        this.box(rx, height + 0.65, rz, 2.4, 1.3, 1.9, 0, "#ada99e");
+        this.box(rx, height + 1.4, rz, 2.58, 0.2, 2.05, 0, "#eeeae1");
+        if (rand() < 0.55) this.box(rx, height + 2, rz, 1.12, 1.1, 1.12, 0, "#40505a");
+      }
+    }
+  }
+  draw(night2) {
+    const group = new T.Group();
+    const facade = new T.MeshLambertMaterial({
+      vertexColors: true,
+      side: T.DoubleSide,
+      map: windows(night2, false),
+      ...night2 ? { emissive: 16777215, emissiveMap: windows(true, true), emissiveIntensity: 1.65 } : {}
+    });
+    group.add(this.walls.mesh(facade), this.roofs.mesh(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
+    const add = (data, g, material) => {
+      const mesh = new T.InstancedMesh(g, material, data.length);
+      const m = new T.Matrix4(), s = new T.Vector3(), c = new T.Color();
+      data.forEach(([x, y, z, w, h, d, a, tint], i) => {
+        mesh.setMatrixAt(
+          i,
+          m.makeRotationY(-a).scale(s.set(w, h, d)).setPosition(x, y, z)
+        );
+        mesh.setColorAt(i, c.set(tint));
+      });
+      mesh.castShadow = mesh.receiveShadow = true;
+      group.add(mesh);
+    };
+    add(this.boxes, new T.BoxGeometry(), new T.MeshLambertMaterial());
+    add(this.leaves, new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ flatShading: true }));
+    add(this.lights, new T.BoxGeometry(), new T.MeshBasicMaterial());
+    return group;
+  }
+};
+
+// lib/cities/lots.ts
+function rectangle(x, z, w, d, a) {
+  const u = Math.cos(a) * w / 2, v = Math.sin(a) * w / 2, m = -Math.sin(a) * d / 2, n = Math.cos(a) * d / 2;
+  return [x - u - m, z - v - n, x + u - m, z + v - n, x + u + m, z + v + n, x - u + m, z - v + n];
+}
+
+// lib/cities/blocks.ts
+function makeBlocks(seed2 = 4242, size2 = 80, width2 = 12) {
+  const random = seedRandom(seed2);
+  const half = Math.floor((500 - width2 / 2) / size2);
+  const axes = Array.from({ length: 2 * half + 1 }, (_, i) => (i - half) * size2);
+  const green = [], parking = [], buildings = [];
+  const inset = width2 / 2 + 3;
+  for (const x of axes.slice(1))
+    for (const z of axes.slice(1)) {
+      //! City core inside 190 m, mainly homes out to 370 m, workshops beyond.
+      const distance = Math.hypot(x - size2 / 2, z - size2 / 2);
+      const downtown = distance < 190, industrial = distance > 370;
+      const cell = size2 - 2 * inset;
+      const halves = () => {
+        const a = cell * (0.4 + random() * 0.2);
+        return [a, cell - a];
+      };
+      let left = x - size2 + inset;
+      for (const w of halves()) {
+        let top = z - size2 + inset;
+        for (const d of industrial && random() < 0.35 ? [cell] : halves()) {
+          const plot = rectangle(left + w / 2, top + d / 2, w - 3, d - 3, 0);
+          const use = random();
+          if (use < 0.09) green.push(plot);
+          else if (use < 0.16) parking.push(plot);
+          else {
+            const levels = downtown ? 9 + Math.floor(random() * 15) : industrial ? 1 + Math.floor(random() * 3) : 2 + Math.floor(random() * 5);
+            buildings.push([levels * 3.25, plot]);
+          }
+          top += d;
+        }
+        left += w;
+      }
+    }
+  return { axes, width: width2, green, parking, buildings };
+}
+
+// scripts/geo/city-lab.ts
+const SEED = 4242;
+var $ = (id) => document.getElementById(id);
+var canvas = document.querySelector("canvas");
+var renderer = new T2.WebGLRenderer({ canvas, antialias: true });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T2.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.setPixelRatio(Math.min(1.7, devicePixelRatio));
+var scene = new T2.Scene();
+var camera = new T2.PerspectiveCamera(42, 1, 0.5, 4e3);
+var controls = new OrbitControls(camera, canvas);
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 20;
+controls.maxDistance = 1750;
+controls.maxTargetRadius = 435;
+controls.screenSpacePanning = false;
+var sun = new T2.DirectionalLight();
+var sky = new T2.HemisphereLight();
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -550, right: 550, top: 550, bottom: -550, near: 2, far: 2200 });
+sun.shadow.bias = -3e-4;
+sun.shadow.normalBias = 0.16;
+scene.add(sun, sky);
+var city;
+var night = false;
+var count = 0;
+function reset() {
+  controls.target.set(0, 0, 0);
+  camera.position.set(185, 247, 263);
+  controls.update();
+}
+var seed = SEED;
+var size = 80;
+var width = 12;
+function regenerate() {
+  const plan = makeBlocks(seed, size, width), rng = seedRandom(seed), blocks = new Blocks();
+  const box = (x, z, w, d, h, c, y = 0) => blocks.box(x, y + h / 2, z, w, h, d, 0, c);
+  box(0, 0, 1e3, 1e3, 2, night ? "#667377" : "#afc486", -2);
+  //! Roads, intersections, zebra crossings and seeded street furniture.
+  for (const k of plan.axes) {
+    box(k, 0, width + 5, 1e3, 0.1, "#edebe1");
+    box(0, k, 1e3, width + 5, 0.1, "#edebe1");
+    box(k, 0, width, 1e3, 0.14, "#51535c");
+    box(0, k, 1e3, width, 0.15, "#51535c");
+    for (const j of plan.axes) {
+      box(k, j, width, width, 0.16, "#51535c");
+      for (let i = -width / 2 + 1; i < width / 2; i += 1) {
+        for (const side of [-1, 1]) {
+          box(k + i, j + side * (width / 2 + 2), 0.5, 2.6, 0.2, "#fff9e9");
+          box(j + side * (width / 2 + 2), k + i, 2.6, 0.5, 0.2, "#fff9e9");
+        }
+      }
+      if (j === plan.axes.at(-1)) continue;
+      for (let i = width / 2 + 7; i < size - width / 2 - 5; i += 7) {
+        box(k, j + i, 0.25, 3.2, 0.2, "#fff9e9");
+        box(j + i, k, 3.2, 0.25, 0.2, "#fff9e9");
+      }
+      for (const side of [-1, 1]) {
+        const x = k + side * (width / 2 + 1.4);
+        box(x, j + 10, 0.18, 0.18, 6, "#3e4951");
+        blocks.box(x, 6.1, j + 10, 0.7, 0.25, 0.7, 0, "#ffe9b0", true);
+        box(x, j + 13, 0.4, 0.4, 0.92, "#c64230");
+        box(x, j + 13, 0.55, 0.55, 0.16, "#db5542", 0.69);
+        if (rng() < 0.85) blocks.tree(x, j + size * 0.52, 2 + rng() * 1.8, rng);
+        if (rng() < 0.7) blocks.tree(j + size * 0.43, x, 2 + rng() * 1.8, rng);
+        const z = j + size * (0.35 + rng() * 0.3), lane = k + side * width * 0.24;
+        box(lane, z, 1.9, 4.5, 0.95, rng() > 0.5 ? "#d49c45" : "#e1dfd7", 0.3);
+        box(lane, z, 1.77, 2.6, 0.64, "#36586a", 1.25);
+        box(lane, z, 1.8, 2.65, 0.12, "#efeae1", 1.88);
+      }
+    }
+  }
+  //! Fill the reserved lots before massing the occupied plots.
+  for (const p of plan.green) {
+    box((p[0] + p[2]) / 2, (p[1] + p[5]) / 2, p[2] - p[0], p[5] - p[1], 0.21, "#8cba55");
+    for (let i = 0; i < 7; i++)
+      blocks.tree(p[0] + 3 + rng() * (p[2] - p[0] - 6), p[1] + 3 + rng() * (p[5] - p[1] - 6), 2 + rng() * 1.5, rng);
+  }
+  for (const p of plan.parking) {
+    box((p[0] + p[2]) / 2, (p[1] + p[5]) / 2, p[2] - p[0], p[5] - p[1], 0.2, "#747779");
+    for (let x = p[0] + 2; x < p[2] - 1; x += 3) box(x, p[1] + 4, 0.16, 6, 0.23, "#e3dfc8");
+  }
+  for (const [h, p] of plan.buildings) blocks.building(p, h, rng, true);
+  //! Release old geometry, textures and instance buffers before rebuilding.
+  if (city) {
+    scene.remove(city);
+    for (const item of city.children)
+      if (item instanceof T2.Mesh) {
+        item.geometry.dispose();
+        item.material.map?.dispose();
+        item.material.emissiveMap?.dispose();
+        item.material.dispose();
+        if (item instanceof T2.InstancedMesh) item.dispose();
+      }
+  }
+  city = blocks.draw(night);
+  scene.add(city);
+  count = plan.buildings.length;
+  sun.position.set(night ? -650 : 540, night ? 360 : 810, 360);
+  sun.color.set(night ? 11258367 : 16773078);
+  sun.intensity = night ? 0.57 : 2.3;
+  sky.color.set(night ? 9812735 : 15663103);
+  sky.groundColor.set(night ? 6712704 : 16768452);
+  sky.intensity = night ? 0.48 : 1.65;
+  scene.background = new T2.Color(night ? 1386562 : 13820906);
+  scene.fog = new T2.Fog(scene.background, 480, 1450);
+  renderer.shadowMap.needsUpdate = true;
+  $("night").textContent = night ? "Day" : "Night";
+  request();
+}
+var pending = 0;
+var last = performance.now();
+function request() {
+  if (!pending && !document.hidden) pending = requestAnimationFrame(draw);
+}
+//! Render on demand or animate in seconds while orbiting.
+function draw(time) {
+  pending = 0;
+  const dt = Math.min(0.05, (time - last) / 1e3);
+  last = time;
+  if ($("orbit").checked)
+    camera.position.sub(controls.target).applyAxisAngle(new T2.Vector3(0, 1, 0), dt * 0.12).add(controls.target);
+  controls.update();
+  renderer.render(scene, camera);
+  const info = renderer.info.render;
+  $("stats").textContent = count + " buildings \xB7 " + info.calls + " draws \xB7 " + info.triangles.toLocaleString() + " triangles";
+  if ($("orbit").checked) request();
+}
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  request();
+}
+$("seed").value = String(SEED);
+$("night").onclick = () => {
+  night = !night;
+  regenerate();
+};
+$("orbit").onchange = request;
+$("reset").onclick = reset;
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  seed = Number($("seed").value);
+  size = Number($("size").value);
+  width = Number($("width").value);
+  regenerate();
+};
+controls.addEventListener("change", request);
+window.addEventListener("resize", resize);
+document.addEventListener("visibilitychange", request);
+reset();
+resize();
+regenerate();
+
+</script></html>
