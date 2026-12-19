@@ -12,12 +12,14 @@ import {
   DynamoCityRepo,
   DynamoIdempotencyRepo,
   DynamoPairingRepo,
+  DynamoSafetyRepo,
   DynamoTripsRepo,
   DynamoUsersRepo,
 } from "../repo/dynamo";
 import { EventBridgePublisher, MemoryEventPublisher } from "../services/events";
 import { SnsPushSender } from "../services/push";
 import { s3Shelters } from "../repo/shelters";
+import { SesMessenger } from "../services/messenger";
 import { type AppContext, configFromEnv, defaultIds } from "../app/context";
 
 import type { CityId } from "../../../lib/cities/registry";
@@ -46,6 +48,10 @@ export function contextFromEnv(env: NodeJS.ProcessEnv = process.env): AppContext
   const air = table("AIR_TABLE");
   const bus = table("EVENT_BUS_NAME");
   const winter = table("WINTER_BUCKET");
+  const safety = table("SAFETY_TABLE");
+  const alertFrom = table("ALERT_FROM_EMAIL");
+  const pushSender = config.push.sandboxArn || config.push.productionArn || config.push.fcmArn ? new SnsPushSender() : undefined;
+  const usersRepo = users ? new DynamoUsersRepo(users) : undefined;
   const location = config.routing === "amazon-location" ? new AmazonLocationRoutingProvider() : null;
   return {
     config,
@@ -54,7 +60,9 @@ export function contextFromEnv(env: NodeJS.ProcessEnv = process.env): AppContext
     airFor: air ? airRepos(air) : undefined,
     trips: trips ? new DynamoTripsRepo(trips) : undefined,
     alerts: alerts ? new DynamoAlertsRepo(alerts) : undefined,
-    users: users ? new DynamoUsersRepo(users) : undefined,
+    users: usersRepo,
+    safety: safety ? new DynamoSafetyRepo(safety) : undefined,
+    messenger: alertFrom ? new SesMessenger({ from: alertFrom, push: pushSender, users: usersRepo }) : undefined,
     idempotency: idem ? new DynamoIdempotencyRepo(idem) : undefined,
     pairing: pairing ? new DynamoPairingRepo(pairing) : undefined,
     events: bus ? new EventBridgePublisher(bus) : new MemoryEventPublisher(),
@@ -63,7 +71,7 @@ export function contextFromEnv(env: NodeJS.ProcessEnv = process.env): AppContext
     // One route per trip (no alternatives): ClearAir does not suggest street-by-street "cleaner routes".
     tripRouter: config.routing === "amazon-location" ? amazonTripRouter(new AmazonLocationRoutingProvider(undefined, 0)) : undefined,
     shelters: winter ? s3Shelters(winter) : undefined,
-    push: config.push.sandboxArn || config.push.productionArn || config.push.fcmArn ? new SnsPushSender() : undefined,
+    push: pushSender,
     ...defaultIds,
   };
 }

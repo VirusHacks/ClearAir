@@ -24,6 +24,7 @@
         "apnsPlatformArnProduction": "",
         "fcmPlatformArn": "",
         "alarmEmail": "",
+        "alertFromEmail": "",
         "assetsBucket": "clearair-assets-{account}-ap-south-1",
         "logRetentionDays": 14,
         "locationRetentionDays": 30,

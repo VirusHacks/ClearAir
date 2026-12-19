@@ -17,6 +17,7 @@ const config: StageConfig = {
   apnsPlatformArnProduction: "",
   fcmPlatformArn: "",
   alarmEmail: "",
+  alertFromEmail: "",
   assetsBucket: "assets",
   logRetentionDays: 7,
   locationRetentionDays: 30,

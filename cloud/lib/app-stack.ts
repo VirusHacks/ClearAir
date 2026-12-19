@@ -35,7 +35,7 @@ export interface AppStackProps extends StackProps {
   data: DataStack;
 }
 
-type Method = "GET" | "POST" | "PUT";
+type Method = "GET" | "POST" | "PUT" | "DELETE";
 
 export class AppStack extends Stack {
   /** HTTP API base URL, consumed by the web stack. */
@@ -170,12 +170,23 @@ export class AppStack extends Stack {
       routesFn.addToRolePolicy(locationRoutes);
     }
 
-    const settingsFn = fn("SettingsApi", "settings-api", "Preferences, push devices, watch pairing approval", {
+    const settingsFn = fn("SettingsApi", "settings-api", "Preferences, push devices, watch pairing approval, emergency contacts and check-in alerts", {
       USERS_TABLE: data.users.tableName,
       PAIRING_TABLE: data.pairing.tableName,
       IDEMPOTENCY_TABLE: data.idempotency.tableName,
+      SAFETY_TABLE: data.safety.tableName,
+      ALERT_FROM_EMAIL: config.alertFromEmail,
     }, 256);
     data.users.grantReadWriteData(settingsFn);
+    data.safety.grantReadWriteData(settingsFn);
+    if (config.alertFromEmail) {
+      // Only the configured sender identity (its address and its domain) may send.
+      const domain = config.alertFromEmail.split("@")[1];
+      settingsFn.addToRolePolicy(new iam.PolicyStatement({
+        actions: ["ses:SendEmail"],
+        resources: [config.alertFromEmail, domain].map((id) => `arn:${this.partition}:ses:${this.region}:${this.account}:identity/${id}`),
+      }));
+    }
     data.pairing.grantReadWriteData(settingsFn);
     data.idempotency.grantReadWriteData(settingsFn);
 
@@ -192,6 +203,8 @@ export class AppStack extends Stack {
       const endpoints = platformApps.map((arn) => arn.replace(":app/", ":endpoint/") + "/*");
       settingsFn.addToRolePolicy(new iam.PolicyStatement({ actions: ["sns:SetEndpointAttributes", "sns:GetEndpointAttributes"], resources: endpoints }));
       notifierFn.addToRolePolicy(new iam.PolicyStatement({ actions: ["sns:Publish"], resources: endpoints }));
+      // Check-in alerts push to contacts who joined with their own ClearAir app.
+      settingsFn.addToRolePolicy(new iam.PolicyStatement({ actions: ["sns:Publish"], resources: endpoints }));
     }
 
     // ---------------------------------------------------------------- Live air quality (ingestion)
@@ -309,7 +322,7 @@ export class AppStack extends Stack {
       createDefaultStage: false,
       corsPreflight: {
         allowOrigins: origins,
-        allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.PUT, apigw.CorsHttpMethod.OPTIONS],
+        allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.PUT, apigw.CorsHttpMethod.DELETE, apigw.CorsHttpMethod.OPTIONS],
         allowHeaders: ["authorization", "content-type", "idempotency-key", "x-correlation-id", "x-aeroscope-client", "x-pairing-secret"],
         exposeHeaders: ["x-correlation-id"],
         maxAge: Duration.hours(1),
@@ -341,6 +354,11 @@ export class AppStack extends Stack {
       "POST /v1/pairing": { ThrottlingRateLimit: 1, ThrottlingBurstLimit: 5 },
       "GET /v1/trip": { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
       "GET /v1/pairing/{pairingId}": { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
+      // Each can send email: keep them tight (the alert also has a per-user limit).
+      "POST /v1/contacts": { ThrottlingRateLimit: 1, ThrottlingBurstLimit: 5 },
+      "POST /v1/checkin/alert": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 5 },
+      "GET /v1/contacts/confirm": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 10 },
+      "GET /v1/contacts/stop": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 10 },
     });
 
     const jwt = new HttpJwtAuthorizer("Cognito", `https://cognito-idp.${this.region}.amazonaws.com/${data.userPool.userPoolId}`, {
@@ -360,6 +378,14 @@ export class AppStack extends Stack {
       route("GET", p, publicFn, false);
     }
     route("POST", "/v1/pairing", publicFn, false);
+    route("GET", "/v1/contacts", settingsFn, true);
+    route("POST", "/v1/contacts", settingsFn, true);
+    route("DELETE", "/v1/contacts/{contactId}", settingsFn, true);
+    route("POST", "/v1/contacts/invite", settingsFn, true);
+    route("POST", "/v1/contacts/join", settingsFn, true);
+    route("POST", "/v1/checkin/alert", settingsFn, true);
+    route("GET", "/v1/contacts/confirm", settingsFn, false);
+    route("GET", "/v1/contacts/stop", settingsFn, false);
     route("POST", "/v1/trips", tripsFn, true);
     route("GET", "/v1/trips/active", tripsFn, true);
     route("GET", "/v1/trips/{tripId}", tripsFn, true);

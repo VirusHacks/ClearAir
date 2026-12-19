@@ -33,6 +33,8 @@ export interface ApiRequest {
 export interface ApiResponse {
   status: number;
   body: unknown;
+  /** A small page for links opened in a browser (contact confirm and stop). */
+  html?: string;
 }
 
 export interface Route {
@@ -155,6 +157,9 @@ export function lambdaHandler(routes: Route[], makeContext: () => AppContext) {
     } catch (err) {
       const e = err instanceof HttpError ? err : new HttpError(500, "Internal error");
       response = { status: e.status, body: { error: e.message, ...(e.code ? { code: e.code } : {}), correlationId } };
+    }
+    if (response.html) {
+      return { statusCode: response.status, headers: { "content-type": "text/html; charset=utf-8", "x-correlation-id": correlationId, "cache-control": "no-store" }, body: response.html };
     }
     return {
       statusCode: response.status,

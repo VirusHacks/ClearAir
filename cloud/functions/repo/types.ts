@@ -136,6 +136,8 @@ export interface ContactRecord {
   status: "pending" | "confirmed" | "stopped";
   /** sha256 of the secret in the confirm and stop links. */
   tokenHash: string;
+  /** Hashes of the stop links in the latest messages (newest first, at most 10). */
+  stopHashes?: string[];
   createdAt: string;
   confirmedAt?: string;
 }

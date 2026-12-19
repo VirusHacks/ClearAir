@@ -133,7 +133,10 @@ async function claimPairing(req: ApiRequest & { user: AuthUser }, ctx: AppContex
   return ok({ paired: true, expiresAt: new Date(record!.expiresAt * 1000).toISOString() } satisfies PairingClaimResponse);
 }
 
+import { safetyRoutes } from "./safety";
+
 export const settingsRoutes: Route[] = [
+  ...safetyRoutes,
   { method: "GET", path: "/v1/preferences", auth: true, handler: getPreferences },
   { method: "PUT", path: "/v1/preferences", auth: true, idempotent: true, handler: putPreferences },
   { method: "PUT", path: "/v1/devices/{deviceId}", auth: true, handler: registerDevice },

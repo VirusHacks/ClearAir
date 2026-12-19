@@ -3,6 +3,8 @@
  * repositories its IAM role can reach; tests and the dev server use memory ones.
  */
 import type { ShelterData } from "../../../lib/cold/shelters";
+import type { SafetyRepo } from "../repo/types";
+import type { Messenger } from "../services/messenger";
 import { randomUUID } from "node:crypto";
 import { DEMO_DATASET } from "../../../data/demo-zones";
 import type { RoutingProviderId, Scenario } from "../../../types/api";
@@ -56,6 +58,10 @@ export interface AppContext {
   push?: PushSender;
   /** DUSIB night shelters (daily copy). Absent: winter answers carry helplines and warm places only. */
   shelters?: () => Promise<ShelterData | null>;
+  /** Winter check-in: emergency contacts and sent alerts. */
+  safety?: SafetyRepo;
+  /** Email and push for check-in alerts (a recording messenger in development). */
+  messenger?: Messenger;
   clock: () => Date;
   newId: () => string;
   log: Logger;

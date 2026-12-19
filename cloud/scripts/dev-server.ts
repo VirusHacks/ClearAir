@@ -43,10 +43,15 @@ import {
   MemoryCityRepo,
   MemoryIdempotencyRepo,
   MemoryPairingRepo,
+  MemorySafetyRepo,
   MemoryTripsRepo,
   MemoryUsersRepo,
 } from "../functions/repo/memory";
 import { type DomainEvent, MemoryEventPublisher } from "../functions/services/events";
+import { RecordingMessenger } from "../functions/services/messenger";
+
+// Check-in alerts and contact emails are recorded, never sent: GET /v1/dev/outbox shows them.
+const outbox = new RecordingMessenger();
 import { buildLiveSnapshot } from "../../lib/live-data/snapshot";
 import { CITY_IDS, type CityId } from "../../lib/cities/registry";
 import { CITY_CONFIGS } from "../../lib/live-data/city";
@@ -111,6 +116,8 @@ const ctx: AppContext = {
   users: new MemoryUsersRepo(),
   idempotency: new MemoryIdempotencyRepo(),
   pairing: new MemoryPairingRepo(),
+  safety: new MemorySafetyRepo(),
+  messenger: outbox,
   events: new MemoryEventPublisher(forward),
   routing: (city, aqi) => new ZoneGraphRoutingProvider(city, aqi),
   shelters: () => sheltersLoader(new Date()),
@@ -165,6 +172,8 @@ createServer(async (req, res) => {
     return send(res, 200, (ctx.city as MemoryCityRepo).scenario);
   }
 
+  if (req.method === "GET" && url.pathname === "/v1/dev/outbox") return send(res, 200, { messages: outbox.outbox });
+
   if (req.method === "GET" && url.pathname === "/v1/dev/stream") {
     const user = userFrom(url.searchParams.get("token") ?? undefined);
     if (!user) return send(res, 401, { error: "token required" });
@@ -214,6 +223,10 @@ createServer(async (req, res) => {
   }
   const out = await dispatch(routes, apiReq, ctx);
   res.setHeader("x-correlation-id", correlationId);
+  if (out.html) {
+    res.writeHead(out.status, { "content-type": "text/html; charset=utf-8" });
+    return void res.end(out.html);
+  }
   send(res, out.status, out.body);
 }).listen(PORT, () => {
   console.log(`AEROSCOPE dev API on http://localhost:${PORT} (in-memory; dev tokens; SSE at /v1/dev/stream)`);

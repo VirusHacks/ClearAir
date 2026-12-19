@@ -41,6 +41,8 @@ export interface StageConfig {
   /** SNS platform application for Firebase Cloud Messaging (Android app); see cloud/README.md. */
   fcmPlatformArn: string;
   alarmEmail: string;
+  /** SES-verified sender for check-in alerts (e.g. alerts@yourdomain). Empty: alerts and contacts answer 503. */
+  alertFromEmail: string;
   /** Existing S3 bucket that receives Lambda bundles and templates (no CDK bootstrap needed). */
   assetsBucket: string;
   logRetentionDays: number;
@@ -67,6 +69,7 @@ export function stageConfig(app: App): StageConfig {
     raw.assetsBucket = raw.assetsBucket.replace("{account}", account);
   }
   if (!raw.alarmEmail && process.env.AEROSCOPE_ALARM_EMAIL) raw.alarmEmail = process.env.AEROSCOPE_ALARM_EMAIL;
+  if (!raw.alertFromEmail && process.env.CLEARAIR_ALERT_FROM_EMAIL) raw.alertFromEmail = process.env.CLEARAIR_ALERT_FROM_EMAIL;
   const required = ["region", "webUrl", "assetsBucket"] as const;
   for (const key of required) if (!raw[key]) throw new Error(`stages.${stage}.${key} is required`);
   return {
@@ -82,6 +85,7 @@ export function stageConfig(app: App): StageConfig {
     apnsPlatformArnProduction: raw.apnsPlatformArnProduction ?? "",
     fcmPlatformArn: raw.fcmPlatformArn ?? "",
     alarmEmail: raw.alarmEmail ?? "",
+    alertFromEmail: raw.alertFromEmail ?? "",
     assetsBucket: raw.assetsBucket!,
     logRetentionDays: raw.logRetentionDays ?? 14,
     locationRetentionDays: raw.locationRetentionDays ?? 30,
