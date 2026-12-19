@@ -11,6 +11,8 @@ export function districtRenderer(
   night: boolean,
   onFailure: () => void,
   markers: { point: [number, number]; element: HTMLButtonElement }[],
+  /** `still`: a fixed aerial view inside a scrolling page. No controls, no fly-in, smaller shadows. */
+  options: { still?: boolean } = {},
 ) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(49, 1, 0.2, 1150);
@@ -31,7 +33,7 @@ export function districtRenderer(
   const sun = new T.DirectionalLight(night ? 0x9dbfff : 0xffefd4, night ? 0.65 : 2.12);
   sun.position.set(night ? -130 : 95, night ? 70 : 152, -62);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(options.still ? 1024 : 2048, options.still ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -155, right: 155, top: 155, bottom: -155, near: 0.1, far: 470 });
   sun.shadow.normalBias = 0.13;
   sun.shadow.bias = -0.0003;
@@ -106,7 +108,16 @@ export function districtRenderer(
   const initial = focus.monument
     ? new T.Vector3(-133, 84, 78)
     : along.clone().multiplyScalar(-104).addScaledVector(side, 78).setY(108);
-  camera.position.copy(initial).multiplyScalar(reduced.matches ? 1 : 1.72);
+  // A preview card is small, so its fixed camera sits closer than the full scene's opening view.
+  camera.position.copy(initial).multiplyScalar(options.still ? 0.62 : reduced.matches ? 1 : 1.72);
+  if (options.still) {
+    // OrbitControls blocks touch scrolling on its canvas; a preview must let the page scroll.
+    controls.enabled = false;
+    canvas.style.touchAction = "pan-y";
+    controls.target.set(0, focus.monument ? 9 : 0, 0);
+    controls.update();
+    invalidate();
+  }
   function move(mode: CameraMode) {
     stop();
     const low = mode === "street";

@@ -21,7 +21,8 @@ import {
 import { DISTRICTS, type District } from "@/lib/cold/districts";
 import type { CityPin } from "@/lib/cold/city-places";
 import { winterCopy } from "@/lib/cold/copy";
-import { districtFile, gateFocus, localPoint, streetFocus, type Focus, type StreetPack } from "@/lib/cities/streets";
+import { gateFocus, localPoint, streetFocus, type Focus, type StreetPack } from "@/lib/cities/streets";
+import { loadStreetPack } from "@/lib/cities/street-pack";
 import { useWinter } from "@/store/winter";
 import type { Navigation } from "../useNavigation";
 import { Sheet } from "../Sheet";
@@ -37,24 +38,18 @@ export default function DistrictView(props: Props) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const ctrl = new AbortController();
-    async function load() {
-      const res = await fetch(districtFile(id), { signal: ctrl.signal });
-      if (!res.ok || !res.body) throw new Error("Missing map");
-      const body = (await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).json()) as StreetPack;
-      if (body.id !== id || !body.roads?.length) throw new Error("Invalid map");
-      if (!ctrl.signal.aborted) setPack(body);
-    }
+    let left = false;
     const start = window.setTimeout(
       () =>
-        load().catch(() => {
-          if (!ctrl.signal.aborted) setFailed(true);
-        }),
+        loadStreetPack(id).then(
+          (body) => !left && setPack(body),
+          () => !left && setFailed(true),
+        ),
       0,
     );
     return () => {
       clearTimeout(start);
-      ctrl.abort();
+      left = true;
     };
   }, [id, attempt]);
   if (!pack || failed)
@@ -89,8 +84,15 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
   const localPins = useMemo(() => pins.filter((p) => p.district === id), [pins, id]);
   const first = localPins.find((p) => p.id === nav.screen.placeId);
   const [place, setPlace] = useState(first);
+  const at = nav.screen.at;
+  // Opened from Shelter, the city's place list may arrive after the scene: name the place once it does.
+  const linked = place ? undefined : localPins.find((p) => p.id === nav.screen.placeId);
   const [focus, setFocus] = useState(() =>
-    first ? streetFocus(pack, localPoint(first.location, pack)) : (gateFocus(pack) ?? streetFocus(pack)),
+    first
+      ? streetFocus(pack, localPoint(first.location, pack))
+      : at
+        ? streetFocus(pack, localPoint(at, pack))
+        : (gateFocus(pack) ?? streetFocus(pack)),
   );
   const [mode, setMode] = useState<CameraMode>("aerial");
   const [night, setNight] = useState(false);
@@ -164,7 +166,7 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
             <ArrowLeft size={18} />
             {t.city.delhi}
           </button>
-          <h1>{place?.name || focus.name || t.city.local}</h1>
+          <h1>{place?.name || linked?.name || focus.name || t.city.local}</h1>
         </div>
         <button id="ca-street-search" className="ca-street-search" onClick={openPicker}>
           <Search size={17} aria-hidden />

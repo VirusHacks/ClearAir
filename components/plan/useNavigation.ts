@@ -15,6 +15,8 @@ export type Screen = {
   map3d?: boolean;
   district?: string;
   placeId?: string;
+  /** A point to open the district scene at, such as a trip's destination. */
+  at?: { lat: number; lon: number };
   hour?: number;
   trigger?: string;
 };
@@ -62,7 +64,7 @@ export function useNavigation(onLeave: () => void) {
   }
   function open(panel: Panel, saving?: Place) {
     const active=current.current;
-    go({ tab: active.tab, district: active.district, placeId: active.placeId, panel, saving }, !!(active.panel || active.pick));
+    go({ tab: active.tab, district: active.district, placeId: active.placeId, at: active.at, panel, saving }, !!(active.panel || active.pick));
   }
   function finish() {
     const screen = current.current;

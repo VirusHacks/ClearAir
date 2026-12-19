@@ -22,6 +22,8 @@ import { Endpoints, Options, Shortcuts, type Controls } from "./TripControls";
 import { RecentPlaces } from "./SavedPlaces";
 import { winterCopy } from "@/lib/cold/copy";
 import { useWinter } from "@/store/winter";
+import { districtAt } from "@/lib/cold/districts";
+import { StreetPreview } from "./StreetPreview";
 
 /** Saved and recent places: the quickest way to start or change a trip. */
 function Places({ p, nav }: Controls) {
@@ -173,6 +175,17 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
                 </button>
               )}
             </>
+          )}
+          {answer && !unavailable && trip.to && (
+            <section className="mt-5" aria-label={t.city.destination}>
+              <h2>{t.city.destination}</h2>
+              <StreetPreview
+                district={districtAt(trip.to).id}
+                at={trip.to}
+                title={p.to}
+                open={() => nav.go({ tab: "explore", district: districtAt(trip.to!).id, at: trip.to! })}
+              />
+            </section>
           )}
           {/* Saved places wait for the answer so the card can't push them down while it loads. */}
           {!loading && <Places p={p} nav={nav} />}

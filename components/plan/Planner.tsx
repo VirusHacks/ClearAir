@@ -291,7 +291,7 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
               {tab === "start" ? (
                 <Start {...tools} />
               ) : tab === "shelter" ? (
-                <Shelter nav={nav} />
+                <Shelter nav={nav} unavailable={unavailable} />
               ) : tab === "home" || tab === "trips" ? (
                 // "trips" survives only in old history entries; Trip now holds saved and recent places.
                 <Home {...tools} />

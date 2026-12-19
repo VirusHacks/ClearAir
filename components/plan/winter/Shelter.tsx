@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BedDouble, Building2, ChevronRight, HeartHandshake, LocateFixed, MessageCircle, Navigation, Phone, RefreshCw, Search, Snowflake, Wind } from "lucide-react";
+import { BedDouble, Box, Building2, ChevronRight, HeartHandshake, LocateFixed, MessageCircle, Navigation, Phone, RefreshCw, Search, Snowflake, Wind } from "lucide-react";
 import { COLD_TEXT, HELPLINES, winterCopy } from "@/lib/cold/copy";
 import { DISTRICTS } from "@/lib/cold/districts";
 import { findDistricts, personalDistance } from "@/lib/cold/entry";
@@ -9,12 +9,15 @@ import { directions, forecastAge, winterQuery } from "@/lib/cold/winter-ui";
 import { roundPoint } from "@/lib/plan/places";
 import { useWinter } from "@/store/winter";
 import type { Controls } from "../TripControls";
+import { StreetPreview } from "../StreetPreview";
+import { districtAt } from "@/lib/cold/districts";
 
 const WHATSAPP = `https://wa.me/${HELPLINES.find((h) => h.id === "dusib-whatsapp")!.whatsapp}`;
 
 /** Shelters then public places for the chosen area. One call action lives outside this list. */
-export function ShelterResults() {
+export function ShelterResults({ nav, unavailable = true }: { nav?: Controls["nav"]; unavailable?: boolean } = {}) {
   const w = useWinter();
+  const [street, setStreet] = useState<number | null>(null);
   const t = winterCopy(w.lang);
   const a = w.answer;
   if (!a) return null;
@@ -40,6 +43,22 @@ export function ShelterResults() {
                 {route && <a className="ca-chip" href={route} target="_blank" rel="noopener noreferrer"><Navigation size={16} />{t.directions}</a>}
                 <a className="ca-chip" href={WHATSAPP} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} />{t.whatsapp}</a>
               </div>
+              {nav && !unavailable && !a.test && s.location && (
+                <>
+                  <button className="ca-link mt-2" aria-expanded={street === s.nsid} onClick={() => setStreet(street === s.nsid ? null : s.nsid)}>
+                    <Box size={15} />
+                    {street === s.nsid ? t.city.hideStreet : t.city.seeStreet}
+                  </button>
+                  {street === s.nsid && (
+                    <StreetPreview
+                      district={s.district ?? districtAt(s.location).id}
+                      at={s.location}
+                      title={s.name}
+                      open={() => nav.go({ tab: "explore", district: s.district ?? districtAt(s.location!).id, placeId: "s-" + s.nsid, at: s.location! })}
+                    />
+                  )}
+                </>
+              )}
             </li>
           );
         })}
@@ -68,7 +87,7 @@ export function ShelterResults() {
 type Locating = "idle" | "waiting" | "denied" | "timeout" | "outside";
 
 /** Find a shelter: the helpline first, then where to look, then places. Nothing is stored. */
-export function Shelter({ nav }: Pick<Controls, "nav">) {
+export function Shelter({ nav, unavailable }: Pick<Controls, "nav"> & { unavailable: boolean }) {
   const w = useWinter();
   const t = winterCopy(w.lang);
   const e = t.entry;
@@ -190,7 +209,7 @@ export function Shelter({ nav }: Pick<Controls, "nav">) {
               {t.failed} <button className="ca-link" onClick={() => void w.retry()}><RefreshCw size={14} />{t.retry}</button>
             </p>
           )}
-          <ShelterResults />
+          <ShelterResults nav={nav} unavailable={unavailable} />
         </section>
       )}
 

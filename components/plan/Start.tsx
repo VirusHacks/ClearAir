@@ -7,6 +7,7 @@ import { weatherNotice } from "@/lib/cold/entry";
 import { forecastAge } from "@/lib/cold/winter-ui";
 import { useWinter } from "@/store/winter";
 import type { Controls } from "./TripControls";
+import { StreetPreview } from "./StreetPreview";
 
 type City = { generatedAt: string; coldIssuedAt: string | null; districts: { id: string; cold: { level: string } | null }[] };
 
@@ -30,7 +31,7 @@ function useColdWave(fixture: string | null) {
 }
 
 /** The front door: three tasks, the shelter helpline and a path for helping someone else. */
-export function Start({ p, nav }: Controls) {
+export function Start({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
   const w = useWinter();
   const t = winterCopy(w.lang);
   const e = t.entry;
@@ -97,6 +98,10 @@ export function Start({ p, nav }: Controls) {
           <ChevronRight className="ml-auto" size={17} />
         </button>
       </section>
+      {/* Real Delhi in 3D, after everything urgent; loaded only once the page is idle on a decent connection. */}
+      {!unavailable && (
+        <StreetPreview district="new-delhi" title={t.city.landmark} defer open={() => nav.go({ tab: "explore", district: "new-delhi" })} />
+      )}
     </div>
   );
 }
