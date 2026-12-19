@@ -22,7 +22,7 @@ function world() {
     return linkFrom(messenger.outbox.at(-1)!.text, "/v1/contacts/confirm");
   };
   const open = (url: URL) => w.call("GET", `${url.pathname}${url.search}`, { user: null, headers: host });
-  const alert = (body: unknown = ALERT) => w.call("POST", "/v1/checkin/alert", { body, headers: host });
+  const alert = (body: unknown = ALERT) => w.call("POST", "/v1/checkin/alert", { body, headers: host, user: { ...w.user("alice"), clientId: "watch" } });
   return { w, safety, messenger, add, open, alert, linkFrom };
 }
 
@@ -110,21 +110,32 @@ describe("check-in alerts", () => {
   });
 
   it("needs a signed-in watch and a valid body", async () => {
-    const { w } = world();
+    const { w, alert } = world();
     expect((await w.call("POST", "/v1/checkin/alert", { body: ALERT, user: null })).status).toBe(401);
-    expect((await w.call("POST", "/v1/checkin/alert", { body: { ...ALERT, reason: "bored" } })).status).toBe(400);
-    expect((await w.call("POST", "/v1/checkin/alert", { body: { ...ALERT, location: { lat: 95, lon: 77 } } })).status).toBe(400);
+    expect((await w.call("POST", "/v1/checkin/alert", { body: ALERT })).status).toBe(403);
+    expect((await w.call("POST", "/v1/checkin/alert", { body: ALERT, user: { ...w.user("alice"), clientId: "web" } })).status).toBe(403);
+    expect((await alert({ ...ALERT, reason: "bored" })).status).toBe(400);
+    expect((await alert({ ...ALERT, location: { lat: 95, lon: 77 } })).status).toBe(400);
   });
 
   it("pushes to a ClearAir account that joined with an invite code", async () => {
-    const { w, alert, messenger } = world();
+    const { w, alert, messenger, linkFrom, open } = world();
     const invite = await w.call("POST", "/v1/contacts/invite");
     const code = (invite.body as { code: string }).code;
     expect(code).toMatch(/^[A-Z0-9]{6}$/);
-    const joined = await w.call("POST", "/v1/contacts/join", { body: { code }, user: w.user("ravi") });
+    const joined = await w.call("POST", "/v1/contacts/join", { headers: { host: "api.example.test" }, body: { code }, user: w.user("ravi") });
     expect(joined.status).toBe(200);
     expect((await w.call("POST", "/v1/contacts/join", { body: { code }, user: w.user("ravi") })).status).toBe(400);
+    expect((await alert()).body).toEqual({ sent: 0, contacts: 0 });
+    expect(messenger.outbox).toHaveLength(1);
+    expect(messenger.outbox[0].channel).toBe("email");
+    await open(linkFrom(messenger.outbox[0].text, "/v1/contacts/confirm"));
+    w.advance(601);
     expect((await alert()).body).toEqual({ sent: 1, contacts: 1 });
+    expect(messenger.outbox.at(-2)).toMatchObject({ channel: "email", to: "ravi@example.com" });
     expect(messenger.outbox.at(-1)).toMatchObject({ channel: "push", to: "ravi" });
+    await open(linkFrom(messenger.outbox.at(-2)!.text, "/v1/contacts/stop"));
+    w.advance(601);
+    expect((await alert()).body).toEqual({ sent: 0, contacts: 0 });
   });
 });

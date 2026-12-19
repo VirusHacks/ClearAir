@@ -53,7 +53,7 @@ public struct AuthTokens: Codable, Hashable, Sendable {
 
     static func dev(_ token: String, username: String, email: String?, now: Date) -> AuthTokens {
         AuthTokens(accessToken: token, idToken: token, refreshToken: nil, expiresAt: now.addingTimeInterval(86_400 * 30),
-                   username: username, email: email, sub: String(token.dropFirst(4)), isDev: true)
+                   username: username, email: email, sub: token.dropFirst(4).split(separator: ".").first.map(String.init), isDev: true)
     }
 }
 

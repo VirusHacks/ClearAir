@@ -621,7 +621,7 @@ export class DynamoSafetyRepo implements SafetyRepo {
       }));
       return true;
     } catch (err) {
-      if ((err as Error).name === "ConditionalCheckFailedException") return false;
+      if (isConditionalFailure(err)) return false;
       throw err;
     }
   }

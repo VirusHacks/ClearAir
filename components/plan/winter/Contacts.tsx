@@ -22,6 +22,7 @@ export function Contacts() {
   const [session, setSession] = useState<Session | null>(null);
   const [contacts, setContacts] = useState<Contact[] | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "busy" | "offline" | "failed">("loading");
+  const [joined, setJoined] = useState(false);
   const [code, setCode] = useState<string | null>(null);
 
   const api = useCallback((cfg: LiveConfig, user: Session) => new LiveApi(cfg.apiUrl!, () => user, auth.refresh), []);
@@ -54,14 +55,16 @@ export function Contacts() {
     };
   }, [list]);
 
-  async function run(work: (a: LiveApi) => Promise<unknown>) {
-    if (!session || !config) return;
+  async function run(work?: (a: LiveApi) => Promise<unknown>) {
+    if (!session || !config) return false;
     setState("busy");
     try {
-      await work(api(config, session));
+      await work?.(api(config, session));
       await list(config, session);
+      return true;
     } catch {
       setState("failed");
+      return false;
     }
   }
 
@@ -118,7 +121,7 @@ export function Contacts() {
           e.preventDefault();
           const form = e.currentTarget;
           const f = new FormData(form);
-          void run((a) => a.post("/v1/contacts", { email: f.get("email"), label: f.get("label") || undefined, ownerName: f.get("owner") || undefined }, false)).then(() => form.reset());
+          void run((a) => a.post("/v1/contacts", { email: f.get("email"), label: f.get("label") || undefined, ownerName: f.get("owner") || undefined }, false)).then((done) => { if (done) form.reset(); });
         }}
       >
         <label>{t.email}<input className="ca-input" type="email" name="email" required autoComplete="off" /></label>
@@ -131,6 +134,24 @@ export function Contacts() {
         <KeyRound size={18} />{t.invite}
       </button>
       {code && <p role="status" className="ca-code">{t.inviteNote(code)}</p>}
+      <details className="ca-districts">
+        <summary>{t.haveCode}</summary>
+        <form className="ca-contact-form" onSubmit={(event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const data = new FormData(form);
+          setJoined(false);
+          void run((a) => a.post("/v1/contacts/join", { code: data.get("code"), email: data.get("email") }, false))
+            .then((done) => { if (done) { form.reset(); setJoined(true); } });
+        }}>
+          <p className="ca-note">{t.joinNote}</p>
+          <label>{t.code}<input name="code" className="ca-input" required pattern="[A-Za-z0-9]{6}" maxLength={6} autoCapitalize="characters" autoComplete="off" /></label>
+          <label>{t.email}<input name="email" className="ca-input" type="email" required autoComplete="email" defaultValue={config?.mode === "dev" ? "" : session?.email ?? ""} /></label>
+          <button className="ca-primary" disabled={state === "busy"}>{t.join}</button>
+          {joined && <p role="status">{t.joined}</p>}
+        </form>
+      </details>
+      <button className="ca-link" disabled={state === "busy"} onClick={() => void run()}>{t.refresh}</button>
       <p className="ca-note">{t.watch}</p>
     </div>
   );

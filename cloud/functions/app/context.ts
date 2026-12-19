@@ -62,6 +62,8 @@ export interface AppContext {
   safety?: SafetyRepo;
   /** Email and push for check-in alerts (a recording messenger in development). */
   messenger?: Messenger;
+  /** Issued only after successful local pairing. AWS uses the authenticated client ID. */
+  issueDevWatchToken?: (userId: string) => string;
   clock: () => Date;
   newId: () => string;
   log: Logger;

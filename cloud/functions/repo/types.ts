@@ -128,7 +128,7 @@ export interface ContactRecord {
   userId: string;
   contactId: string;
   kind: "email" | "device";
-  /** Email contacts only. Never logged or returned to anyone but the owner. */
+  /** Confirmation address. Never logged or shown to the inviting user for device contacts. */
   email?: string;
   /** Device contacts: the ClearAir account that joined with an invite code. */
   contactUserId?: string;

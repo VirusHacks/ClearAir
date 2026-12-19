@@ -107,7 +107,13 @@ const sheltersLoader = createShelterLoader({
   locations: sheltersFile.locations as unknown as Parameters<typeof createShelterLoader>[0]["locations"],
 });
 
+const watchSessions = new Map<string, string>();
 const ctx: AppContext = {
+  issueDevWatchToken(userId) {
+    const token = `dev.${userId}.${randomUUID()}`;
+    watchSessions.set(token, userId);
+    return token;
+  },
   config: { ...configFromEnv(), devMode: true, realtime: null, webUrl: process.env.WEB_URL ?? "http://localhost:3000" },
   city: new MemoryCityRepo(),
   ...(liveEnabled ? { air, airFor: (c: CityId) => airByCity.get(c)! } : {}),
@@ -127,14 +133,17 @@ const ctx: AppContext = {
 const routes = compile([...publicRoutes, ...tripRoutes, ...alertRoutes, ...routeRoutes, ...settingsRoutes]);
 
 function userFrom(token: string | undefined) {
-  const m = token ? DEV_TOKEN.exec(token.replace(/^Bearer\s+/i, "")) : null;
+  const raw = token?.replace(/^Bearer\s+/i, "") ?? "";
+  const paired = watchSessions.get(raw);
+  if (paired) return { userId: paired, username: paired, clientId: "local-watch" };
+  const m = DEV_TOKEN.exec(raw);
   return m ? { userId: m[1], username: m[1], email: `${m[1]}@local.dev` } : null;
 }
 
 function cors(res: ServerResponse) {
   res.setHeader("access-control-allow-origin", "*");
   res.setHeader("access-control-allow-headers", "authorization, content-type, idempotency-key, x-correlation-id, x-aeroscope-client, x-pairing-secret");
-  res.setHeader("access-control-allow-methods", "GET, POST, PUT, OPTIONS");
+  res.setHeader("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
   res.setHeader("access-control-expose-headers", "x-correlation-id");
 }
 

@@ -244,7 +244,7 @@ async function pairingStatus(req: ApiRequest, ctx: AppContext) {
   // Local dev server only: there is no Cognito to sign in to, so hand out a dev token.
   if (ctx.config.devMode && body.status === "approved" && record!.userId) {
     if (record!.trip && !await need(ctx.pairing, "pairing").consume(pairingId, Math.floor(ctx.clock().getTime()/1000))) return ok({status:"consumed"});
-    body.devToken = `dev.${record!.userId}`;
+    body.devToken = need(ctx.issueDevWatchToken, "local pairing")(record!.userId);
   }
   return ok(body);
 }

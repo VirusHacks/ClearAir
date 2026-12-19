@@ -16,10 +16,10 @@ The web planner and watch share the ClearAir API in [cloud](../../cloud/README.m
    - `POST /v1/contacts {email, label?, ownerName?}` adds one (at most 5) and emails a confirm link.
    - `DELETE /v1/contacts/{contactId}` removes one.
    - `POST /v1/contacts/invite` returns `{code}` (6 characters, 24 h).
-   - `POST /v1/contacts/join {code}`: another ClearAir account joins as a confirmed push contact.
+   - `POST /v1/contacts/join {code, email}` adds a pending device contact. The joiner must follow the emailed link before email or push delivery. The invite owner sees the device label only.
    - Public links: `GET /v1/contacts/confirm?token=` and `GET /v1/contacts/stop?token=` (both small HTML pages).
    A contact receives nothing until confirmed and can stop alerts from any message.
-8. **Alert:** `POST /v1/checkin/alert {wearer, reason: no-movement|fall|manual, at, location: {lat, lon, accuracyM}|null, feelsLikeC|null, heartRateBpm|null}` (signed in) → `{sent, contacts}`.
+8. **Alert:** `POST /v1/checkin/alert {wearer, reason: no-movement|fall|manual, at, location: {lat, lon, accuracyM}|null, feelsLikeC|null, heartRateBpm|null}` (paired watch only) → `{sent, contacts}`. Each person counts once, including when both email and push succeed. Local pairing returns a per-session watch token. Pair again after restarting the in-memory server.
    - `429 {retryAfterS}` after an alert in the last 10 minutes or 6 in 24 hours.
    - `503` when the server has no SES sender.
    - The location is the full fix, sent only here and kept 24 hours. An empty `wearer` is named "A ClearAir user". Email via SES and push via SNS; the local server records them at `GET /v1/dev/outbox` instead.

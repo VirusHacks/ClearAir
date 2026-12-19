@@ -5,6 +5,12 @@ final class SafetyTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_797_700_000)
     private func at(_ minutes: Double) -> Date { t0.addingTimeInterval(minutes * 60) }
 
+    func testPairedDevelopmentSessionKeepsOnlyAccountIDInSubject() {
+        let session = AuthTokens.dev("dev.asha.local-session", username: "asha", email: nil, now: t0)
+        XCTAssertEqual(session.sub, "asha")
+        XCTAssertEqual(session.accessToken, "dev.asha.local-session")
+    }
+
     // MARK: Decoding
 
     func testTripAnswerDecodesWithAndWithoutCold() throws {
