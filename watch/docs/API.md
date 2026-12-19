@@ -8,6 +8,22 @@ The web planner and watch share the ClearAir API in [cloud](../../cloud/README.m
 4. The watch keeps the approved plan locally and requests `GET /v1/trip`. The version 1 response includes `glance.title`, `glance.actions`, `glance.fog` and `glance.source`. The watch renders this server copy directly. The phone requests the same endpoint through its validated Next.js proxy. Development fixtures stay labelled. The watch uses `samples` for local matching.
 5. The existing `x-aeroscope-client` header and legacy `aeroscopeAlert` payload key remain compatible. The Stage 6 watch does not register for remote notifications or publish GPS updates.
 
+## Winter safety (Stage 10)
+
+6. **Cold:** `GET /v1/winter?at=lat,lon` (public; `at` rounded to 3 decimals on the watch). The watch shows `text.level.en`, `cold.feelsLikeC`, `cold.minTonightC`, `text.layers` and the nearest warm place and shelter as sent. The trip answer's optional `cold` block (`layers`, `text`) drives cold minutes and the nudge.
+7. **Contacts** (signed in, the paired account):
+   - `GET /v1/contacts` lists contacts without link secrets.
+   - `POST /v1/contacts {email, label?, ownerName?}` adds one (at most 5) and emails a confirm link.
+   - `DELETE /v1/contacts/{contactId}` removes one.
+   - `POST /v1/contacts/invite` returns `{code}` (6 characters, 24 h).
+   - `POST /v1/contacts/join {code}`: another ClearAir account joins as a confirmed push contact.
+   - Public links: `GET /v1/contacts/confirm?token=` and `GET /v1/contacts/stop?token=` (both small HTML pages).
+   A contact receives nothing until confirmed and can stop alerts from any message.
+8. **Alert:** `POST /v1/checkin/alert {wearer, reason: no-movement|fall|manual, at, location: {lat, lon, accuracyM}|null, feelsLikeC|null, heartRateBpm|null}` (signed in) → `{sent, contacts}`.
+   - `429 {retryAfterS}` after an alert in the last 10 minutes or 6 in 24 hours.
+   - `503` when the server has no SES sender.
+   - The location is the full fix, sent only here and kept 24 hours. An empty `wearer` is named "A ClearAir user". Email via SES and push via SNS; the local server records them at `GET /v1/dev/outbox` instead.
+
 ## Legacy backend reference
 
 The remaining sections describe the earlier dashboard and standalone backend. They are retained for the older clients and contract tests. Use the ClearAir instructions above for the current app.

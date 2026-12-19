@@ -327,3 +327,47 @@ The backend now answers for winter cold across all of Delhi. Plan: `docs/superpo
 - Text comes in `{ en, hi }` pairs, so render the language from the response.
 - `sheltersAgeHours` is from DUSIB's own update time. Show it when it's over 36 h (`SHELTER_STALE_HOURS`).
 - Deploying needs nothing new beyond Stage 7's list. The ingest uses the existing archive bucket.
+
+## Stage 10 — Watch cold check-in and alerts (2026-12-19)
+
+Plan: `docs/superpowers/plans/2026-12-19-stage-10-watch-check-in.md`. API notes: `watch/docs/API.md` ("Winter safety"). Watch behaviour: `watch/README.md` ("Cold check-in").
+
+- **Backend.**
+  - `cloud/functions/domain/safety.ts` covers contact tokens (only a sha256 of each link secret is stored), the rate limit (1 per 10 min, 6 per 24 h) and factual alert text. No medical claims, the helplines are 14461 and 112, there's a stop link, and an unnamed wearer is "A ClearAir user".
+  - Routes in `functions/app/safety.ts`, on the settings function:
+    - signed in: `GET/POST /v1/contacts`, `DELETE /v1/contacts/{id}`, `POST /v1/contacts/invite`, `POST /v1/contacts/join`, `POST /v1/checkin/alert`
+    - public: `GET /v1/contacts/confirm|stop`
+    Contacts receive nothing until confirmed. Each message carries a fresh stop link, and a contact keeps its last 10 valid.
+  - A new `Safety` DynamoDB table holds contacts, alerts and invites. Alerts expire through `expiresAt` after 24 h and carry the full location.
+  - `SesMessenger` sends SES email and SNS text push; `RecordingMessenger` serves development, at `GET /v1/dev/outbox`.
+  - Stack: `ses:SendEmail` is scoped to the configured sender (`alertFromEmail` in `cdk.json`, or `CLEARAIR_ALERT_FROM_EMAIL`). Without one, the contact and alert routes answer 503 with the helplines. Tight per-route throttles and DELETE in CORS. The `@aws-sdk/client-sesv2` dependency was added.
+- **Watch.**
+  - `CommuteAnswer.cold`, `WinterAnswer`, `ColdTracker` (cold minutes and a nudge after 20, then at most every 30), and `CheckInMachine` (stillness ≥ 20 min in the cold on an active trip, 60 s countdown, one alert per episode, I'm OK snoozes 20 min, a pause cancels, a failure retries).
+  - `SafetyAPI` uses the same injected HTTP as the trip fetch, which is now injectable too. The fix stays in memory. It goes to `/v1/winter` rounded to 3 decimals, and in full only in an alert.
+  - When the question goes up, the watch requests a fresh fix.
+  - Screens: the cold card on Home, cold minutes, the nudge and Send help on the Trip page, the full-screen check-in (closing it counts as I'm OK), and Safety first in Settings (toggle, name, heart-rate opt-in, confirmed count).
+  - Adapters: motion (optional), HealthKit heart rate (opt-in from Settings, never asked at launch), and fall detection behind `ClearAirFallDetection = false`.
+- **Weekly summary.** Trips keep `exposure.coldSeconds`, and `WeeklySummary.coldSeconds` sums it (nil for older records).
+
+### Evidence
+
+watchOS 27 Series 12 simulator, locally signed debug build, against the local API (`cloud && npm run dev`). Paired account `asha`, plan India Gate → CP walk on labelled test data, one contact confirmed through the outbox link. Screenshots in `.cache/screenshots/stage10/` (ignored): `pairing.png`, `glance.png` ("Cold wave tonight · Feels 3° · Tonight 3°"), `unanswered-start.png` (the countdown), `unanswered.png` ("1 contact alerted"), `nudge.png` ("Warm up nearby? Khan Market · 1.2 km"), `settings.png`, `imok.png`, `denied.png`.
+
+1. **Unanswered check-in:** exactly **one** alert to the confirmed contact. Subject "ClearAir: A ClearAir user didn't answer a check-in", with the time and the last location (maps link, ~5 m).
+2. **I'm OK** (debug mode answering through the same model call as the button): **zero** alerts.
+3. **Location revoked, Health never granted, Send help:** **one** alert, "asked for help", "Location unavailable".
+
+The sign-in token survived a relaunch with the signed build.
+
+Checks: web lint, 387 tests and the build pass. Cloud typecheck and 155 tests pass. Swift: 118 tests pass (1 skipped as before), and the app builds.
+
+### Known issues and limits
+
+- Nothing reaches real SES or SNS until Stage 7 sets up a verified sender and the APNs platform app. SMS waits for TRAI DLT.
+- Check-ins run while the app runs. The existing background location mode keeps trips alive, but that's unverified on hardware with the screen off.
+- Fall detection needs Apple's entitlement. Taps in the simulator can't be automated, so the I'm OK and Get help buttons were exercised through the model and debug modes, not physical taps.
+- The repo's untracked `lib/cold/winter-ui.test.ts` (a pending Stage 11 test with no module yet) makes `npm run typecheck` and one test file fail. It isn't part of this stage, so I left it untouched.
+
+### Stage 11 needs
+
+The phone's **Me → Emergency contacts** uses the contact routes above with the planner's signed-in session: add with `ownerName`, list the status, remove, and show the invite code. The watch shows the confirmed count.

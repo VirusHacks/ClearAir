@@ -23,6 +23,23 @@ Only manually chosen pins rounded to three decimals can be handed off. Watch loc
 
 Opening the app and watchOS background refreshes update a rolling four-week reminder schedule. When the answer will be under an hour old at delivery, the next notification includes the headline and first action. Otherwise the notification asks you to open the app for a fresh answer. Background refresh timing is controlled by watchOS. Open the app again within four weeks to replenish the schedule if background refresh is unavailable. There is no server push.
 
+## Cold check-in
+
+The Home page shows the cold where you are, from `/v1/winter`. On a trip in the cold, the watch counts minutes outdoors and suggests warming up after 20 minutes, at most every 30 minutes.
+
+**The check-in.** If you haven't moved for 20 minutes on a cold trip (location changes, or motion when allowed), the watch asks **Are you OK?** with a 60-second countdown.
+- **I'm OK**, or closing the screen, sends nothing and doesn't ask again for 20 minutes.
+- **Get help**, **Send help** on the Trip page, or no answer sends one alert to your confirmed contacts.
+- Offline, the alert retries; the screen always offers Call 14461 and Call 112.
+
+**Settings.** The check-in toggle, your name for alerts, and an opt-in to include heart rate. HealthKit is asked only when you turn that on; the rate is context only. Contacts are added on the phone (Me → Emergency contacts). This isn't a medical device.
+
+**Permissions and flags.**
+- Motion and HealthKit are optional, and **Send help** works without them.
+- Fall detection is wired but off: set `ClearAirFallDetection` to true in `Config/AeroscopeWatch-Info.plist` only after Apple grants `com.apple.developer.health.fall-detection`.
+- The keychain needs a signed build. For the simulator, build with `CODE_SIGN_IDENTITY=-`, or the sign-in token is lost on relaunch.
+- Debug-only launch arguments for capture: `-ClearAirPage home|trip|settings`, `-ClearAirCheckIn still|manual|ok`, `-ClearAirNudge`.
+
 ## Checks
 
 From `watch/AeroscopeKit`, run `swift test`. To include the HTTP contract test, start the in-memory API and run this against localhost only.
