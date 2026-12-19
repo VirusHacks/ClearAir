@@ -1,8 +1,8 @@
 # ClearAir Prototype Plan
 
-**Goal:** A working Delhi prototype, good enough to pitch to investors, where a commuter, a parent or a school can see the air on their trip in 3D and know the one or two things that help them breathe in less. Built on Aura's code, running on AWS.
+**Goal:** A working Delhi prototype, good enough to pitch to investors, where a commuter, a parent or a school can see the air on their trip in 3D and know the one or two things that help them breathe in less. From Stage 9 it also helps anyone outside in the winter cold find warmth and get help: shelters, warm places, cold forecasts and a watch check-in. Built on Aura's code, running on AWS.
 
-**Rule:** If it doesn't help someone see the air or act on it, or make the demo reliable, it's not in the prototype.
+**Rule:** If it doesn't help someone see the air or the cold and act on it, or make the demo reliable, it's not in the prototype.
 
 Product rules: [EXPERIENCE.md](EXPERIENCE.md) · Look and components: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · 3D: [3D_SCENE.md](3D_SCENE.md)
 
@@ -54,7 +54,17 @@ The [product roadmap](PRODUCT_ROADMAP.md) defines the proposed stages and accept
 | 6.8 | Explain air and visibility along the existing winter journey |
 | 6.9 | Separate school and travel answers, private sharing and watch setup |
 
-### 7. Demo-proof and deploy
+### 9–11. Winter safety
+
+Design: [winter safety design](superpowers/specs/2026-12-19-winter-safety-design.md). Acceptance criteria: [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md#winter-safety--stages-911). Prompts: [Stage 9](../prompt.md#stage-9).
+
+| Stage | Deliverable |
+|---|---|
+| 9 | Live winter data: shelters, cold, warm places, districts, `/v1/winter`, `/v1/city`, `/v1/shelters` |
+| 10 | Watch cold glance, cold minutes, check-in, and alerts to confirmed contacts by SES email and SNS push |
+| 11 | All-Delhi district map with 3D drill-down, winter home, shelter popups, emergency contacts, Hindi |
+
+### 7. Demo-proof and deploy (runs after Stage 11)
 - Recorded mornings: load a real archived snapshot from S3, always labelled "Recorded: [date, time]".
 - Deploy to `ap-south-1`; test on an Android phone, an iPhone and the watch.
 - **Done when:** the full journey works live and on a recorded morning, twice in a row with no fixes.
@@ -65,7 +75,7 @@ Use [Stage 8](../prompt.md#stage-8) for accessibility, performance, offline reco
 
 ## Not in the prototype
 
-Street-level "cleaner routes", web push, accounts beyond watch pairing, Hindi, group features, sensors, a standalone Explore analytics dashboard (the Explore tab reuses the Delhi map), the Android app, a custom domain, and new Mumbai work.
+Street-level "cleaner routes", street-level cold maps, web push, SMS (until TRAI DLT registration is done), accounts beyond watch pairing and confirmed emergency contacts, Hindi outside the winter screens, group or family features, tracking or photographing people, mapping where people sleep outside, medical or body-temperature claims, sensors, a standalone Explore analytics dashboard (the Explore tab reuses the Delhi map), the Android app, a custom domain, and new Mumbai work.
 
 ## Checks before every demo
 
@@ -73,3 +83,5 @@ Street-level "cleaner routes", web push, accounts beyond watch pairing, Hindi, g
 - Missing or old data never looks like good air.
 - Phone and watch give the same answer.
 - OpenStreetMap credit is visible on the map.
+- Shelter numbers say "last night" with their date and DUSIB as the source; never "beds free now".
+- Every winter screen works without the 3D map.

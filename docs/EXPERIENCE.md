@@ -58,6 +58,24 @@ No street-by-street "cleaner routes": stations are kilometres apart and can't se
 
 **School activity** (school-hours AQI): up to 100 OK; 101–200 OK, keep hard exercise short for children with asthma; 201–300 hard exercise indoors; 301+ outdoor activity indoors. Delhi's GRAP orders override these when in force.
 
+## Winter safety rules (Stages 9–11)
+
+Design: [winter safety design](superpowers/specs/2026-12-19-winter-safety-design.md). Starting values go in `lib/cold/config.ts` as named constants with their source. Check them against IMD before launch.
+
+**Cold, always separate from air and fog.** Cold never changes an AQI value or a fog level, and it has no colour of its own. It is shown with the number, a snowflake icon and words. Every value is labelled as a forecast, with its source (Open-Meteo) and age.
+
+**Cold level** from the forecast overnight minimum and feels-like (apparent temperature), using IMD's absolute criteria: minimum 4 °C or below is a cold wave, 2 °C or below a severe cold wave. Feels-like at or below 10 °C on a trip gives "Wear layers; cover your head and hands". Without a forecast the level is "Unknown", never "Mild".
+
+**Shelters.** Show DUSIB's name and type, the capacity, and "N of M beds used last night (DUSIB, date)". Never "beds free now". Women's and family shelters are labelled. Say "Call 14461 before going". If the data is more than 36 hours old, say how old it is. Never show caretakers' or officials' personal phone numbers.
+
+**Warm places** (24-hour hospitals, metro and railway stations, gurdwaras from OpenStreetMap): "Public place · check opening hours". They are never presented as a shelter.
+
+**Help someone.** Call 14461, DUSIB WhatsApp, the Rain Basera app. Tell them the place, a landmark and how many people. We never photograph, store or map a person.
+
+**Watch check-in.** Only during an active trip, only in the cold, and only after asking "Are you OK?" for 60 seconds. Alerts go only to contacts who confirmed by email. Alerts state facts (time, place, feels-like, no answer) and helplines, and never a medical claim. The wearer can cancel at any time.
+
+**Tests that must exist (winter).** Missing cold data never gives "Mild". Cold never changes AQI or fog. "Beds used last night" always carries its date. An unconfirmed contact never receives an alert. "I'm OK" sends nothing.
+
 ## Words
 
 - Help people breathe in less; never promise "safe", "healthy" or "clean air".

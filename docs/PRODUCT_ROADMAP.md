@@ -1,6 +1,6 @@
 # ClearAir · Know before you step out
 
-**Planning handoff, 19 December 2026.** Stages 1–6, including the winter journey preview, are implemented locally. The work below is proposed. Start with [Stage 6.5 in prompt.md](../prompt.md#stage-65). Check [PROGRESS.md](PROGRESS.md) for later completions before picking a stage. Each stage is a separate session.
+**Planning handoff, 19 December 2026.** Stages 6.5–8 are complete; the winter safety stages (9–11) below come next. Stages 1–6, including the winter journey preview, are implemented locally. The work below is proposed. Start with [Stage 6.5 in prompt.md](../prompt.md#stage-65). Check [PROGRESS.md](PROGRESS.md) for later completions before picking a stage. Each stage is a separate session.
 
 ## The decision comes first
 
@@ -97,6 +97,38 @@ For local diagnosis, distinguish the web app, the configured trip API and the fr
 - Run the walkthrough below with someone unfamiliar with the app. Record time to the first useful decision, where they hesitate and whether they can explain the evidence. Keep results anonymous and do not invent measurements.
 
 **Done when** the main walkthrough and the missing-data walkthrough work on the target devices, the user can explain the decision without help, and remaining limitations are documented with evidence.
+
+## Winter safety · Stages 9–11
+
+Added 19 December 2026 after Stages 6.5–8 were completed. Design: [winter safety design](superpowers/specs/2026-12-19-winter-safety-design.md). The planner answers *air and fog on my trip*. These stages add **the cold**, for anyone outside, volunteers and passersby helping someone, homeless people with a phone, and watch wearers. Stage 7 (deploy) moves after Stage 11 so the whole product deploys once.
+
+### Stage 9 · Live winter data (backend)
+
+Daily DUSIB shelter occupancy, hourly cold forecast per district and point, warm public places from OpenStreetMap, district boundaries, and the endpoints `/v1/winter`, `/v1/city` and `/v1/shelters`, with matching Next.js routes. The trip answer gains a `cold` block.
+
+**Done when** a request for a point in any Delhi district returns tonight's feels-like with its source and age, the nearest shelters with "beds used last night" and its date, and the helplines. When DUSIB is unreachable the last good data is served with its age, never blank and never presented as current. No caretaker phone numbers or coordinates appear in logs.
+
+### Stage 10 · Watch cold check-in and alerts
+
+Cold glance, cold minutes on trips with a "warm up nearby" nudge, and a check-in (Are you OK?, 60 seconds). It is triggered by no movement outdoors in the cold, a fall, or Send help. When it isn't answered, the backend sends SES email and SNS push to contacts who confirmed by email. The weekly summary adds cold minutes.
+
+**Done when** the simulator shows:
+- an unanswered check-in sends exactly one alert to a confirmed test contact through the local server
+- I'm OK sends nothing
+- an unconfirmed contact never receives anything
+- the alert text makes no medical claim
+
+The app also works when HealthKit or fall-detection permission is denied.
+
+### Stage 11 · City map and winter screens (frontend)
+
+Home leads with tonight's cold and two buttons, **Find a warm place near me** and **Help someone in the cold**. The all-Delhi district overview drills into district 3D packs streamed on demand. Shelter and warm-place popups offer Call, WhatsApp and Directions. Me → Emergency contacts. Hindi and English for the winter screens.
+
+**Done when**:
+- At 390 × 844 on a throttled connection, a first-time visitor reaches the nearest shelter's Call button in two taps, with or without location.
+- The overview loads under 3 MB, and a district pack loads only when opened.
+- Every winter screen works with WebGL disabled.
+- Cold has no colour of its own.
 
 ## Walkthrough for a review or demo
 

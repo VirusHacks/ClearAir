@@ -2,9 +2,10 @@
 
 Open a fresh coding session in `clearair/` and paste one stage prompt. After each stage, use the [review prompt](#review-prompt-after-each-stage) in another fresh session. Check [the latest progress entry](docs/PROGRESS.md) before starting.
 
-**Next after Stage 6** — [Stage 6.5](#stage-65) begins the [product roadmap](docs/PRODUCT_ROADMAP.md). The planner, winter journey preview and watch already exist. Implement only the requested stage, then stop.
+**Next: [Stage 9](#stage-9).** Stages 6.5–8 are done (see [PROGRESS.md](docs/PROGRESS.md)). Stages 9–11 add winter safety, from the [design](docs/superpowers/specs/2026-12-19-winter-safety-design.md) and the [roadmap](docs/PRODUCT_ROADMAP.md#winter-safety--stages-911). Stage 7 deploys everything after Stage 11. Implement only the requested stage, then stop.
 
-[6.5 Home](#stage-65) → [6.6 Search and comparison](#stage-66) → [6.7 What if](#stage-67) → [6.8 Journey](#stage-68) → [6.9 School and watch](#stage-69) → [7 Deployment](#stage-7-demo-proof-and-deploy) → [8 Final polish](#stage-8)
+Done: 6.5 Home → 6.6 Search and comparison → 6.7 What if → 6.8 Journey → 6.9 School and watch → 8 Final polish
+Next: [9 Live winter data](#stage-9) → [10 Watch check-in](#stage-10) → [11 City map and winter screens](#stage-11) → [7 Deployment](#stage-7-demo-proof-and-deploy)
 
 ---
 
@@ -18,7 +19,8 @@ Every stage prompt below says "Follow the rules in prompt.md". These are those r
 
 **Read before writing any code**
 - `docs/IMPLEMENTATION_PLAN.md` for stage order and scope.
-- For Stages 6.5–8, read the matching section and walkthrough in `docs/PRODUCT_ROADMAP.md`. Its “Done when” criteria are part of the stage prompt.
+- For Stages 6.5–11, read the matching section and walkthrough in `docs/PRODUCT_ROADMAP.md`. Its “Done when” criteria are part of the stage prompt.
+- For Stages 9–11, also read `docs/superpowers/specs/2026-12-19-winter-safety-design.md` and the "Winter safety rules" in `docs/EXPERIENCE.md`.
 - `docs/EXPERIENCE.md`: who it's for, the inputs, the card, and the rules.
 - `docs/PROGRESS.md`: what earlier stages did and what you need to know.
 - `AGENTS.md`: this Next.js version differs from what you know. Read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code.
@@ -33,7 +35,9 @@ Every stage prompt below says "Follow the rules in prompt.md". These are those r
 - Never write "safe", "healthy" or "clean air" in anything the user sees.
 - Every number shows its source and age, and forecasts are labelled as forecasts.
 - Missing or old data never looks like good air.
-- Smog and fog stay separate, and fog never changes an AQI value.
+- Smog, fog and cold stay separate: fog and cold never change an AQI value, and cold has no colour of its own.
+- Shelter numbers say "last night" with their date and source, never "beds free now". Never map, photograph or store where a person sleeps.
+- No medical or body-temperature claims.
 - User-facing sentences live only in `lib/plan/copy.ts`.
 
 **Privacy and secrets**
@@ -349,6 +353,8 @@ Done when the Stage 6.9 phone, privacy and watch checks pass. Update docs/PROGRE
 
 ## Stage 7: Demo-proof and deploy
 
+Runs after Stage 11.
+
 ```text
 You are building Stage 7 of ClearAir: making the demo reliable and deploying it to AWS. Follow the rules in prompt.md ("Rules for every stage") and read the files listed there first. This stage creates real AWS resources: ask the user before every AWS action and wait for a yes.
 
@@ -367,6 +373,7 @@ Tasks:
    - create the assets bucket
    - put the three API keys in SSM under /clearair/prod/ (the user runs the commands, or you run them after they say yes, without printing the keys)
    - set an AWS Budget alert
+   - set up SES (verify the sending domain or address, request production access) and the SNS platform application for APNs, for Stage 10's alerts
    - deploy Data, then App, then Web through scripts/deploy.sh's reviewed change sets
    - set webUrl in cdk.json to the real URL and redeploy App for CORS
 4. Point the watch at the deployed API (Local.xcconfig) and the website at it (AEROSCOPE_API_URL).
@@ -394,6 +401,114 @@ Implement only ClearAir Stage 8. Follow prompt.md “Rules for every stage” an
 Finish accessibility, responsive layout, low-power rendering, installability and failure recovery. Keep advice fresh and private. Run the roadmap walkthrough with available devices and record actual observations. Distinguish simulator checks from physical hardware and user research. List anything that needs a participant or a device. Do not fabricate results or make AWS changes.
 
 Done when the Stage 8 acceptance criteria are met. Record evidence and unresolved release risks in docs/PROGRESS.md.
+```
+
+---
+
+## Stage 9
+
+**Live winter data: the backend**
+
+```text
+Implement only ClearAir Stage 9. Follow prompt.md "Rules for every stage". Read docs/superpowers/specs/2026-12-19-winter-safety-design.md, docs/PRODUCT_ROADMAP.md Stage 9, and "Winter safety rules" in docs/EXPERIENCE.md.
+
+Goal: the backend knows tonight's cold for any point and district in Delhi, every DUSIB shelter with last night's occupancy, warm public places and the helplines, and serves them through /v1/winter, /v1/city and /v1/shelters (cloud) and matching Next.js routes (local).
+
+Read first: lib/live-data/sources/open-meteo.ts, lib/live-data/snapshot.ts, cloud/functions/handlers/air-ingest.ts, cloud/functions/app/public.ts, cloud/lib/app-stack.ts (routes, throttling, schedules), app/api/trip/route.ts, lib/plan/handler.ts, scripts/delhi/fetch-metro.ts.
+
+Tasks (tests first for every rule and parser):
+1. lib/cold/: config.ts (thresholds as named constants with sources), level.ts (cold level from overnight minimum and feels-like, "unknown" without data), trip cold (feels-like range and cold minutes outdoors by mode), shelter ranking and copy. All sentences in copy, with Hindi alongside English for winter text.
+2. Cold forecast: add temperature_2m, apparent_temperature, wind_speed_10m and the daily minimum to the Open-Meteo pull, as an optional snapshot field (older snapshots still parse), for one point per district plus requested points.
+3. Districts: scripts/delhi/fetch-districts.ts. Delhi's revenue district boundaries from OpenStreetMap, simplified, written to data/delhi-districts.json with source, date and ODbL credit.
+4. Shelters:
+   - lib/cold/dusib.ts parses DUSIB's occupancy index page (code, name, section or type, capacity, last 7 nights' day and night counts, report date). Test it against a saved copy in lib/cold/fixtures/.
+   - scripts/delhi/fetch-shelters.ts builds data/delhi-shelters.json (code → lat, lon, district, verified). It reads each detail page's map location at most once (1 request/second, cached under .cache/), never keeps personal phone numbers, and lists unmatched codes for manual review. Shelters without a verified location are listed by district but never pinned or given a distance.
+   - A daily ingest (cloud schedule 09:00 IST; a local script for development) merges both, keeps the last good copy, and records its age. One request a day with a generic user agent.
+5. Warm places: scripts/delhi/fetch-warm-places.ts. 24-hour hospitals, metro and railway stations, gurdwaras from OpenStreetMap, written to data/delhi-warm-places.json with source and date.
+6. Endpoints:
+   - GET /v1/winter?at=lat,lon: cold now and tonight, level, nearest 5 shelters and 5 warm places with distance, helplines.
+   - GET /v1/city: per district, tonight's minimum, feels-like, level, shelter count, beds used last night.
+   - GET /v1/shelters: a compact list.
+   All public and throttled like /v1/trip. Reject more than 3 decimals and points outside Delhi. Never log coordinates. Next.js routes with the same contract for local development, and a development-only fixture switch labelled as test data.
+7. Add a `cold` block to TripAnswer (feels-like range, cold minutes outdoors, advice) without changing existing fields. The watch and phone keep working.
+
+Done when:
+- All web and cloud checks pass with the new tests.
+- With the dev server running, show the JSON for /v1/winter at India Gate and at a point in an outer district, /v1/city, and a trip with its cold block.
+- Stopping DUSIB access (simulated) still returns the last good shelters with their age.
+- data/delhi-districts.json, data/delhi-shelters.json (with the unmatched list) and data/delhi-warm-places.json exist with source and date.
+
+Not in this stage: any UI, the watch, alerts, deploying.
+```
+
+## Stage 10
+
+**Watch cold check-in and alerts**
+
+```text
+Implement only ClearAir Stage 10. Follow prompt.md "Rules for every stage". Read the winter safety design, docs/PRODUCT_ROADMAP.md Stage 10, watch/README.md, watch/docs/API.md, and Stage 9's PROGRESS entry.
+
+Goal: on the watch, the cold where you are and the nearest warm place. During a trip, a gentle warm-up nudge and a check-in that alerts your confirmed contacts if you don't answer.
+
+Read first: watch/AeroscopeKit (Domain/Trip.swift, App/AeroscopeModel.swift, Networking, Platform), watch/AeroscopeWatch/Views, cloud/functions/services/push.ts, cloud/functions/handlers/notifier.ts, cloud/functions/app/settings.ts, cloud/functions/domain/pairing.ts, cloud/scripts/dev-server.ts.
+
+Tasks (tests first for logic, Swift and TypeScript):
+1. Cold glance: decode the trip answer's cold block and /v1/winter. Show feels-like now and tonight, the level, and the nearest warm place, with server text only.
+2. Trip cold: track minutes outdoors in the cold on the existing Trip page. "Warm up nearby?" with the nearest place, at most every 30 minutes.
+3. Check-in, only during an active trip in the cold:
+   - Triggers: no movement for 20 minutes or more (CoreMotion and location), a fall (CMFallDetectionManager behind a flag until Apple grants the entitlement), or the Send help button.
+   - Haptic plus "Are you OK?" with a 60-second countdown, I'm OK and Get help.
+   - Live heart rate from the trip's workout session is attached as context only, if HealthKit is allowed.
+   - Everything works when permissions are denied.
+4. Alert backend:
+   - Emergency contacts linked to the paired device, from POST /v1/contacts. Each contact is an email address or a ClearAir device joined with an invite code. Each contact confirms by an emailed link before receiving anything.
+   - POST /v1/checkin/alert (paired watch only, rate-limited) sends an SES email and SNS push to confirmed contacts. It carries the name the wearer chose, the time, last location (precision per the design's open decision), feels-like, and DUSIB helplines, plus a "Stop alerts" link.
+   - Locally, the dev server records sent alerts instead of sending, so they can be inspected.
+   - No medical claims. Location is deleted after 24 hours.
+5. Weekly summary: add cold minutes. Same opt-in and deletion.
+6. Keep the wire names and the stale-advice behaviour.
+
+Done when:
+- swift test, web and cloud checks pass with new tests (confirmed vs unconfirmed contacts, rate limit, I'm OK sends nothing, alert text).
+- In the simulator against the local server:
+  - an unanswered check-in records exactly one alert to a confirmed test contact
+  - I'm OK records none
+  - denied HealthKit and fall permissions still allow a manual Send help
+- Screenshots of the glance, nudge, check-in and settings in .cache/screenshots/stage10/.
+
+Not in this stage: SMS (needs TRAI DLT), real SES or SNS sending, the phone's contacts screen (Stage 11), deploying.
+```
+
+## Stage 11
+
+**City map and winter screens: the frontend**
+
+```text
+Implement only ClearAir Stage 11. Follow prompt.md "Rules for every stage". Read the winter safety design, docs/PRODUCT_ROADMAP.md Stage 11, docs/DESIGN_SYSTEM.md, docs/3D_SCENE.md, and the Stage 9 and 10 PROGRESS entries.
+
+Goal: anyone, on any phone, sees tonight's cold and reaches the nearest warm place or help in two taps. The map opens on all of Delhi and digs into any district in 3D.
+
+Read first: components/plan/ (Planner, Home, AnswerCard, TripControls), app/map/page.tsx and components/AeroscopeApp.tsx (Aura's whole-city map), data/city-regions.ts, components/world/geo/ (tiles and loading), scripts/geo/ (build-assets.ts, cities/delhi.ts), store/plan-store.ts.
+
+Tasks:
+1. Home: tonight's cold (feels like, level, forecast source and age) with two big buttons, Find a warm place near me and Help someone in the cold. The trip card gains the cold line.
+2. Warm places list: nearest shelters (type, "N of M beds used last night · date", women and family labels), then public warm places. Call 14461, WhatsApp, Directions (opens Google Maps). Location stays opt-in, with a district picker fallback.
+3. Help someone: Call 14461, DUSIB WhatsApp, Rain Basera app, what to say, and stay nearby if safe. Nothing stored.
+4. City map:
+   - Level 1, all of Delhi: district outlines from data/delhi-districts.json and a light base (major roads, Yamuna, terrain) under 3 MB. Each district shows tonight's minimum, shelter count and beds used last night.
+   - Level 2: tap a district to fly in and stream its 3D pack. Extend scripts/geo to build per-district packs with the same pipeline, under 5 MB each, loaded only when opened. Central Delhi's existing pack is the first.
+   - Shelter and warm-place pins with popups. Keep the trip planner working on the same map.
+5. Me → Emergency contacts: add, confirm status, remove, and send to the paired watch.
+6. Hindi and English toggle for the winter screens, with copy in one place.
+7. Design system: cold has no colour of its own, 44 px targets, keyboard and screen reader, works with WebGL disabled and on a slow connection.
+
+Done when:
+- At 390 × 844 with Fast 3G throttling: a first-time visitor reaches the nearest shelter's Call button in two taps, both with location allowed and denied (screenshots).
+- The overview transfers under 3 MB, and a district pack downloads only when opened (report sizes).
+- With WebGL disabled every winter screen works. Lighthouse accessibility stays 100.
+- All checks and the build pass.
+
+Not in this stage: deploying, SMS, new data sources.
 ```
 
 ---
