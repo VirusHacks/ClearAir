@@ -4,36 +4,42 @@ import { expect, it } from "vitest";
 import { DISTRICTS } from "../cold/districts";
 import { districtFile, localPoint, streetFocus, seedRandom, type StreetPack } from "./streets";
 
-it("streams a real, compact, distinct local road network for every Delhi district",()=>{
+it("streams a real, compact, distinct local road network for every Delhi district", () => {
   for (const d of DISTRICTS) {
-    const bytes=readFileSync("public"+districtFile(d.id));
+    const bytes = readFileSync("public" + districtFile(d.id));
     expect(bytes.length).toBeLessThan(5_000_000);
-    const pack=JSON.parse(gunzipSync(bytes).toString()) as StreetPack;
+    const pack = JSON.parse(gunzipSync(bytes).toString()) as StreetPack;
     expect(pack.id).toBe(d.id);
     expect(pack.roads.length).toBeGreaterThan(100);
     expect(pack.buildings.length).toBeGreaterThan(10);
-    expect(localPoint(d.centroid,pack)).toEqual([0,0]);
-    const f=streetFocus(pack);
+    expect(localPoint(d.centroid, pack)).toEqual([0, 0]);
+    const f = streetFocus(pack);
     expect(f.name).toBeTruthy();
     expect(f.length).toBeGreaterThan(30);
-    expect(Math.hypot(f.x,f.z)).toBeLessThan(25000);
+    expect(Math.hypot(f.x, f.z)).toBeLessThan(25000);
   }
-  expect(()=>districtFile("unknown")).toThrow();
+  expect(() => districtFile("unknown")).toThrow();
 });
-it("replays the same seed without changing other blocks",()=>{
-  const rolls=(seed:number)=>Array.from({length:8},seedRandom(seed));
+it("replays the same seed without changing other blocks", () => {
+  const rolls = (seed: number) => Array.from({ length: 8 }, seedRandom(seed));
   expect(rolls(4242)).toEqual(rolls(4242));
   expect(rolls(4242)).not.toEqual(rolls(43));
 });
 
-it("reserves the whole rotated lot and rejects infill on mapped streets, parks and earlier lots", async()=>{
- const {LotGrid}=await import("./lots");
- const grid=new LotGrid(100);
- grid.blockLine([-60,0,60,0],12);
- grid.blockPolygon([25,25,55,25,55,55,25,55]);
- expect(grid.claim(0,8,20,10,Math.PI/4)).toBe(false);
- expect(grid.claim(36,34,10,10,0)).toBe(false);
- expect(grid.claim(0,32,16,12,.3)).toBe(true);
- expect(grid.claim(10,30,12,16,.3)).toBe(false);
- expect(grid.claim(-32,-42,14,9,.8)).toBe(true);
+it("reserves the whole rotated lot and rejects infill on mapped streets, parks and earlier lots", async () => {
+  const { LotGrid } = await import("./lots");
+  const grid = new LotGrid(100);
+  grid.blockLine([-60, 0, 60, 0], 12);
+  grid.blockPolygon([25, 25, 55, 25, 55, 55, 25, 55]);
+  expect(grid.claim(0, 8, 20, 10, Math.PI / 4)).toBe(false);
+  expect(grid.claim(36, 34, 10, 10, 0)).toBe(false);
+  expect(grid.claim(0, 32, 16, 12, 0.3)).toBe(true);
+  expect(grid.claim(10, 30, 12, 16, 0.3)).toBe(false);
+  expect(grid.claim(-32, -42, 14, 9, 0.8)).toBe(true);
+});
+it("frames the mapped monument only in New Delhi, retaining a real road for the other districts", async () => {
+  const { gateFocus } = await import("./streets");
+  const read = (id: string) => JSON.parse(gunzipSync(readFileSync("public" + districtFile(id))).toString()) as StreetPack;
+  expect(gateFocus(read("new-delhi"))?.name).toBe("India Gate");
+  expect(gateFocus(read("east-delhi"))).toBeNull();
 });
