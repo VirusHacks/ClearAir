@@ -1,15 +1,6 @@
-.ca-cold{display:grid;gap:8px;margin-bottom:14px}
 .ca-cold-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ca-cold-head .ca-eyebrow{margin:0}
 .ca-lang{font-size:13px;gap:4px}
-.ca-cold-title{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:650;letter-spacing:-.03em;line-height:1.2}
-.ca-cold-title svg{color:var(--ice);flex-shrink:0}
-.ca-cold-numbers{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-variant-numeric:tabular-nums}
-.ca-cold-numbers strong{font-size:20px;letter-spacing:-.02em}
-.ca-cold-numbers span{color:var(--ink-2)}
-.ca-cold-advice{font-weight:560}
-.ca-cold-actions{display:grid;gap:8px;margin-top:4px}
-.ca-cold-actions .ca-primary,.ca-cold-actions .ca-chip{min-height:52px;justify-content:center;gap:8px;font-size:16px;border-radius:14px}
 .ca-warm,.ca-help{display:grid;gap:10px}
 .ca-locate{min-height:52px;font-weight:600}
 .ca-districts summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--ice)}

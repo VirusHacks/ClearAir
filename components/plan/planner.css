@@ -85,7 +85,6 @@
 }
 .ca-header,
 .ca-brand,
-.ca-dateline,
 .ca-shortcut {
   display: flex;
   align-items: center;
@@ -103,30 +102,11 @@
 .ca-brand svg,
 .ca-header button,
 .ca-shortcut > svg:first-child,
-.ca-outlook .ca-link,
 .ca-brief button > span:last-child {
   color: var(--ice);
 }
-.ca-dateline {
-  flex-wrap: wrap;
-  gap: 5px;
-  color: var(--ink-2);
-  font-size: 13px;
-}
-.ca-dateline b {
-  margin-left: auto;
-  border: 1px dashed var(--ink-2);
-  border-radius: 6px;
-  padding: 2px 6px;
-  font-size: 11px;
-}
-.ca-skyline {
-  width: 100%;
-  margin: 8px 0 -5px;
-}
 .ca-surface,
-.ca-shortcut,
-.ca-hours {
+.ca-shortcut {
   background: var(--panel-solid);
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -153,9 +133,6 @@
   font-size: 17px;
   letter-spacing: -0.03em;
 }
-.ca-welcome h1 {
-  font-size: clamp(24px, 6.8vw, 31px);
-}
 .ca-page .ca-surface > p:not(.ca-note) {
   color: var(--ink-2);
   margin-top: 8px;
@@ -167,9 +144,6 @@
   background: var(--ice);
   color: var(--on-ice);
   font-size: 15px;
-}
-.ca-welcome .ca-primary {
-  margin: 19px 0 9px;
 }
 .ca-page .ca-row {
   min-height: 50px;
@@ -251,35 +225,6 @@
 .ca-brief .ca-trust {
   font-size: 12px;
 }
-.ca-outlook {
-  margin-top: 10px;
-}
-.ca-hours {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  overflow: hidden;
-  border-radius: 14px;
-}
-.ca-hours button {
-  padding: 10px 2px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  font-size: 13px;
-}
-.ca-hours button + button {
-  border-left: 1px solid var(--line);
-}
-.ca-hours button > span:first-child {
-  color: var(--ink-2);
-}
-.ca-hours strong {
-  margin: auto;
-}
-.ca-hours .aq-num {
-  font-size: 19px;
-}
 .ca-skeleton {
   height: 44px;
   margin-top: 18px;
@@ -324,10 +269,7 @@
     filter: brightness(0.94);
   }
   .ca-nav button:hover,
-  .ca-hours button:hover {
-    background: var(--hover);
-  }
-  .ca-shortcut:hover {
+    .ca-shortcut:hover {
     border-color: var(--ice);
   }
 }
@@ -373,24 +315,17 @@
     max-height: 37dvh;
   }
 }
-.ca-hours .ca-basis {
-  font-size: 12px;
-  color: var(--ink-2);
-}
 .ca-brief .ca-trust + span {
   text-wrap: balance;
 }
 .ca-page .ca-route .ca-link {
   flex-shrink: 0;
 }
-.ca-brief h1 {
+.ca-brief h2 {
   overflow-wrap: anywhere;
 }
 .ca-brief .ca-action svg {
   margin-top: 2px;
-}
-.ca-outlook .ca-note {
-  text-wrap: pretty;
 }
 .ca-brief .ca-detail .ca-note {
   text-wrap: balance;

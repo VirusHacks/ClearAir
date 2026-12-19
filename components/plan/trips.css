@@ -131,3 +131,7 @@
 .ca-route>div:first-child>div{min-width:0;flex:1 1 9rem}
 .ca-route strong{overflow-wrap:normal;word-break:normal;hyphens:auto}
 @media (max-width:300px){.ca-options{flex-wrap:wrap}.ca-options>*{flex:1 1 100%}}
+/* Trip (UX release 2): secondary actions share the row; the coverage line sits under the title. */
+.ca-actions .ca-chip{flex:1;justify-content:center}
+.ca-page>h1+.ca-note{margin-top:-14px}
+.ca-route h1{margin:12px 0 0;font-size:28px;overflow-wrap:anywhere}

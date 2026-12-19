@@ -93,7 +93,7 @@ export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => 
               {SCHOOL_CARD.at} · {schoolWindow(a.generatedAt)}
             </p>
             <div className="flex items-start justify-between gap-2">
-              <h1 className="text-[22px] font-semibold leading-[1.18] tracking-[-0.035em]">{title}</h1>
+              <h2 className="text-[22px] font-semibold leading-[1.18] tracking-[-0.035em]">{title}</h2>
               <Badge aqi={school.aqi} />
             </div>
             {school.aqi != null && <p className="ca-note mt-1">{getAqiCategory(school.aqi)} · {SCHOOL_CARD.worst}</p>}
@@ -105,7 +105,7 @@ export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => 
               {SCHOOL_CARD.way}
             </p>
             <div className="flex items-start justify-between gap-2">
-              <h2 className="text-[17px] font-semibold leading-snug tracking-[-0.02em]">{a.headline}</h2>
+              <h3 className="text-[17px] font-semibold leading-snug tracking-[-0.02em]">{a.headline}</h3>
               <Badge aqi={air.worst?.aqi} />
             </div>
             <Actions answer={a} />
@@ -115,7 +115,7 @@ export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => 
         ) : (
           <>
             <div className="flex items-start justify-between gap-2">
-              <h1 className="text-[22px] font-semibold leading-[1.18] tracking-[-0.035em]">{title}</h1>
+              <h2 className="text-[22px] font-semibold leading-[1.18] tracking-[-0.035em]">{title}</h2>
               <Badge aqi={air.worst?.aqi} />
             </div>
             <Actions answer={a} />

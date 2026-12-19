@@ -17,7 +17,7 @@ import { PACKS } from "@/lib/cities/district-packs";
 import { DISTRICTS } from "@/lib/cold/districts";
 import { winterCopy } from "@/lib/cold/copy";
 import { useWinter } from "@/store/winter";
-import { Home, Me, Trips } from "./Home";
+import { Home, Me } from "./Home";
 import { Start } from "./Start";
 import { Shelter } from "./winter/Shelter";
 import { entryTab } from "@/lib/cold/entry";
@@ -292,10 +292,9 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
                 <Start {...tools} />
               ) : tab === "shelter" ? (
                 <Shelter nav={nav} />
-              ) : tab === "home" ? (
+              ) : tab === "home" || tab === "trips" ? (
+                // "trips" survives only in old history entries; Trip now holds saved and recent places.
                 <Home {...tools} />
-              ) : tab === "trips" ? (
-                <Trips {...tools} />
               ) : tab === "explore" ? (
                 <CityOverview {...tools} />
               ) : (

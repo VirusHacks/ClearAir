@@ -354,26 +354,22 @@ export const WATCH = {
 };
 
 export const HOME = {
-  home: "Home", explore: "Explore", trips: "Trips", me: "Me", navigation: "Main navigation",
-  question: "Where are you heading?", plan: "Plan a trip", start: "Choose a starting point",
-  intro: "Check the air and visibility on your route before you leave.",
+  navigation: "Main navigation", plan: "Plan a trip",
   privacy: "We round your location before sending it and never save it.",
   again: "Your last start was private. Use your location again or choose a place.",
   outside: "You’re outside central Delhi. Choose a starting point from the list.",
   timeout: "Location took too long. Choose a starting point below or try again.",
-  coverage: "Central Delhi pilot", edit: "Edit trip",
+  edit: "Edit trip",
   refresh: "Refresh", preview: "Preview in 3D", recenter: "Recenter", list: "Places",
-  outlook: "Trip outlook · AQI", gap: "No reading", checked: "Checked",
+  checked: "Checked",
   offline: "You’re offline", reconnect: "Reconnect to check this trip. You can still edit your plan.",
   failure: "We couldn’t reach the trip service. Check your connection and try again.",
   missing: "There isn’t enough recent data for air quality advice. You can check again or edit your trip.",
-  empty: "No trip planned yet", emptyHint: "Choose where you’re starting and where you’re going. Your plan will appear here.",
-  current: "Current plan", view: "View trip", local: "On this device", watch: "Apple Watch",
+  local: "On this device", watch: "Apple Watch",
   storage: "This browser remembers your manual pins, saved places, recent public places, travel mode and departure time. Your searches, device location and answers aren’t saved.",
   remove: "Remove local data", confirm: "Remove data", removed: "Your plan and saved places were removed.",
   warning: "Remove this plan, saved places and recent places from this browser? This won’t change a paired watch.",
   watchHint: "Plan a trip first to send it to your watch.",
-  planHint: "Choose a place from the list or pick a point on the map.",
   loadingMap: "Loading the Delhi map…",
   savedHint: "Choose a destination to save it for next time.",
   from: "From", to: "To", india: "IST",
@@ -451,9 +447,13 @@ export function whatIfVerdictText(v: WhatIfVerdict, label: string, savedMinutes:
   }
 }
 
+/** The Trip screen's own labels (UX release 2). */
+export const TRIP = {
+  coverage: "Central Delhi coverage", check: "Check my trip", onMap: "Choose on map", edit: "Edit",
+  compare: "Compare options", forecastMap: "View forecast on map",
+};
+
 export const HISTORY = {
-  title: "Completed trips",
-  empty: "No completed trips on this phone. Planning a trip doesn’t count as making it.",
   where: "Trips are recorded only when you start and finish them on Apple Watch. Your 7-day summary stays on the watch: Trip → This week.",
 };
 
