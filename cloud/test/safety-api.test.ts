@@ -54,11 +54,23 @@ describe("emergency contacts", () => {
     await open(confirmMeera);
     const meeraStop = linkFrom(messenger.outbox.filter((o) => o.to === "meera@example.test").at(-1)!.text, "/v1/contacts/stop");
     expect((await open(meeraStop)).status).toBe(200);
+    expect((await open(confirmMeera)).status).toBe(400);
     messenger.outbox.length = 0;
     const res = await alert();
     expect(res.body).toEqual({ sent: 1, contacts: 1 });
     expect(messenger.outbox.map((o) => o.to)).toEqual(["ravi@example.test"]);
     expect(messenger.outbox[0].subject).toBe("ClearAir: Asha didn't answer a check-in");
+  });
+
+  it("keeps a stop requested during delivery, even after the message finishes", async () => {
+    const { safety, messenger, add, open, alert, linkFrom } = world();
+    await open(await add("ravi@example.test"));
+    const stop = linkFrom(messenger.outbox[0].text, "/v1/contacts/stop");
+    vi.spyOn(messenger, "email").mockImplementationOnce(async () => {
+      expect((await open(stop)).status).toBe(200);
+    });
+    expect((await alert()).body).toEqual({ sent: 1, contacts: 1 });
+    expect([...safety.contacts.values()][0].status).toBe("stopped");
   });
 
   it("refuses a garbled link without saying whether a contact exists", async () => {

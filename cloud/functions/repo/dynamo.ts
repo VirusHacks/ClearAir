@@ -609,6 +609,22 @@ export class DynamoSafetyRepo implements SafetyRepo {
   async putContact(c: ContactRecord) {
     await this.db.send(new PutCommand({ TableName: this.table, Item: { ...c, sk: `CONTACT#${c.contactId}` } }));
   }
+  async updateContact(c: ContactRecord, expected: "pending" | "confirmed" | "exists") {
+    try {
+      await this.db.send(new PutCommand({
+        TableName: this.table, Item: { ...c, sk: `CONTACT#${c.contactId}` },
+        ...(expected === "exists" ? { ConditionExpression: "attribute_exists(sk)" } : {
+          ConditionExpression: "#status = :expected",
+          ExpressionAttributeNames: { "#status": "status" },
+          ExpressionAttributeValues: { ":expected": expected },
+        }),
+      }));
+      return true;
+    } catch (err) {
+      if ((err as Error).name === "ConditionalCheckFailedException") return false;
+      throw err;
+    }
+  }
   async removeContact(userId: string, contactId: string) {
     await this.db.send(new DeleteCommand({ TableName: this.table, Key: { userId, sk: `CONTACT#${contactId}` } }));
   }

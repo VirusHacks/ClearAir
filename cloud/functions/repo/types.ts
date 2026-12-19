@@ -146,6 +146,8 @@ export interface SafetyRepo {
   listContacts(userId: string): Promise<ContactRecord[]>;
   getContact(userId: string, contactId: string): Promise<ContactRecord | null>;
   putContact(contact: ContactRecord): Promise<void>;
+  /** Never recreate a removed contact or overwrite an opt-out from a stale read. */
+  updateContact(contact: ContactRecord, expected: "pending" | "confirmed" | "exists"): Promise<boolean>;
   removeContact(userId: string, contactId: string): Promise<void>;
   /** Sent alert times since `since`, for the rate limit. */
   recentAlerts(userId: string, since: Date): Promise<string[]>;

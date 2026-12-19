@@ -230,6 +230,13 @@ export class MemorySafetyRepo implements SafetyRepo {
   async putContact(c: ContactRecord) {
     this.contacts.set(`${c.userId}|${c.contactId}`, clone(c));
   }
+  async updateContact(c: ContactRecord, expected: "pending" | "confirmed" | "exists") {
+    const key = `${c.userId}|${c.contactId}`;
+    const current = this.contacts.get(key);
+    if (!current || (expected !== "exists" && current.status !== expected)) return false;
+    this.contacts.set(key, clone(c));
+    return true;
+  }
   async removeContact(userId: string, contactId: string) {
     this.contacts.delete(`${userId}|${contactId}`);
   }

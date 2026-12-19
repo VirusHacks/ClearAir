@@ -103,7 +103,11 @@ async function fromLink(req: ApiRequest, ctx: AppContext, kind: "confirm" | "sto
 async function confirm(req: ApiRequest, ctx: AppContext) {
   try {
     const c = await fromLink(req, ctx, "confirm");
-    if (c.status !== "confirmed") await need(ctx.safety, "safety").putContact({ ...c, status: "confirmed", confirmedAt: ctx.clock().toISOString() });
+    if (c.status === "stopped") badRequest("This link isn't valid. Ask for a new one.");
+    if (c.status === "pending") {
+      const changed = await need(ctx.safety, "safety").updateContact({ ...c, status: "confirmed", confirmedAt: ctx.clock().toISOString() }, "pending");
+      if (!changed) badRequest("This link isn't valid. Ask for a new one.");
+    }
     return { status: 200, body: { status: "confirmed" }, html: page("You're an emergency contact", "If they don't answer a ClearAir check-in in the cold, you'll get an email with the time and their last location. Every message has a link to stop.") };
   } catch (e) {
     if (e instanceof HttpError) return { status: e.status, body: { error: e.message }, html: page("Link not valid", e.message) };
@@ -114,7 +118,7 @@ async function confirm(req: ApiRequest, ctx: AppContext) {
 async function stop(req: ApiRequest, ctx: AppContext) {
   try {
     const c = await fromLink(req, ctx, "stop");
-    await need(ctx.safety, "safety").putContact({ ...c, status: "stopped" });
+    await need(ctx.safety, "safety").updateContact({ ...c, status: "stopped" }, "exists");
     return { status: 200, body: { status: "stopped" }, html: page("Alerts stopped", "You won't get ClearAir check-in alerts from this person any more.") };
   } catch (e) {
     if (e instanceof HttpError) return { status: e.status, body: { error: e.message }, html: page("Link not valid", e.message) };
@@ -176,13 +180,14 @@ async function checkInAlert(req: ApiRequest & { user: AuthUser }, ctx: AppContex
     const alert: CheckInAlert = { wearer, reason, at, location, feelsLikeC: num(body.feelsLikeC, -40, 60, "feelsLikeC"), heartRateBpm: num(body.heartRateBpm, 20, 250, "heartRateBpm"), stopUrl: url };
     const message = alertMessage(alert, "en");
     try {
+      // Register the stop link before delivery. A later write could undo a concurrent opt-out.
+      if (!await safety.updateContact(contact, "confirmed")) continue;
       if (c.kind === "email" && c.email) {
         await messenger(ctx).email(c.email, message);
         sent++;
       } else if (c.kind === "device" && c.contactUserId) {
         sent += (await messenger(ctx).push(c.contactUserId, { title: message.subject, body: message.text.split("\n")[0] })) > 0 ? 1 : 0;
       }
-      await safety.putContact(contact);
     } catch (err) {
       ctx.log.warn("Check-in alert delivery failed", { kind: c.kind, error: (err as Error).name });
     }
