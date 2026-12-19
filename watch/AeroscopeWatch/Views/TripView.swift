@@ -45,6 +45,7 @@ private struct ActiveTripContent: View {
 
     @Environment(AeroscopeModel.self) private var model
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    @State private var confirmingHelp = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -87,6 +88,21 @@ private struct ActiveTripContent: View {
                 }
             }
 
+            if model.showColdNudge {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Warm up nearby?", systemImage: "snowflake").font(.footnote.bold())
+                    if let place = model.winter?.warmPlaces.first {
+                        Text("\(place.name) · \(Formatting.km(place.distanceKm))").font(.caption2)
+                    }
+                    Button("OK") { model.dismissNudge() }.font(.footnote)
+                }
+                .padding(6)
+                .background(Color.cyan.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
+            }
+            if let cold = trip.exposure.coldSeconds, cold >= 60 {
+                MetricRow(title: "In the cold", value: Formatting.duration(cold, short: true), systemImage: "snowflake")
+            }
+
             Divider()
             if let average = trip.exposure.averageAqi ?? trip.lastSample?.aqi {
                 HStack {
@@ -122,6 +138,12 @@ private struct ActiveTripContent: View {
         }
         Button(role: .destructive) { confirmingEnd = true } label: {
             Label("End Trip", systemImage: "stop.fill").frame(maxWidth: .infinity)
+        }
+        Button(role: .destructive) { confirmingHelp = true } label: {
+            Label("Send help", systemImage: "exclamationmark.bubble.fill").frame(maxWidth: .infinity)
+        }
+        .confirmationDialog("Alert your emergency contacts now?", isPresented: $confirmingHelp, titleVisibility: .visible) {
+            Button("Send help", role: .destructive) { Task { await model.sendHelp() } }
         }
         if trip.source == .demo && trip.phase == .active {
             Button { model.advanceSample() } label: {

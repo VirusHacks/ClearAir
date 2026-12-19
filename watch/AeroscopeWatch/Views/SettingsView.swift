@@ -84,6 +84,8 @@ struct SettingsView: View {
                     if let error = reminder.error { Text(error).font(.caption2).foregroundStyle(.orange) }
                 }
                 Divider()
+                SafetySection()
+                Divider()
                 Text("Data source").font(.caption2).foregroundStyle(.secondary)
                 Text(model.commute?.fixture != nil ? "Test data" : model.backendSettings.hostLabel ?? "Not configured").font(.footnote)
                 Divider()
@@ -96,5 +98,31 @@ struct SettingsView: View {
                 time = Calendar.current.date(bySettingHour: minute/60, minute: minute%60, second: 0, of: .now) ?? time
             }
         }
+    }
+}
+
+/// Cold check-in: the name contacts see, on or off, and how many contacts have confirmed.
+private struct SafetySection: View {
+    @Environment(AeroscopeModel.self) private var model
+    @State private var name = ""
+    @State private var enabled = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Cold check-in").font(.caption2).foregroundStyle(.secondary)
+            Toggle("Ask if I'm OK", isOn: $enabled).onChange(of: enabled) { _, v in model.checkInEnabled = v }
+            Text("During a cold trip, if you stop moving for 20 minutes the watch asks. No answer in 60 seconds alerts your confirmed contacts.")
+                .font(.caption2)
+            TextField("Your name for alerts", text: $name).onSubmit { model.wearerName = name }
+            if let n = model.confirmedContacts {
+                Text(n == 0 ? "No confirmed contacts yet" : n == 1 ? "1 confirmed contact" : "\(n) confirmed contacts").font(.footnote)
+            }
+            Text("Add contacts on your phone: Me → Emergency contacts. This isn't a medical device.").font(.caption2).foregroundStyle(.secondary)
+        }
+        .onAppear {
+            name = model.wearerName
+            enabled = model.checkInEnabled
+        }
+        .task { await model.refreshContacts() }
     }
 }

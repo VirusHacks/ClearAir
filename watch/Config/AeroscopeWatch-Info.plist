@@ -19,6 +19,14 @@
 	<array>
 		<string>app.clearair.watch.refresh</string>
 	</array>
+	<!-- Winter check-in (Stage 10). -->
+	<key>NSHealthShareUsageDescription</key>
+	<string>If you don't answer a cold check-in, ClearAir includes your latest heart rate in the alert to your contacts, for context only.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>During a cold trip, ClearAir notices when you haven't moved for a long time so it can ask if you're OK.</string>
+	<!-- Turn on only after Apple grants com.apple.developer.health.fall-detection. -->
+	<key>ClearAirFallDetection</key>
+	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- Lets the local dev server (http://localhost:8787 or *.local) work; the API itself is HTTPS. -->

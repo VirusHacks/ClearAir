@@ -17,11 +17,26 @@ struct RootView: View {
             }
             .tabViewStyle(.verticalPage)
         }
+        .fullScreenCover(isPresented: Binding(get: { model.checkIn.state != .idle }, set: { if !$0 { model.dismissCheckIn() } })) {
+            CheckInView()
+        }
         .task {
             await model.prepareCommute()
+            await model.refreshWinter()
             if model.commute == nil {
                 reminder.disable()
                 if case .signedOut = model.authState, model.isBackendConfigured { model.beginPairing() }
+            }
+            #if DEBUG
+            await DebugLaunch.apply(model, page: { page = $0 })
+            #endif
+        }
+        // Check-ins and cold minutes: every 30 s, every 2 s while asking "Are you OK?".
+        .task {
+            while !Task.isCancelled {
+                await model.safetyTick()
+                let asking = if case .asking = model.checkIn.state { true } else { false }
+                do { try await Task.sleep(for: .seconds(asking ? 2 : 30)) } catch { return }
             }
         }
         .task(id: scenePhase) {
@@ -29,6 +44,7 @@ struct RootView: View {
             while !Task.isCancelled {
                 if model.now.timeIntervalSince(model.answer?.generatedAt ?? .distantPast) > 300 {
                     await model.refreshCommute()
+                    await model.refreshWinter()
                 }
                 do { try await Task.sleep(for: .seconds(60)) } catch { return }
             }
@@ -42,3 +58,17 @@ struct RootView: View {
         }
     }
 }
+
+#if DEBUG
+/// Simulator capture only: `-ClearAirPage home|trip|settings`, `-ClearAirCheckIn still|manual`.
+enum DebugLaunch {
+    @MainActor static func apply(_ model: AeroscopeModel, page: (RootView.Page) -> Void) async {
+        let args = ProcessInfo.processInfo.arguments
+        func value(_ key: String) -> String? { args.firstIndex(of: key).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } }
+        if let p = value("-ClearAirPage") { page(p == "trip" ? .trip : p == "settings" ? .settings : .home) }
+        guard let mode = value("-ClearAirCheckIn"), model.answer != nil else { return }
+        if model.trip == nil { model.startCommute() }
+        if mode == "manual" { await model.sendHelp() } else { await model.debugAskForCheckIn() }
+    }
+}
+#endif

@@ -24,11 +24,13 @@ struct HomeView: View {
                     }
                     Text(card.fog).font(.footnote).foregroundStyle(.cyan)
                     Text(card.source).font(.caption2).foregroundStyle(.secondary)
+                    if let cold = answer.cold, cold.layers { Label(cold.text, systemImage: "snowflake").font(.footnote) }
+                    ColdCard()
                     Button(model.trip == nil ? "Start Trip" : "View Trip") {
                         if model.trip == nil { model.startCommute() }
                         showTrip()
                     }.buttonStyle(.borderedProminent)
-                    Button("Refresh") { Task { await model.refreshCommute() } }
+                    Button("Refresh") { Task { await model.refreshCommute(); await model.refreshWinter() } }
                 } else if model.commute == nil {
                     Text("Pair again from the trip card on your phone.").font(.footnote)
                     Button("Disconnect") { Task { await model.signOut() } }

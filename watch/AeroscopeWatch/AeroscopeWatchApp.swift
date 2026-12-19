@@ -28,6 +28,9 @@ final class WatchServices {
     let model: AeroscopeModel
     let reminder = LeaveReminder()
     private let notifications = UserNotificationsBridge()
+    private let motion = MotionAdapter()
+    private let heartRate = HeartRateAdapter()
+    private let falls = FallAdapter()
 
     init() {
         notifications.install()
@@ -39,8 +42,12 @@ final class WatchServices {
             store: .applicationSupport(folder: "ClearAir"), keychain: KeychainStore(),
             location: CoreLocationProvider(), notifier: notifications, haptics: WatchHaptics(),
             connectivity: nil, dataset: dataset, defaultBaseURL: url,
-            deviceId: "watch", bundleId: Bundle.main.bundleIdentifier ?? "app.clearair.companion.watchkitapp"
+            deviceId: "watch", bundleId: Bundle.main.bundleIdentifier ?? "app.clearair.companion.watchkitapp",
+            heartRate: { [heartRate] in await heartRate.latest() }
         ), plannerOnly: true)
+        motion.start(model)
+        falls.start(model)
+        Task { [heartRate] in await heartRate.requestAccess() }
     }
 
     func scheduleNextRefresh() {

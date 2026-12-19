@@ -121,3 +121,13 @@ extension AeroscopeModel {
         if let list = try? await api.contacts(token: token) { confirmedContacts = list.filter { $0.status == "confirmed" }.count }
     }
 }
+
+#if DEBUG
+extension AeroscopeModel {
+    /// Simulator capture only: pretend the wearer has been still for 20 minutes in the cold.
+    public func debugAskForCheckIn() async {
+        lastMovedAt = now.addingTimeInterval(-CheckInMachine.stillAfter)
+        await safetyTick()
+    }
+}
+#endif
