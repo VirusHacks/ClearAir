@@ -1,4 +1,6 @@
-import { ArrowRight, Clock3, CloudFog, GraduationCap, Route, Shield, TrainFront } from "lucide-react";
+import { ArrowRight, Clock3, CloudFog, GraduationCap, Route, Shield, Snowflake, TrainFront } from "lucide-react";
+import { tripSummary } from "@/lib/cold/winter-ui";
+import { useWinter } from "@/store/winter";
 import { AqiValue } from "@/components/ui/Aqi";
 import { getAqiCategory } from "@/lib/aqi";
 import {
@@ -38,6 +40,22 @@ function Badge({ aqi }: { aqi: number | null | undefined }) {
     <span className="flex shrink-0 items-center gap-1 rounded-lg bg-[var(--hover)] px-2 py-1 text-[13px]">
       {PHONE.aq} <AqiValue aqi={aqi} />
     </span>
+  );
+}
+
+function ColdLine({ answer: a }: { answer: TripAnswer }) {
+  const lang = useWinter((s) => s.lang);
+  const c = tripSummary(a.cold, a.generatedAt, lang);
+  if (!c) return null;
+  return (
+    <div className="ca-detail" lang={lang === "hi" ? "hi" : "en"}>
+      <Snowflake />
+      <div>
+        {c.title}
+        {c.advice && <p>{c.advice}</p>}
+        <p className="ca-note">{c.note}</p>
+      </div>
+    </div>
   );
 }
 
@@ -92,6 +110,7 @@ export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => 
             </div>
             <Actions answer={a} />
             {fog}
+            <ColdLine answer={a} />
           </>
         ) : (
           <>
@@ -101,6 +120,7 @@ export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => 
             </div>
             <Actions answer={a} />
             {fog}
+            <ColdLine answer={a} />
             {forecast(air.basis === "forecast" && air.worst != null)}
           </>
         )}

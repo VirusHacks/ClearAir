@@ -32,6 +32,11 @@ import {TripEditor,PlaceSearch} from "./TripEditor";
 import {SavedPlaces} from "./SavedPlaces";
 import {CompareTrips} from "./CompareTrips";
 import { SharePreview } from "./Share";
+import { WarmPlaces } from "./winter/WarmPlaces";
+import { HelpSomeone } from "./winter/HelpSomeone";
+import { Contacts } from "./winter/Contacts";
+import { winterCopy } from "@/lib/cold/copy";
+import { useWinter } from "@/store/winter";
 
 export const placeIcon = (place: Place) =>
   place === "home" ? House : place === "school" ? GraduationCap : place === "office" ? BriefcaseBusiness : Star;
@@ -140,7 +145,9 @@ export function selectPoint({ p, nav }: Controls, end: End, point: GeoPoint, pla
 
 export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavailable: boolean; removed: () => void }) {
   const { panel, pick } = nav.screen;
+  const lang = useWinter((s) => s.lang);
   if(pick || panel==="from" || panel==="to" || panel==="edit") return <TripEditor key={p.trip.gps && p.trip.from?"gps":"manual"} p={p} nav={nav} unavailable={unavailable}/>;
+  const wt = winterCopy(lang);
   if (!panel) return null;
   const { trip, answer } = p;
   const titles = {
@@ -152,6 +159,7 @@ export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavail
     why: PHONE.details,
     remove: HOME.remove,
     manage:PHONE.saved,compare:COMPARE.title,share:SHARE.title,
+    warm:wt.findWarm,help:wt.help.title,contacts:wt.contacts.title,
   };
   const title = titles[panel];
   const complete = trip.from && trip.to;
@@ -194,6 +202,9 @@ export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavail
       {panel==="manage" && <SavedPlaces p={p} nav={nav}/>}
       {panel==="compare" && <CompareTrips p={p} nav={nav}/>}
       {panel==="share" && <SharePreview p={p} nav={nav}/>}
+      {panel==="warm" && <WarmPlaces/>}
+      {panel==="help" && <HelpSomeone/>}
+      {panel==="contacts" && <Contacts/>}
       {panel === "mode" && (
         <div className="grid grid-cols-2 gap-2">
           {TRIP_MODES.map((mode) => {

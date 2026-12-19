@@ -1,0 +1,38 @@
+.ca-cold{display:grid;gap:8px;margin-bottom:14px}
+.ca-cold-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ca-cold-head .ca-eyebrow{margin:0}
+.ca-lang{font-size:13px;gap:4px}
+.ca-cold-title{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:650;letter-spacing:-.03em;line-height:1.2}
+.ca-cold-title svg{color:var(--ice);flex-shrink:0}
+.ca-cold-numbers{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-variant-numeric:tabular-nums}
+.ca-cold-numbers strong{font-size:20px;letter-spacing:-.02em}
+.ca-cold-numbers span{color:var(--ink-2)}
+.ca-cold-advice{font-weight:560}
+.ca-cold-actions{display:grid;gap:8px;margin-top:4px}
+.ca-cold-actions .ca-primary,.ca-cold-actions .ca-chip{min-height:52px;justify-content:center;gap:8px;font-size:16px;border-radius:14px}
+.ca-warm,.ca-help{display:grid;gap:10px}
+.ca-locate{min-height:52px;font-weight:600}
+.ca-districts summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--ice)}
+.ca-district-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+.ca-district-grid .ca-chip{min-height:44px;font-size:14px;border-radius:12px;justify-content:center;text-align:center}
+.ca-district-grid .ca-chip[aria-pressed=true]{border-color:var(--ice);color:var(--ice);background:var(--hover)}
+.ca-warm-head{font-size:16px;font-weight:650;margin-top:8px}
+.ca-places{display:grid;gap:8px}
+.ca-place{border:1px solid var(--line-strong);border-radius:14px;padding:10px 12px;display:grid;gap:4px}
+.ca-place-name{display:flex;gap:7px;align-items:flex-start;font-weight:620;line-height:1.3}
+.ca-place-name svg{color:var(--ice);flex-shrink:0;margin-top:2px}
+.ca-place-beds{font-size:14px}
+.ca-place-actions{display:flex;gap:8px;margin-top:4px}
+.ca-place-actions>*,.ca-place .ca-chip{min-height:44px;flex:1;justify-content:center;gap:6px;border-radius:12px;font-size:15px}
+.ca-helplines{display:grid;gap:8px;margin-top:6px}
+.ca-helplines>*{min-height:52px;justify-content:center;gap:8px;border-radius:14px;font-size:16px;display:flex;align-items:center}
+.ca-helplines span{font-size:12px;font-weight:500;opacity:.8}
+.ca-emergency{color:#b42318}
+@media (prefers-color-scheme: dark){.ca-emergency{color:#ff9b8f}}
+.ca-contacts,.ca-contact-form{display:grid;gap:10px}
+.ca-contact-form label{display:grid;gap:4px;font-weight:550;font-size:14px}
+.ca-input{min-height:46px;border:1px solid var(--line-strong);border-radius:12px;padding:0 12px;background:var(--hover);color:var(--ink);font-size:16px;font-weight:400}
+.ca-contact{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ca-status{font-weight:600}
+.ca-confirmed{color:var(--ice)}
+.ca-code{font:600 18px/1.3 var(--font-geist-mono),monospace;letter-spacing:.1em}

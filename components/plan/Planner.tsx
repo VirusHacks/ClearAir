@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./planner.css";
 import "./trips.css";
+import "./winter/winter.css";
 import { ArrowLeft, ChevronRight, CircleUserRound, Compass, House, LocateFixed, MapPinned, Route, X } from "lucide-react";
 import { JourneyPanel } from "@/components/journey/JourneyPanel";
 import { useJourney } from "@/store/journey";

@@ -9,6 +9,7 @@ import {
   Play,
   RefreshCw,
   Share2,
+  ShieldAlert,
   ShieldCheck,
   Trash2,
   Watch,
@@ -36,6 +37,9 @@ import { AnswerCard } from "./AnswerCard";
 import { LocationButton, Options, Shortcuts, type Controls } from "./TripControls";
 import {RecentPlaces} from "./SavedPlaces";
 import { DelhiSkyline } from "./DelhiSkyline";
+import { ColdCard } from "./winter/ColdCard";
+import { winterCopy } from "@/lib/cold/copy";
+import { useWinter } from "@/store/winter";
 
 function Outlook({ answer, compare }: { answer: TripAnswer; compare: (index?: number) => void }) {
   const hours = answer.timeline.slice(0, 3);
@@ -142,6 +146,7 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
         {answer ? HOME.checked + " " + delhiTime(answer.generatedAt) : delhiTime(p.now)}
         {p.fixture && <b>{PHONE.test}</b>}
       </div>
+      <ColdCard p={p} nav={nav} />
       {status === "idle" ? (
         // Before the saved trip is read from this device: hold the space instead of flashing the first-visit screen.
         <div className="ca-pending" role="status" aria-label={MAP_TEXT.loading}>
@@ -266,6 +271,7 @@ export function Trips({ p, nav }: Controls) {
 }
 
 export function Me({ nav, removed }: { nav: Controls["nav"]; removed: boolean }) {
+  const lang = useWinter((s) => s.lang);
   return (
     <>
       <h1>{HOME.me}</h1>
@@ -282,6 +288,14 @@ export function Me({ nav, removed }: { nav: Controls["nav"]; removed: boolean })
             {HOME.removed}
           </p>
         )}
+      </section>
+      <section className="ca-surface mt-4">
+        <h2>{winterCopy(lang).contacts.title}</h2>
+        <button id="ca-contacts" className="ca-row mt-2" onClick={() => nav.open("contacts")}>
+          <ShieldAlert size={18} />
+          {winterCopy(lang).contacts.title}
+          <ChevronRight className="ml-auto" size={17} />
+        </button>
       </section>
       <section className="ca-surface mt-4">
         <h2>{HOME.watch}</h2>

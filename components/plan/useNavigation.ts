@@ -3,7 +3,7 @@ import type { Place } from "@/store/plan-store";
 import type { End } from "./usePlanner";
 
 export type Tab = "home" | "explore" | "trips" | "me";
-export type Panel = End | "mode" | "time" | "watch" | "why" | "remove" | "edit" | "manage" | "compare" | "share";
+export type Panel = End | "mode" | "time" | "watch" | "why" | "remove" | "edit" | "manage" | "compare" | "share" | "warm" | "help" | "contacts";
 export type Screen = {
   tab: Tab;
   panel?: Panel;
