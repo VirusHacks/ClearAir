@@ -35,7 +35,7 @@ const river = overview.river.map((l) => linePath(l as [number, number][])).join(
  * All of Delhi at a glance, without WebGL: each district's cold tonight and
  * its night shelters. Tap a district for its summary, its warm places, or 3D.
  */
-export function CityOverview({ p, nav }: Controls) {
+export function CityOverview({ p, nav, unavailable = false }: Controls & { unavailable?: boolean }) {
   const w = useWinter();
   const t = winterCopy(w.lang);
   const [city, setCity] = useState<CityDistrict[] | null>(null);
@@ -135,7 +135,9 @@ export function CityOverview({ p, nav }: Controls) {
           {sel.capacity > 0 && <p className="ca-note">{t.city.beds(sel.usedLastNight, sel.capacity)}</p>}
           <div className="ca-cold-actions">
             <button className="ca-primary" onClick={() => { void w.loadDistrict(sel.id); nav.open("warm"); }}><Flame size={18} />{t.city.warmHere}</button>
-            {pack ? (
+            {unavailable ? (
+              <p className="ca-note">{t.city.noDevice3d}</p>
+            ) : pack ? (
               <button className="ca-chip" onClick={() => { useGeoPack.getState().setPack(pack.id); nav.go({ tab: "explore", map3d: true }); }}><Box size={18} />{t.city.open3d}</button>
             ) : (
               <p className="ca-note">{t.city.no3d}</p>

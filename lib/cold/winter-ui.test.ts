@@ -56,3 +56,19 @@ it("flags reports older than 36 hours and translates type and audience", () => {
   expect(winterCopy("hi").audience.family).toContain("परिवार");
   expect(winterCopy("en").audience.women).toContain("Women");
 });
+
+it("says location is off without repeating the district prompt", () => {
+  for (const lang of ["en", "hi"] as const) {
+    const t = winterCopy(lang);
+    expect(t.locationOff).toBeTruthy();
+    expect(t.locationOff).not.toBe(t.orDistrict);
+  }
+});
+
+it("explains a missing 3D view on this device apart from a missing district pack", () => {
+  for (const lang of ["en", "hi"] as const) {
+    const c = winterCopy(lang).city;
+    expect(c.noDevice3d).toBeTruthy();
+    expect(c.noDevice3d).not.toBe(c.no3d);
+  }
+});

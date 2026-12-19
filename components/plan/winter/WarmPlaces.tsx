@@ -40,7 +40,7 @@ export function WarmPlaces() {
       <button className="ca-row ca-locate" onClick={locate} disabled={locating} aria-describedby="ca-warm-privacy">
         <LocateFixed size={19} />{locating ? t.loading : t.useLocation}
       </button>
-      <p id="ca-warm-privacy" className="ca-note">{denied ? t.orDistrict : t.locationNote}</p>
+      <p id="ca-warm-privacy" className="ca-note">{denied ? t.locationOff : t.locationNote}</p>
       <details className="ca-districts" open={denied || !a}>
         <summary>{t.orDistrict}</summary>
         <div className="ca-district-grid">
