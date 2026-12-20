@@ -6,7 +6,7 @@ It’s 7 am in Delhi. The Metro ride is indoors. The walk to the station and the
 
 ClearAir puts those decisions on one map. Start with a street, compare a trip or look for a night shelter. You can do all three without an account.
 
-[Open the published prototype](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/) · [Try this version locally](#run-it-locally) · [Apple Watch](#apple-watch) · [AWS architecture](#how-aws-supports-clearair) · [Limits](#what-to-rely-on) · [Data and credits](#data-and-credits)
+[Open the published prototype](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/) · [Explore the city](#explore-delhi-in-3d) · [Try this version locally](#run-it-locally) · [Apple Watch](#apple-watch) · [AWS architecture](#how-aws-supports-clearair) · [Limits](#what-to-rely-on) · [Data and credits](#data-and-credits)
 
 [![ClearAir in Delhi. The India Gate map, a Metro trip and nearby night shelters.](docs/images/clearair.png)](docs/images/clearair.png)
 
@@ -22,12 +22,25 @@ A commuter may have a choice of departure time. A delivery rider or a night guar
 | **9 hours** | Palam Airport reported zero visibility from 11:30 pm on 3 January to 8:30 am on 4 January 2025. [India Meteorological Department, p. 8](https://mausam.imd.gov.in/Forecast/marquee_data/Press%20Release%2004.01.2025.pdf#page=8) | Check visibility separately from pollution before setting out. |
 | **8,093 people** | Average nightly occupancy across Delhi’s shelters in January 2025. [Delhi Planning Department, p. 380](https://delhiplanning.delhi.gov.in/sites/default/files/Planning/vol_II/chapter_19_to_21.pdf#page=9) | Find a shelter, check its last report and call before travelling. |
 
+## Explore Delhi in 3D
+
+[Open the map](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/app) and follow the streets to India Gate. Select any image for a closer look.
+
+| 01 · See the neighbourhood | 02 · Step down to the street |
+| --- | --- |
+| [![Aerial view of buildings, roads and nearby places around Benito Juarez Marg in New Delhi](docs/images/delhi-aerial.png)](docs/images/delhi-aerial.png) | [![Street view with buses, auto-rickshaws and pedestrians along a Delhi road](docs/images/delhi-street.png)](docs/images/delhi-street.png) |
+| Tap a road to move. Drag to look around, then scroll or pinch to zoom. | Choose **Street** for a closer view. **Aerial** takes you back above the rooftops. |
+| **03 · Find India Gate** | **04 · Look for a park** |
+| [![New Delhi search panel with India Gate and India Gate Park in the results](docs/images/india-gate-search.png)](docs/images/india-gate-search.png) | [![India Gate and nearby lawns with park cards showing distances, air quality and temperature](docs/images/india-gate.png)](docs/images/india-gate.png) |
+| In **New Delhi**, search for **India Gate** and choose the monument. | Choose **Parks** to see nearby green spaces. Select a card to explore a place. |
+
+Distances and directions follow your view on the map. Traffic and pedestrians are simulated. Air readings and forecasts cover a wider area than a single street.
+
 ## Try a journey in two minutes
 
-1. **Explore Delhi.** Choose **Open app** and search for **India Gate** in New Delhi. Tap a street to move, drag to look around and scroll or pinch to zoom. Choose **Parks** to see what’s nearby. [Open the India Gate screenshot](docs/images/india-gate.png).
-2. **Plan a trip.** Open **Trip**, choose **Connaught Place → India Gate** and select **Metro**. Check the walking time, air quality, visibility and how cold it feels. **Details** shows the evidence behind the answer.
-3. **Change one thing.** Use **Compare options** to try another time or mode. Select **Preview**, move the time slider, then choose **Follow route**. Return to the forecast to compare the same hour.
-4. **Find a warm place.** Open **Shelter** and choose a district manually or share your location. The most recent occupancy report can help you make a shortlist. Call to confirm a bed.
+1. **Plan a trip.** Open **Trip**, choose **Connaught Place → India Gate** and select **Metro**. Check the walking time, air quality, visibility and how cold it feels. **Details** shows the evidence behind the answer.
+2. **Change one thing.** Use **Compare options** to try another time or mode. Select **Preview**, move the time slider, then choose **Follow route**. Return to the forecast to compare the same hour.
+3. **Find a warm place.** Open **Shelter** and choose a district manually or share your location. The most recent occupancy report can help you make a shortlist. Call to confirm a bed.
 
 [![Six ClearAir screens. Top row shows a Metro trip, the forecast and a street preview. Bottom row shows district selection in Hindi, New Delhi shelter results and the help screen.](docs/images/guide.png)](docs/images/guide.png)
 
@@ -37,7 +50,7 @@ In this example the **22 minutes** are the walks at either end of the Metro ride
 
 ## Finding shelter for yourself or someone else
 
-The shelter list works without precise location. A district search starts from a representative point in that district. Results can include nearby districts. **Directions** opens an external map. **Start → Help someone in the cold** gives a caller the information to share with the shelter team.
+The shelter list works without precise location. A district search starts from a representative point in that district. Results can include nearby districts. **Directions** opens an external map. **Shelter → Help someone in the cold** gives a caller the information to share with the shelter team.
 
 In the [New Delhi example](docs/images/shelters.png), 11 of 50 beds were used on the night of 18 December. That tells you how busy the shelter was that night. Call ahead for current availability. ClearAir cannot reserve beds or dispatch a rescue team.
 
@@ -215,4 +228,4 @@ On 20 December 2026, the local checks passed **434 web tests, 157 cloud tests an
 | [components/world](components/world) · [public/geo](public/geo) · [scripts/geo](scripts/geo) | City rendering, prebuilt geography and build scripts |
 | [cloud](cloud) · [infra/web](infra/web) | Active AWS CDK application and website packaging. The older SAM API is separate. |
 | [watch](watch) | watchOS app, iPhone companion and shared Swift package |
-| [Usability review](docs/USABILITY.md) · [Roadmap](docs/PRODUCT_ROADMAP.md) · [Progress](docs/PROGRESS.md) | Walkthrough findings, planned work and verification history |
+| [Documentation](docs/README.md) · [Usability review](docs/USABILITY.md) · [Release notes](docs/RELEASE.md) | Current guides, walkthrough findings and deployment limits |

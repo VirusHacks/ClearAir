@@ -1,5 +1,7 @@
 # Aura watch backend
 
+> Archived Aura reference. For the current ClearAir prototype, see the [Delhi walkthrough](../../README.md#explore-delhi-in-3d) and [shared backend](../../cloud/README.md).
+
 Trips, location evaluation, pollution alerts, cleaner-route comparison and APNs push
 for the Apple Watch app. Contract: [`../docs/API.md`](../docs/API.md).
 

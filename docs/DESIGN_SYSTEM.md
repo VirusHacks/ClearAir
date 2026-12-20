@@ -1,6 +1,7 @@
 # ClearAir Design System
 
-**Status:** Implementation guide for the prototype
+> Historical visual design brief. Some proposed features and labels changed during development. See the [current city walkthrough](../README.md#explore-delhi-in-3d) and [release limits](RELEASE.md).
+
 **Builds on:** Aura's tokens in [app/globals.css](../app/globals.css) and [lib/aqi.ts](../lib/aqi.ts), and its components in [components/ui/](../components/ui/)
 
 Three kinds of information appear on every ClearAir screen: **the air**, **the fog** and **how sure we are**. The design system keeps them visually separate so they can never be mistaken for one another. A decision (Go, Wait, Relocate) is a fourth thing and gets no colour of its own.

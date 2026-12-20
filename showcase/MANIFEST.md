@@ -1,6 +1,8 @@
 # AEROSCOPE: Showcase Manifest
 
-All screenshots come from the live app (https://d1bqrm47ueimt7.cloudfront.net/). Screens are 2880x1800 (1440x900 at 2x). All readings are simulated demo data.
+> Archived Aura reference. For the current ClearAir prototype, see the [Delhi walkthrough](../README.md#explore-delhi-in-3d) and [shared backend](../cloud/README.md).
+
+All screenshots come from the original demo (https://d1bqrm47ueimt7.cloudfront.net/). Screens are 2880x1800 (1440x900 at 2x). All readings are simulated demo data.
 
 | Filename | Feature | Caption |
 |----------|---------|---------|

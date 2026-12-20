@@ -1,6 +1,8 @@
 # AEROSCOPE: Shot List
 
-Live app: https://d1bqrm47ueimt7.cloudfront.net/
+> Archived Aura reference. For the current ClearAir prototype, see the [Delhi walkthrough](../README.md#explore-delhi-in-3d) and [shared backend](../cloud/README.md).
+
+Original demo: https://d1bqrm47ueimt7.cloudfront.net/
 Capture spec: desktop, 1440x900 viewport at 2x device scale (2880x1800 PNG).
 Order follows the user flow: the landing story first, then the simulation, then deeper features.
 

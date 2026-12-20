@@ -8,7 +8,7 @@ The watch uses the web planner’s answer. Its three pages show the glance, the 
 2. In a second terminal at the repository root, run `AEROSCOPE_API_URL=http://localhost:8787 npm run dev -- --port 3001`. You can instead put the variable in the ignored `.env.development.local` and restart Next.js. Keep the API running while the variable is configured.
 3. Debug simulator builds use `http://localhost:8787`. Device and Release builds use the [ClearAir API](https://vtscgfsy6f.execute-api.ap-south-1.amazonaws.com/v1/health). Keep signing settings in the ignored `watch/Config/Local.xcconfig`. If that file already sets a local URL, scope it to simulators with `AEROSCOPE_API_BASE_URL[config=Debug][sdk=*simulator*] = http:/$()/localhost:8787`. Changing API endpoints clears the paired plan.
 4. Open `watch/AeroscopeWatch.xcodeproj`, select **AeroscopeWatch** and run on an Apple Watch simulator. Physical devices require Apple signing.
-5. Open [the Delhi walking example](http://localhost:3001/?from=28.613,77.229&to=28.632,77.219&fixture=very-poor-fog&mode=walk). Go to **Settings → Connect your watch**. Enter the six characters displayed on your watch, then tap **Approve and send trip**. The local API uses a development identity. Never expose it to the public internet. For a device build, use the [published planner](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/) and an account. **Create account** and **Confirm email** use a separate email code. To replace a trip, use **Settings → Replace trip** on the watch.
+5. Open [the Delhi walking example](http://localhost:3001/app?from=28.613,77.229&to=28.632,77.219&fixture=very-poor-fog&mode=walk). Go to **Settings → Connect your watch**. Enter the six characters displayed on your watch, then tap **Approve and send trip**. The local API uses a development identity. Never expose it to the public internet. For a device build, use the [published planner](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/app) and an account. **Create account** and **Confirm email** use a separate email code. To replace a trip, use **Settings → Replace trip** on the watch.
 6. Compare the headline, actions and fog line on both screens. Start a trip, use **Advance demo** to visit additional fixture samples, then pause, resume and end. On a real commute, location permission lets the watch match its position locally to the closest route sample within 500 m.
 7. In **Settings**, choose a leave time in the watch’s local time zone and tap **Set reminder**. Allow local notifications. This setting controls reminders independently of the planner’s departure forecast. **Turn off** removes pending reminders. **Disconnect** clears the saved trip and summaries. Disconnect and pair again to replace a trip.
 
@@ -29,7 +29,8 @@ The Home page shows the cold where you are, from `/v1/winter`. On a trip in the 
 
 **Settings.** The check-in toggle, your name for alerts, and an opt-in to include heart rate. HealthKit is asked only when you turn that on; the rate is context only. Contacts are added on the phone (Settings → Emergency contacts). This isn't a medical device.
 
-**Permissions and flags.**
+### Permissions and flags
+
 - Motion and HealthKit are optional, and **Send help** works without them.
 - Fall detection is wired but off: set `ClearAirFallDetection` to true in `Config/AeroscopeWatch-Info.plist` only after Apple grants `com.apple.developer.health.fall-detection`.
 - The keychain needs a signed build. For the simulator, build with `CODE_SIGN_IDENTITY=-`, or the sign-in token is lost on relaunch.
@@ -40,7 +41,7 @@ The Home page shows the cold where you are, from `/v1/winter`. On a trip in the 
 From `watch/AeroscopeKit`, run `swift test`. To include the HTTP contract test, start the in-memory API and run this against localhost only.
 
 ```sh
-AEROSCOPE_DEV_SERVER=http://localhost:8787 AEROSCOPE_ACCESS_TOKEN=dev.clearair-local-test swift test
+CLEARAIR_CHECK_API=http://localhost:8787 AEROSCOPE_DEV_SERVER=http://localhost:8787 AEROSCOPE_ACCESS_TOKEN=dev.clearair-local-test swift test
 ```
 
 See [the API notes](docs/API.md) for pairing details.

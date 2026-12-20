@@ -2,7 +2,7 @@
 
 **Status:** Product rules for the prototype ([IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md))
 
-The [product roadmap](PRODUCT_ROADMAP.md) extends the existing trip card with a home screen and comparisons. Stage 6.5 changes the first visit to request location only on a user's action. The evidence, action, school and fog rules below remain authoritative.
+Opening `/app` starts on the Delhi map. A trip link opens the planner. Location is optional. See the [walkthrough](../README.md#explore-delhi-in-3d) for current controls and [release notes](RELEASE.md) for feature limits.
 
 ## The problem
 
@@ -21,14 +21,14 @@ In a Delhi winter, people still have to go out: to the office, to school, to the
 
 | Input | Default |
 |---|---|
-| From | Your location (asked once), or tap the map |
+| From | Choose a place manually or request your location |
 | To | Last destination; first time, tap the map or a saved place (Office, School) |
 | How you travel | Metro; chips: Walk · Metro · Bus · Auto · Two-wheeler · Car |
 | When | Now; optional "Leave at" |
 
 A device fix is rounded to about 100 m before it leaves the phone and is never stored. Only manually selected pins may be remembered locally at three decimals, along with mode and departure preferences.
 
-## Output: one card over the 3D map
+## Example trip summary
 
 ```text
 Very Poor on your trip to Connaught Place     how bad
@@ -45,7 +45,7 @@ When the destination is a school: "Outdoor PE today: move indoors", the air over
 
 **Air on the trip.** Route from Amazon Location (straight line if unavailable), sampled every 500 m. Each point takes its station-based value. The trip gets the worst value, the time-weighted average, and the **open minutes** (walk, auto, two-wheeler; metro, AC bus and car count as enclosed).
 
-**Evidence.** High: CPCB station within 2 km, read in the last 90 min. Medium: within 5 km and 3 h. Low: model only (~45 km grid) or older or farther readings. Unavailable: no advice, "No reliable reading". The card shows the weakest level on the route.
+**Evidence.** High: a reference station within 2 km, read in the last 90 min. Medium: within 5 km and 3 h. Low covers model-only, older or farther readings. Low and unavailable evidence both withhold current advice and show “No reliable reading”. The card shows the weakest level on the route.
 
 **Actions: at most two, strongest first.**
 1. **N95 mask** for the open parts: trip worst is Poor (AQI 201+) and there are open minutes.
@@ -72,7 +72,7 @@ Design: [winter safety design](superpowers/specs/2026-12-19-winter-safety-design
 
 **Help someone.** Call 14461, DUSIB WhatsApp, the Rain Basera app. Tell them the place, a landmark and how many people. We never photograph, store or map a person.
 
-**Watch check-in.** Only during an active trip, only in the cold, and only after asking "Are you OK?" for 60 seconds. Alerts go only to contacts who confirmed by email. Alerts state facts (time, place, feels-like, no answer) and helplines, and never a medical claim. The wearer can cancel at any time.
+**Watch check-in.** Only during an active trip, only in the cold, and only after asking "Are you OK?" for 60 seconds. Alerts go only to contacts who confirmed by email. Alerts state facts (time, place, feels-like, no answer) and helplines, and never a medical claim. The wearer can dismiss the countdown. Contact delivery is unconfigured in the [recorded release](RELEASE.md).
 
 **Tests that must exist (winter).** Missing cold data never gives "Mild". Cold never changes AQI or fog. "Beds used last night" always carries its date. An unconfirmed contact never receives an alert. "I'm OK" sends nothing.
 

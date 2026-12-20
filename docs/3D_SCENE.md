@@ -1,6 +1,7 @@
 # ClearAir 3D Scene
 
-**Status:** Implementation guide for the prototype
+> Historical scene brief. Some proposed features and labels changed during development. See the [current city walkthrough](../README.md#explore-delhi-in-3d) and [release limits](RELEASE.md).
+
 **Builds on:** Aura's real-geography renderer, now city-agnostic ([components/world/geo/](../components/world/geo/)), and its geography pipeline ([scripts/geo/](../scripts/geo/), one config per city)
 
 The 3D map is the main screen. Its job is to make invisible air visible on **your** route, so the number on the card stops being easy to ignore. The advice itself is always on the card, so if the map fails to load the user still gets it.

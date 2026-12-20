@@ -1,5 +1,7 @@
 # Mumbai: city model, live data and multi-city architecture
 
+> Archived Aura reference. For the current ClearAir prototype, see the [Delhi walkthrough](../README.md#explore-delhi-in-3d) and [shared backend](../cloud/README.md).
+
 Open **`/map/mumbai`**. The city menu next to the logo switches between Delhi
 (`/map`) and Mumbai. Delhi's scene, data and API behaviour are unchanged.
 
