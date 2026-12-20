@@ -13,7 +13,7 @@
 
 **Tech Stack:** TypeScript (Vitest, AWS SDK v3 SES and SNS, CDK), Swift 6 (XCTest, CoreMotion, HealthKit), SwiftUI watchOS.
 
-**Spec:** [winter safety design](../specs/2026-12-19-winter-safety-design.md) · [prompt.md Stage 10](../../../prompt.md#stage-10) · "Winter safety rules" in [EXPERIENCE.md](../../EXPERIENCE.md)
+**Spec:** [winter safety design](../specs/2026-12-19-winter-safety-design.md) · [implementation plan](../../IMPLEMENTATION_PLAN.md) · "Winter safety rules" in [EXPERIENCE.md](../../EXPERIENCE.md)
 
 ## Global Constraints
 

@@ -1,5 +1,7 @@
 # ClearAir Prototype Plan
 
+> **Historical plan, December 2026.** The Delhi map, trip planner and winter stages 9–11 have shipped as a web prototype with companion Watch source. The proposed screens and acceptance criteria below record the original design. See [release status](RELEASE.md) for what works today and [progress](PROGRESS.md) for the implementation history.
+
 **Goal:** A working Delhi prototype, good enough to pitch to investors, where a commuter, a parent or a school can see the air on their trip in 3D and know the one or two things that help them breathe in less. From Stage 9 it also helps anyone outside in the winter cold find warmth and get help: shelters, warm places, cold forecasts and a watch check-in. Built on Aura's code, running on AWS.
 
 **Rule:** If it doesn't help someone see the air or the cold and act on it, or make the demo reliable, it's not in the prototype.
@@ -44,7 +46,7 @@ Hide the Routes and Alerts-list pages. Keep pairing.
 
 ### 6.5–6.9. Make the planner useful every day
 
-The [product roadmap](PRODUCT_ROADMAP.md) defines the proposed stages and acceptance criteria. Use the [individual prompts](../prompt.md#stage-65) in order. Check [progress](PROGRESS.md) before beginning.
+The [product roadmap](PRODUCT_ROADMAP.md) defines the proposed stages and acceptance criteria. Check [progress](PROGRESS.md) before beginning.
 
 | Stage | Deliverable |
 |---|---|
@@ -56,7 +58,7 @@ The [product roadmap](PRODUCT_ROADMAP.md) defines the proposed stages and accept
 
 ### 9–11. Winter safety
 
-Design: [winter safety design](superpowers/specs/2026-12-19-winter-safety-design.md). Acceptance criteria: [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md#winter-safety--stages-911). Prompts: [Stage 9](../prompt.md#stage-9).
+Design: [winter safety design](superpowers/specs/2026-12-19-winter-safety-design.md). Acceptance criteria: [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md#winter-safety--stages-911).
 
 | Stage | Deliverable |
 |---|---|
@@ -71,7 +73,7 @@ Design: [winter safety design](superpowers/specs/2026-12-19-winter-safety-design
 
 ### 8. Finish and validate
 
-Use [Stage 8](../prompt.md#stage-8) for accessibility, performance, offline recovery and the [review walkthrough](PRODUCT_ROADMAP.md#walkthrough-for-a-review-or-demo). Record physical-device and participant checks separately from simulations.
+Stage 8 covers accessibility, performance, offline recovery and the [review walkthrough](PRODUCT_ROADMAP.md#walkthrough-for-a-review-or-demo). Record physical-device and participant checks separately from simulations.
 
 ## Not in the prototype
 

@@ -13,7 +13,7 @@
 
 **Tech Stack:** Next.js 16 and React 19, zustand, Vitest, the existing react-three-fiber geo renderer, and the Node geo scripts.
 
-**Spec:** [winter safety design](../specs/2026-12-19-winter-safety-design.md) · [prompt.md Stage 11](../../../prompt.md#stage-11) · [DESIGN_SYSTEM.md](../../DESIGN_SYSTEM.md)
+**Spec:** [winter safety design](../specs/2026-12-19-winter-safety-design.md) · [implementation plan](../../IMPLEMENTATION_PLAN.md) · [DESIGN_SYSTEM.md](../../DESIGN_SYSTEM.md)
 
 ## Global Constraints
 

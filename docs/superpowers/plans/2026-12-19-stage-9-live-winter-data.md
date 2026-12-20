@@ -12,7 +12,7 @@
 
 **Tech Stack:** TypeScript, Vitest, Next.js 16 route handlers, AWS CDK (Lambda, EventBridge schedule, S3), Open-Meteo, OpenStreetMap Overpass.
 
-**Spec:** [winter safety design](../specs/2026-12-19-winter-safety-design.md), [prompt.md Stage 9](../../../prompt.md#stage-9), "Winter safety rules" in [EXPERIENCE.md](../../EXPERIENCE.md).
+**Spec:** [winter safety design](../specs/2026-12-19-winter-safety-design.md), [implementation plan](../../IMPLEMENTATION_PLAN.md), "Winter safety rules" in [EXPERIENCE.md](../../EXPERIENCE.md).
 
 ## Global Constraints
 

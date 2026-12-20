@@ -1,13 +1,13 @@
-# Aura live AWS backend
+# ClearAir on AWS
 
-The `cloud/` folder contains the larger live backend for trips, alerts, route selection and device communication. It is separate from the smaller `infra/` data API, but it can read the zone and scenario tables created there.
+The active backend lives in `cloud/`. Start with the [architecture](../docs/ARCHITECTURE.md) and [release status](../docs/RELEASE.md). The standalone SAM API under `infra/` is optional.
 
 ## How a request moves through the backend
 
 ```text
 Web app / iPhone / Apple Watch
     → API Gateway HTTP API
-    → Cognito identity check
+    → Cognito identity check for protected routes
     → Lambda handler
     → domain logic + DynamoDB
     → response and domain event
@@ -34,14 +34,14 @@ Lambda functions read and write DynamoDB tables for trips, alerts, users, idempo
 
 ### Route recommendations
 
-The route service can call Amazon Location Service for route candidates. Aura then scores those candidates against zone AQI values, estimated exposure and the user's travel mode.
+The route service can call Amazon Location Service for route candidates. ClearAir then scores those candidates against zone AQI values, estimated exposure and the user's travel mode.
 
 ### Events, notifications and realtime updates
 
 Trip and alert changes are published to an EventBridge bus. Rules send those events to:
 
 - A realtime publisher for AppSync Events user channels
-- A notifier that sends push notifications through SNS when configured: APNs for the watch and iPhone, Firebase Cloud Messaging for the Android app
+- A notifier that sends push notifications through SNS when configured: APNs for the watch and iPhone, Firebase Cloud Messaging for compatible clients
 
 Both event paths use retries and dead-letter queues so a temporary downstream failure does not silently lose an alert.
 
@@ -126,6 +126,7 @@ Before the first deployment, create the private `clearair-assets-<account>-ap-so
 Run these steps from the repository root. Planning uploads artifacts and creates CloudFormation change sets. Review the proposed actions before each execution. Check that no unexpected removals or replacements are proposed.
 
 ```bash
+npm ci
 cd cloud
 npm ci
 npm run deploy:plan

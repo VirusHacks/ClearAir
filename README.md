@@ -1,60 +1,218 @@
 # ClearAir
 
-ClearAir helps people decide **where and when** to spend time outdoors in winter, when pollution, fog, visibility and monitoring coverage vary from one nearby place to the next. It is the winter counterpart to Aura, and it starts from Aura's 3D cities, live air-quality pipeline, AWS backend and Apple Watch connection.
+**A winter travel guide for Delhi. Check air quality, plan around fog and find a place to warm up.**
 
-Product direction: [docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) · [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) · [docs/AWS_SETUP.md](docs/AWS_SETUP.md)
+It’s 7 am in Delhi. The Metro ride is indoors. The walk to the station and the walk to work are both in the smog. Would leaving an hour later help? If you can’t wait, how long will you be outside?
 
-**Continuing development?** Check [build progress](docs/PROGRESS.md), then open the [product roadmap](docs/PRODUCT_ROADMAP.md) and [Stage 6.5 prompt](prompt.md#stage-65) for the first session after the watch.
+ClearAir puts those decisions on one map. Start with a street, compare a trip or look for a night shelter. You can do all three without an account.
 
-## What is in this repository
+[Open the published prototype](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/) · [Try this version locally](#run-it-locally) · [Apple Watch](#apple-watch) · [AWS architecture](#how-aws-supports-clearair) · [Limits](#what-to-rely-on) · [Data and credits](#data-and-credits)
 
-| Path | What it is |
-|---|---|
-| `app/` | Next.js routes: Delhi trip planner (`/` and `/app`), Delhi 3D map (`/map`), Mumbai 3D map (`/map/mumbai`) and API routes |
-| `components/` | 3D world, dashboard, landing site, Mumbai map UI and live/watch panels |
-| `lib/`, `types/`, `store/`, `data/` | AQI logic, geometry, live-data pipeline, city registry, state and city data |
-| `public/geo/` | Prebuilt geography for Mumbai and the Delhi pilot area (built by `scripts/geo/`, one config per city in `scripts/geo/cities/`) |
-| `cloud/` | AWS CDK backend: ingestion, data API, trips, alerts, routes, identity, realtime, web hosting |
-| `infra/` | Earlier SAM data API (superseded by `cloud/`); `infra/web/build.sh` still packages the website |
-| `watch/` | Apple Watch app, iPhone companion, shared Swift package and a local watch backend |
-| `docs/` | ClearAir product docs, plus Aura's AWS integration, Mumbai and architecture references |
-| `showcase/` | Aura screenshots, kept as reference until ClearAir has its own |
+[![ClearAir in Delhi. The India Gate map, a Metro trip and nearby night shelters.](docs/images/clearair.png)](docs/images/clearair.png)
 
-Internal names still use Aura's earlier working name, AEROSCOPE (`AeroscopeKit`, `AEROSCOPE_*` variables, `Aeroscope-*` stacks).
+*Screenshots were captured locally. [Release notes](docs/RELEASE.md) describe the deployed version. Readings and shelter reports reflect the time of capture.*
 
-## Requirements
+## Delhi doesn’t stop for winter
 
-- Node.js 22 or newer, npm
-- Xcode 26 or newer for the watch and iPhone apps
-- AWS CLI and an AWS account for the backend (CDK is installed with `cloud/`)
+A commuter may have a choice of departure time. A delivery rider or a night guard often doesn’t. Someone sleeping outside, or a passerby trying to help, needs a place to go and a number to call.
 
-## Run the web app
+| One Delhi winter | What happened | What ClearAir helps you do |
+| --- | --- | --- |
+| **88 days** | Delhi recorded 68 Very Poor, 12 Severe and 8 Severe+ air quality days from October 2024 through January 2025. [Centre for Science and Environment](https://www.cseindia.org/cse-releases-2024-25-winter-air-pollution-analysis-for-six-megacities-of-india-12641) | Compare the air and minutes outdoors for different ways to travel. |
+| **9 hours** | Palam Airport reported zero visibility from 11:30 pm on 3 January to 8:30 am on 4 January 2025. [India Meteorological Department, p. 8](https://mausam.imd.gov.in/Forecast/marquee_data/Press%20Release%2004.01.2025.pdf#page=8) | Check visibility separately from pollution before setting out. |
+| **8,093 people** | Average nightly occupancy across Delhi’s shelters in January 2025. [Delhi Planning Department, p. 380](https://delhiplanning.delhi.gov.in/sites/default/files/Planning/vol_II/chapter_19_to_21.pdf#page=9) | Find a shelter, check its last report and call before travelling. |
+
+## Try a journey in two minutes
+
+1. **Explore Delhi.** Choose **Open app** and search for **India Gate** in New Delhi. Tap a street to move, drag to look around and scroll or pinch to zoom. Choose **Parks** to see what’s nearby. [Open the India Gate screenshot](docs/images/india-gate.png).
+2. **Plan a trip.** Open **Trip**, choose **Connaught Place → India Gate** and select **Metro**. Check the walking time, air quality, visibility and how cold it feels. **Details** shows the evidence behind the answer.
+3. **Change one thing.** Use **Compare options** to try another time or mode. Select **Preview**, move the time slider, then choose **Follow route**. Return to the forecast to compare the same hour.
+4. **Find a warm place.** Open **Shelter** and choose a district manually or share your location. The most recent occupancy report can help you make a shortlist. Call to confirm a bed.
+
+[![Six ClearAir screens. Top row shows a Metro trip, the forecast and a street preview. Bottom row shows district selection in Hindi, New Delhi shelter results and the help screen.](docs/images/guide.png)](docs/images/guide.png)
+
+**Full-size screenshots** · [01 Trip](docs/images/trip.png) · [02 Forecast](docs/images/forecast.png) · [03 Route](docs/images/journey.png) · [04 Districts in Hindi](docs/images/shelter-hindi.png) · [05 Shelters](docs/images/shelters.png) · [06 Help](docs/images/help.png)
+
+In this example the **22 minutes** are the walks at either end of the Metro ride. A rider can compare that time with another mode even when the AQI category stays the same. The route preview shows a later forecast, so its AQI can differ from the earlier readings.
+
+## Finding shelter for yourself or someone else
+
+The shelter list works without precise location. A district search starts from a representative point in that district. Results can include nearby districts. **Directions** opens an external map. **Start → Help someone in the cold** gives a caller the information to share with the shelter team.
+
+In the [New Delhi example](docs/images/shelters.png), 11 of 50 beds were used on the night of 18 December. That tells you how busy the shelter was that night. Call ahead for current availability. ClearAir cannot reserve beds or dispatch a rescue team.
+
+## Apple Watch
+
+Plan on the web, then open **Settings → Connect your watch**. Choose a manual start and destination, enter the code shown on your watch and approve the transfer. The iPhone companion explains setup. On the watch, set a departure reminder and start the trip when you leave.
+
+[![Three Apple Watch simulator screens showing a trip summary, a nearby place to warm up and a timed check-in after stillness in the cold](docs/images/wrist.png)](docs/images/wrist.png)
+
+[01 Trip summary](docs/images/watch-glance.png) · [02 Warm-up reminder](docs/images/watch-nudge.png) · [03 Cold check-in](docs/images/watch-checkin.png)
+
+> **Simulator demonstration only.** The countdown illustrates a request to contact someone. The last recorded deployment had no verified emergency email sender or mobile push provider. Do not rely on ClearAir for emergency delivery.
+
+The watch schedules departure reminders locally and can suggest a warm-up break after 20 minutes outside in the cold. During an active trip, it can match location to the nearest route sample on the device. The cold check-in uses a 60-second countdown after 20 minutes of detected stillness. Dismissing it sends nothing. Hardware accuracy, battery life and background delivery still need field testing. [Watch setup, permissions and test instructions](watch/README.md)
+
+## How ClearAir reaches an answer
+
+The planner splits a journey into legs, samples the path roughly every 500 metres and checks station distance and observation time. The headline highlights the worst supported AQI along the trip. A forecast can change the estimate for a later departure. The fog and cold forecasts stay separate.
+
+| Signal | How to read it |
+| --- | --- |
+| **Air quality** | ClearAir uses the higher available PM2.5 or PM10 sub-index on India’s AQI scale. It can differ from an official all-pollutant bulletin. |
+| **Confidence** | A station within 2 km and 90 minutes qualifies for high confidence at a point. Within 5 km and 3 hours qualifies for medium. With weaker evidence, the planner withholds a current AQI for that point. |
+| **Fog and cold** | Visibility is a city forecast. Temperature and feels-like values are district forecasts. A pin does not imply a sensor at that exact street or park. |
+| **Time outside** | Walking, auto and two-wheeler legs count as open. The prototype treats cars, Metro and buses as enclosed. Actual ventilation varies. |
+| **Advice** | Fixed rules choose up to two actions. The planner checks departures one, two and three hours later and skips timing advice from forecasts older than 12 hours. |
+
+The thresholds are prototype choices. They have not been clinically validated. There is no generative model deciding the advice. Inspect the [rules](lib/plan/config.ts), [station weighting](lib/plan/point.ts), [trip calculation](lib/plan/trip.ts) and [comparison logic](lib/plan/whatif.ts).
+
+## How AWS supports ClearAir
+
+The web app and watch ask the same trip service for an answer. AWS runs the data refresh separately, so a commuter opening the app doesn’t have to wait for every weather station or shelter report to respond.
+
+```mermaid
+flowchart TD
+  B[Web browser] --> W[Next.js on AWS Lambda]
+  B --> S[Amazon S3 · static web assets]
+  W --> G[Amazon API Gateway]
+  A[Apple Watch] --> G
+  G --> P[Public API Lambda]
+  G --> U[Account and pairing Lambda]
+  C[Amazon Cognito] -. authorizes protected routes .-> G
+  U --> D[(DynamoDB · accounts and pairing)]
+  P --> L[Amazon Location Service · road routes]
+  P --> T[(DynamoDB · air and weather)]
+  P --> R[(Private S3 · shelter report)]
+  E[Amazon EventBridge] -->|Every 30 minutes| I[Air and weather Lambda]
+  E -->|Daily at 09:00 IST| H[Shelter Lambda]
+  I --> T
+  I --> X[(Private S3 · snapshot archive)]
+  H --> R
+```
+
+*Arrows show requests, triggers and writes. Responses return to the caller. The report and snapshot archive use different prefixes in the same private bucket.* [Architecture diagram prompt](docs/architecture/clearair-diagram-prompt.md)
+
+| What the user needs | AWS services | How ClearAir uses them |
+| --- | --- | --- |
+| Open the city | **AWS Lambda** · **Amazon S3** | A [Function URL and Lambda Web Adapter](cloud/lib/web-stack.ts) serve Next.js. A separate S3 bucket serves hashed web assets. The browser draws the streets. CloudFront is disabled in the checked-in configuration. |
+| Check a trip on web or Watch | **Amazon API Gateway** · **AWS Lambda** | The web server forwards trip requests to the same [public API](cloud/functions/app/public.ts) the watch calls. Both use the same trip rules. Rate limits protect the API. |
+| Estimate a route | **Amazon Location Service** | The planner requests road geometry and travel time for supported modes. It labels [fallback paths and Metro estimates](lib/plan/route.ts) when precise routing is unavailable. |
+| See recent conditions | **Amazon EventBridge** · **AWS Lambda** · **AWS Systems Manager Parameter Store** | A [scheduled function](cloud/functions/handlers/air-ingest.ts) reads encrypted provider keys and refreshes air and weather every 30 minutes. A [separate job](cloud/functions/handlers/shelter-ingest.ts) checks shelter reports daily at 09:00 IST. |
+| Check when data was last updated | **Amazon DynamoDB** · **Amazon S3** | DynamoDB holds the latest air snapshot and compact history. A private S3 bucket holds the snapshot archive and the latest shelter report. Provider timestamps can predate a refresh. |
+| Connect a watch privately | **Amazon Cognito** · **Amazon DynamoDB** · **AWS IAM** | Public lookups need no account. Cognito protects pairing approval and contact management. DynamoDB stores pairing and account records. IAM limits each function’s access. |
+| Keep account updates separate from public lookups | **Amazon EventBridge** · **Amazon SQS** · **AWS AppSync Events** | Signed-in trip and alert events go through queues to publishing and notification workers. Dead-letter queues retain failed work for investigation. |
+| Request help after a check-in | **Amazon SES** · **Amazon SNS** | The [authenticated check-in handler](cloud/functions/app/safety.ts) has a separate email and optional mobile push path for confirmed contacts. **Delivery is unconfigured in the last recorded deployment.** Local watch reminders work independently. |
+| Detect service failures | **Amazon CloudWatch** · **Amazon SNS** | The [operations dashboard and alarms](cloud/lib/app-stack.ts) track data age, source failures, API latency, errors and queue health. Operators must confirm alarm subscriptions. |
+
+**Cost and operations.** Scheduled refreshes run even with no visitors. Traffic adds API requests, Lambda execution, storage reads, asset delivery and route calculations. On-demand DynamoDB billing, API throttling, seven-day air history and a 30-day snapshot archive help bound some costs. Logs, provider plans and routing still need monitoring. No per-user cost or availability target has been validated.
+
+The AWS CDK application targets Mumbai (`ap-south-1`). Inspect the [web stack](cloud/lib/web-stack.ts), [application stack](cloud/lib/app-stack.ts), [data stack](cloud/lib/data-stack.ts) and [stage configuration](cloud/cdk.json). [Last recorded deployment and checks](docs/PROGRESS.md)
+
+## What to rely on
+
+| Available in this version | Boundary |
+| --- | --- |
+| Explore Delhi’s districts and nearby places | Street geometry comes from mapped data. Traffic, pedestrians, some buildings and weather effects are illustrative. Distances and directions relate to the map view. |
+| Plan a central Delhi trip | The planner covers a smaller area than the city map. Metro legs and fallback routes are estimates. Use a navigation service for directions. |
+| Check air, fog and cold | Measurements can be delayed or missing. A model estimate, a future forecast and a labelled sample have different meanings. No route is guaranteed safe. |
+| Find a shelter in English or Hindi | The last reported occupancy can change. Some shelters lack map pins. The wider trip planner still has English-only screens. |
+| Try Watch pairing and check-ins | Simulator coverage does not establish real-device reliability or successful emergency delivery. |
+
+### Privacy
+
+- Enter places manually or choose to share location. The web planner rounds coordinates to three decimals before a trip request. The public trip handler does not save a route history.
+- The browser can remember manually selected places and recent trips. A GPS start is excluded from the saved plan. **Settings** lets you clear local data. That does not disconnect other devices or delete account contacts.
+- Pairing sends the approved travel mode and rounded pins. Watch location matching happens on-device. A help request can include location and optional health context. Review [what the watch uses](watch/README.md#permissions-and-flags) before enabling it.
+- A link containing coordinates can reveal places to anyone who receives it. External directions and messaging open third-party services.
+
+## Data and credits
+
+The [snapshot builder](lib/live-data/snapshot.ts) records which providers returned data. The [quality checks](lib/live-data/quality.ts) reject unusable observations, and [station matching](lib/live-data/fusion.ts) avoids counting the same monitor twice. A scheduled refresh does not mean every station just reported.
+
+### Air, weather and shelter reports
+
+| Source and credit | What reaches the screen |
+| --- | --- |
+| [Central Pollution Control Board](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations) via India’s Open Government Data Platform | Station and pollutant records. The [CPCB adapter](lib/live-data/sources/cpcb.ts) treats reported particulate averages as sub-indices and converts them to estimated concentrations before combining readings. |
+| [OpenAQ v3](https://docs.openaq.org/) · CPCB and Delhi Pollution Control Committee | [Reference monitor observations](lib/live-data/sources/openaq.ts), coordinates, units and timestamps. OpenAQ distributes the data. See [OpenAQ’s terms](https://docs.openaq.org/about/terms) and the original provider’s licence for each dataset. |
+| [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) · CAMS ENSEMBLE data provider · [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) | Gridded particulate forecasts and model estimates where station coverage is weak. The Delhi forecast uses global model coverage. A model grid cannot resolve individual streets. |
+| [Open-Meteo Weather](https://open-meteo.com/en/docs) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Weather and visibility forecasts](lib/live-data/sources/open-meteo.ts), including district temperatures, feels-like values, nightly lows and wind. ClearAir applies its own [cold thresholds](lib/cold/level.ts). |
+| [Delhi Urban Shelter Improvement Board](https://www.delhishelterboard.in/occupancy-report/) (DUSIB) | The [daily report](lib/cold/dusib.ts) supplies capacity, occupancy and reporting dates. [Shelter coordinates](data/delhi-shelter-locations.json) come from DUSIB detail pages. Some locations are missing. |
+| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) · NASA LANCE, VIIRS 375 m | Optional [Suomi NPP and NOAA-20 fire detections](lib/live-data/sources/firms.ts) for the wider dashboard. A detection alone cannot establish the cause of local pollution. |
+
+### Maps, routes and devices
+
+| Source and credit | What ClearAir uses |
+| --- | --- |
+| [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/) | [Geofabrik’s Northern Zone extract](https://download.geofabrik.de/asia/india/northern-zone/) supplies [district streets and footprints](scripts/geo/build-streets.py) and [nearby places](scripts/geo/build-discovery.py). The [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) supplies district boundaries, Metro stations, public places and overview geometry. These are dated extracts. |
+| [Mapzen Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) · [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Elevation for the overview and trip scenes. SRTM data courtesy of the U.S. Geological Survey. ClearAir smooths terrain for display. |
+| [Amazon Location Service](https://aws.amazon.com/location/) · [ClearAir’s Metro and landmark catalogue](lib/plan/places.ts) | Road route estimates and manually curated place aliases. Metro station positions come from [OpenStreetMap](data/delhi-metro.json). Metro travel times are estimated. [Directions](lib/cold/winter-ui.ts) hands a destination to Google Maps. |
+| Browser geolocation · Apple Core Location, Core Motion and HealthKit | Optional location for nearby results and trip matching, motion for watch check-ins and opt-in heart rate for help requests. [Watch permissions](watch/README.md#permissions-and-flags) |
+| [ClearAir’s city renderer](components/world/district) · [sample data](data/demo-zones.ts) | Vehicle movement, pedestrians, some building heights and visual weather effects are illustrative. Sample readings and weather previews are labelled separately from observations. |
+
+The historical figures above cite the Centre for Science and Environment, India Meteorological Department and Delhi Planning Department. Those reports provide context for the project and do not power the live map.
+
+### Project credits
+
+ClearAir builds on Aura’s city renderer and AWS services. Some internal names still use `AEROSCOPE`. The web app uses Next.js, React, Three.js, React Three Fiber, Motion and Lucide. The [web typefaces](app/layout.tsx) are Geist, Geist Mono, Bricolage Grotesque and Newsreader. See the [web dependencies](package.json) and [cloud dependencies](cloud/package.json).
+
+All screenshots show ClearAir’s web app or Apple Watch simulator. [The Vayu Project](https://github.com/hrsh-kr/the-vayu-project) inspired the six-screen collage and [WristHeat](https://github.com/varad-oss/wristheat) inspired the Watch walkthrough.
+
+ClearAir’s original code is available under the [MIT licence](LICENSE). Third-party datasets, maps, assets and dependencies retain their own terms. Check the provider credits above before redistributing them.
+
+## Run it locally
+
+Use Node.js 22 or newer and npm. For the full local setup, start the API and website in separate terminals from the repository root. No AWS deployment is required.
+
+**Terminal 1 · Shared development API**
 
 ```bash
-cp .env.example .env.local   # optional: add OpenAQ, data.gov.in and FIRMS keys
-npm install
+cd cloud
+npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Without keys the app runs on the keyless CAMS model, labelled as modelled.
-
-## Checks
+**Terminal 2 · Web app**
 
 ```bash
-npm run lint && npm run typecheck && npm test   # web
-(cd cloud && npm ci && npm run typecheck && npm test)
-(cd watch/backend && npm test)
+npm ci
+AEROSCOPE_API_URL=http://localhost:8787 npm run dev
+```
+
+Open [the landing page](http://localhost:3000/) or [the Delhi map](http://localhost:3000/app). For a repeatable development example, try [the foggy walk](http://localhost:3000/app?from=28.613,77.229&to=28.632,77.219&fixture=very-poor-fog&mode=walk). The example uses labelled test data.
+
+For the web app alone, omit `AEROSCOPE_API_URL` and use `npm run dev`. The server can fetch model data without station keys. For measurements, add `DATA_GOV_IN_API_KEY` or `OPENAQ_API_KEY` in a git-ignored `.env.local`. See [.env.example](.env.example). The local API uses in-memory accounts and a test outbox. Keep it private.
+
+For Apple Watch, open `watch/AeroscopeWatch.xcodeproj` in Xcode 26 or newer and choose the `AeroscopeWatch` simulator scheme. [Detailed setup](watch/README.md#run-locally)
+
+### Checks
+
+```bash
+npm run lint && npm run typecheck && npm test
+npm run build -- --webpack
+(cd cloud && npm run typecheck && npm test)
 (cd watch/AeroscopeKit && swift test)
 ```
 
-## Watch and iPhone apps
+With the local API running, include the Swift HTTP contract tests as well. They use a development identity and write a test trip to the local in-memory server.
 
 ```bash
-cd watch/backend && npm run dev   # http://localhost:8787: trips, alerts and routes in memory
+cd watch/AeroscopeKit
+CLEARAIR_CHECK_API=http://localhost:8787 \
+AEROSCOPE_DEV_SERVER=http://localhost:8787 \
+AEROSCOPE_ACCESS_TOKEN=dev.clearair-local-test swift test
 ```
 
-Open `watch/AeroscopeWatch.xcodeproj` in Xcode, choose the `AeroscopeWatch` scheme and an Apple Watch simulator. Put your team ID, bundle prefix and API URL in `watch/Config/Local.xcconfig` (git-ignored). See [watch/README.md](watch/README.md).
+On 20 December 2026, the local checks passed **434 web tests, 157 cloud tests and 124 Swift tests**, including the planner and winter HTTP contracts. The production web build also passed. These checks do not verify emergency delivery or physical devices.
 
-## Backend
+### Find the code
 
-See [cloud/README.md](cloud/README.md) and [docs/aws-integration.md](docs/aws-integration.md).
+| Path | Start here for |
+| --- | --- |
+| [app](app) · [components/landing](components/landing) · [components/plan](components/plan) | Landing page, map-first app, trip planner and shelter screens |
+| [lib/plan](lib/plan) · [lib/cold](lib/cold) · [lib/live-data](lib/live-data) | Decision rules, winter guidance and provider ingestion |
+| [components/world](components/world) · [public/geo](public/geo) · [scripts/geo](scripts/geo) | City rendering, prebuilt geography and build scripts |
+| [cloud](cloud) · [infra/web](infra/web) | Active AWS CDK application and website packaging. The older SAM API is separate. |
+| [watch](watch) | watchOS app, iPhone companion and shared Swift package |
+| [Usability review](docs/USABILITY.md) · [Roadmap](docs/PRODUCT_ROADMAP.md) · [Progress](docs/PROGRESS.md) | Walkthrough findings, planned work and verification history |

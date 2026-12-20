@@ -1,6 +1,6 @@
 # ClearAir Build Progress
 
-Each stage appends one entry when it finishes: what was done, what changed from the plan and why, known issues, and what the next stage must know. Newest last.
+Each stage appends one entry when it finishes: what was done, what changed from the plan and why, known issues, and what the next stage must know. Newest last. See the [current release](RELEASE.md) for deployment status.
 
 ## Stage 1: Separate ClearAir from Aura in AWS (done, 2026-12-18)
 
@@ -181,7 +181,7 @@ Each stage appends one entry when it finishes: what was done, what changed from 
 
 ## Product planning handoff after Stage 6 (2026-12-19)
 
-- **Next session** — Open `clearair/` and paste the [Stage 6.5 prompt](../prompt.md#stage-65). Read [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) for the first-visit and returning-trip flows, acceptance criteria and walkthrough. Complete one stage at a time.
+- **Next session** — Read [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) for the first-visit and returning-trip flows, acceptance criteria and walkthrough. Complete one stage at a time.
 - Stages 6.5–6.9 are proposed work before the existing Stage 7 deployment. Stage 8 covers usability and release checks. The first priorities are Home and navigation, then search, saves and comparison. The existing planner, winter scene and watch are the starting point.
 - Local development can proxy trips to a separate API. Synthetic fixtures and live station coverage are different. Check data provenance before diagnosing an outage. The last local development ports were 3001 for the web app and 8787 for the API. These are machine-specific observations, not deployment settings.
 - Documentation only. No application changes, service restarts or AWS actions. The new screens and proposed device checks have not been implemented or run.
@@ -460,3 +460,36 @@ Commits `189e366`, `33dfa74`, `34caa41` and `56e9327` replace the earlier East-o
 - Ran first live air and shelter refreshes: Delhi returned 22 stations and 16 zones; shelter ingestion returned 383 shelters. The health endpoint reported healthy in production. The public website, city, shelter and trip flows, and 21 static asset references were smoke-tested before the final origin update. A final shell-side HTTP retest could not resolve the public host in this execution environment; the in-browser access host was unavailable. API CORS and all seven ClearAir function update states were confirmed through AWS APIs.
 - The existing `$10` and `$5` AWS budgets were left unchanged. The CloudWatch alarm email subscription is pending recipient confirmation. Push delivery is not configured because no mobile SNS platform application is present. Physical Android, iPhone and Apple Watch run-throughs, and the full recorded-morning journey, were not part of this deployment verification.
 - To remove the deployment, delete the `ClearAir-prod-Web`, `ClearAir-prod-App` and `ClearAir-prod-Data` stacks in dependency order (Web, App, Data), then review and remove the separate private staging bucket and `/clearair/prod/` SecureString parameters if they are no longer needed. Keep Aura's `Aeroscope-*` stacks and resources untouched.
+
+## Animated district streets (2026-12-20)
+
+- Continued the district map work on `ux-redesign`. Explore Delhi opens on a named street while shelter data loads independently. Select South West Delhi and search for the lowercase `shahi road` entry to revisit the large junction. The street search keeps the chosen district.
+- Vehicles and walkers follow mapped roads and pavements. This is simulated movement. The weather display uses the air snapshot, with separate precipitation previews. Play and Pause control the animation independently of the camera. Reduced motion starts paused.
+- Updated only the web code in `ClearAir-prod-Web` in Mumbai using change sets `clearair-motion-20261220042008` and `clearair-motion-20261220042518`. The second update skips footprints that intrude into moving lanes in the 3D view, including one that blocked the Shahi Road camera. It also separates the weather and street controls on tablets. The existing Lambda URL stayed the same. The website loads static assets through the same S3 bucket's dual-stack endpoint because the IPv4-only endpoint timed out on the deployment network. The App and Data stacks were unchanged.
+- Typecheck, lint, 424 tests and the production build passed. The Lambda package was 142.7 MiB uncompressed. All 79 uploaded static files matched the build. The production smoke test verified 22 page assets, the New Delhi street pack, 13 district forecasts, 383 shelter records and a trip response. Desktop Chrome confirmed moving geometry on the deployed Shahi Road map and zero motion updates while paused. Phone checks used Chrome emulation.
+
+## Exploring the city (2026-12-20)
+
+- Click or tap a location in Aerial to centre the view there. In Street, a tap moves to the closest mapped road. Drag to pan, right-drag to rotate, scroll or pinch to zoom, or use the zoom buttons. WASD and arrow keys move the camera. Shift speeds up travel.
+- Crossing a block now replaces the nearby scenery while keeping the camera and its controls active. Coordinates convert between district origins as the viewer crosses a boundary. Open-ground trees use a fixed grid within each district. Traffic and pedestrians are simulated and can change as blocks load.
+- Lint, typecheck, all 428 tests and the production build passed locally. Desktop Chrome covered Shahi Road, both zoom limits and continuous travel from New Delhi into South Delhi. Mobile Chrome emulation covered tap, pinch, reduced motion and both camera modes. The production package passed the local smoke test. Published with the Watch pairing update below.
+
+## Backend and Apple Watch verification (2026-12-20)
+
+- Released navigation and the new Watch account setup on the existing ClearAir site in Web change set `clearair-motion-20261220062302`. All 79 static assets matched. Desktop Chrome and phone emulation verified travel, zoom and switching camera modes on the published map. Desktop checks included the lowercase Shahi Road location.
+- The live API and web responses agreed on the trip, winter forecast, shelter report and air snapshot. A production refresh stored 17 measured Delhi zones from 20 stations and 51 Mumbai zones from 22 stations. The web app returned 13 district forecasts and 383 shelters.
+- Fixed the false stale-data alarm. JSON-formatted Lambda logging wrapped embedded metrics in a string. The shared metric writer now writes a top-level JSON event. App change set `clearair-ingest-emf-20261220062328` updated only the ingestion function code. CloudWatch received a real success measurement, all 15 ClearAir alarms returned OK and the 30-minute schedule stayed enabled. Other Lambda bundles inherit the shared change on their next deployment.
+- Debug simulator builds use the local cloud API. Physical-device and release builds use the public API. The browser sent a sample walking trip to a watchOS 27 simulator, which showed the same guidance after reinstall and relaunch. Checked Home, Trip and Settings. The iPhone companion simulator and unsigned Watch release builds compiled. Disconnect clears the previous location and weather. Rejected alerts and zero deliveries no longer show success.
+- The public API issued and polled a pending code. The signup and confirmation flow used mocked auth responses in Chrome. No real account signup, signed-in production pairing, physical sensor or emergency delivery test was performed. The deployed Settings function has no alert email sender, SES is in the sandbox with no verified sender in Mumbai and mobile push is disabled. Emergency contact delivery is unavailable.
+- Checks passed across 428 web tests, 157 cloud tests, 124 Swift tests and 18 legacy backend tests. See `watch/README.md` for the opt-in read-only Swift contract test.
+
+## Local journey preview (2026-12-20)
+
+- The 3D Delhi map now ranks places across district boundaries by straight-line distance from the aerial centre or street camera. Directions follow the camera heading. Nearby shows the nearest place in each category and more results by distance. A selection starts a camera flight. Arrival is within 35 metres of the mapped point, which may be inside a park rather than at an entrance.
+- Rebuild the 1,407 additional named places with `scripts/geo/build-discovery.py` using the same OSM extract and Python environment as the street packs. Of these, 971 are parks, gardens or nature reserves. Paths, walkers, trees and benches are illustrative. This view does not provide road routing, live traffic or confirmation of shelter vacancies.
+- Desktop and phone walkthroughs covered a flight to Smriti Vatika. For a recording, start in New Delhi, open Nearby, select the park and wait for Arrived. The development-only `/?fixture=cold-wave` supplies labelled sample cold and shelter data. The air panel still reads the local air API. A scheduled trip showed the countdown changing to Time to leave while the map was open. The Watch uses the jacket prompt only for a fresh trip with layers advised.
+- Local frontend and backend checks agreed on 22 stations, 13 district forecasts, 383 shelter records and the walking trip. The Watch simulator build and 124 Swift tests passed. No cloud changes were made for this preview. The production alert and hardware limitations above still apply.
+
+## 20 December 2026 · Winter release
+
+The Data, App and Web updates completed in Mumbai. The [release record](RELEASE.md) lists change sets, public endpoint results, data coverage and Watch limitations. It supersedes earlier pending deployment notes.

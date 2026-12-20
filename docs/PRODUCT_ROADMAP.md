@@ -1,6 +1,6 @@
 # ClearAir · Know before you step out
 
-**Planning handoff, 19 December 2026.** Stages 6.5–8 are complete; the winter safety stages (9–11) below come next. Stages 1–6, including the winter journey preview, are implemented locally. The work below is proposed. Start with [Stage 6.5 in prompt.md](../prompt.md#stage-65). Check [PROGRESS.md](PROGRESS.md) for later completions before picking a stage. Each stage is a separate session.
+> **Historical plan, December 2026.** The Delhi map, trip planner and winter stages 9–11 have shipped as a web prototype with companion Watch source. The proposed screens and acceptance criteria below record the original design. See [release status](RELEASE.md) for what works today and [progress](PROGRESS.md) for the implementation history.
 
 ## The decision comes first
 
@@ -85,7 +85,7 @@ Keep the low winter sun and depth haze. Drive pollution from PM2.5 and fog from 
 
 ## Stage 7 · Live service and recorded mornings
 
-Use the [existing deployment prompt](../prompt.md#stage-7-demo-proof-and-deploy). The earlier stages do not authorize AWS actions. Ask before each AWS action and wait for explicit approval. Verify routing, ingestion freshness, phone and watch configuration, recorded snapshot labels and failure recovery independently.
+Follow the [deployment guide](../cloud/README.md#deployment). Verify routing, ingestion freshness, phone and watch configuration, recorded snapshot labels and failure recovery independently.
 
 For local diagnosis, distinguish the web app, the configured trip API and the freshness of upstream stations. See `app/api/trip/route.ts` and `cloud/scripts/dev-server.ts`. A configured `AEROSCOPE_API_URL` selects the proxy. Without it the web route uses the local pipeline. A development fixture is synthetic even when the server is online. A reachable API can have no usable readings. Check the response basis and observation ages before claiming live coverage. Never print secrets or log trip URLs.
 
