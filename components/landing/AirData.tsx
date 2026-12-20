@@ -8,6 +8,7 @@ import type { ZoneDataset, ZoneReading } from "@/types/air-quality";
 import type { LiveSnapshot } from "@/types/live";
 
 interface AirData {
+  now: Date | null;
   dataset: ZoneDataset;
   /** Live readings (CPCB / DPCC stations) once loaded; the bundled sample until then. */
   readings: ZoneReading[];
@@ -29,29 +30,46 @@ const AirDataContext = createContext<AirData | null>(null);
 export function AirDataProvider({ children }: { children: ReactNode }) {
   const [live, setLive] = useState<LiveSnapshot | null>(null);
 
+  const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const ctrl = new AbortController();
-    fetch("/api/air-quality/live", { signal: ctrl.signal })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then((body: LiveSnapshot) => {
-        if (body?.version === 1) setLive(body);
-      })
-      .catch(() => {
-        // Stay on the bundled sample; sections say so.
-      });
-    return () => ctrl.abort();
+    const refresh = async () => {
+      if (document.hidden) return;
+      setNow(new Date());
+      try {
+        const res = await fetch("/api/air-quality/live", { signal: ctrl.signal });
+        if (!res.ok) return;
+        const body: LiveSnapshot = await res.json();
+        if (body?.version === 1 && Array.isArray(body.zones)) setLive(body);
+      } catch {
+        // Keep the last fresh snapshot or the labelled sample.
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 900_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      ctrl.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
 
   const value = useMemo(() => {
     const sample = demoReadings(DEMO_DATASET);
+    const age = live && now ? now.getTime() - Date.parse(live.generatedAt) : Infinity;
+    const current = live && age >= -300_000 && age < 3 * 3600_000
+      ? liveReadings(DEMO_DATASET, live, "traffic-haze").filter(r => r.live)
+      : [];
     return {
+      now,
       dataset: DEMO_DATASET,
-      readings: live ? liveReadings(DEMO_DATASET, live, "traffic-haze") : sample,
-      live,
-      verified: live !== null,
+      readings: current.length ? current : sample,
+      live: current.length ? live : null,
+      verified: current.length > 0,
       journeyReadings: sample,
     };
-  }, [live]);
+  }, [live, now]);
   return <AirDataContext value={value}>{children}</AirDataContext>;
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Box } from "lucide-react";
+import { MapPinned } from "lucide-react";
 import { winterCopy } from "@/lib/cold/copy";
 import { loadStreetPack } from "@/lib/cities/street-pack";
 import { gateFocus, localPoint, streetFocus, type StreetPack } from "@/lib/cities/streets";
@@ -97,7 +97,7 @@ export function StreetPreview({ district, at, title, open, defer = false }: Prop
   // Asked for (Shelter, Trip): say why nothing shows. Offered unasked (Start): just step aside.
   if (failed) return defer ? null : <p className="ca-note my-2" role="status">{t.city.previewFailed}</p>;
   return (
-    <button ref={root} className="ca-street-preview" onClick={open} aria-label={`${title}. ${t.city.open3d}`}>
+    <button ref={root} className="ca-street-preview" onClick={open} aria-label={`${title} ${t.city.previewNote} ${t.city.open3d}`}>
       <canvas ref={canvas} aria-hidden />
       {!pack && <span className="ca-street-preview-wait" aria-hidden />}
       <span className="ca-street-preview-caption" aria-hidden>
@@ -106,7 +106,7 @@ export function StreetPreview({ district, at, title, open, defer = false }: Prop
           <small>{t.city.previewNote}</small>
         </span>
         <span className="ca-street-preview-open">
-          <Box size={15} />
+          <MapPinned size={15} />
           {t.city.open3d}
         </span>
       </span>

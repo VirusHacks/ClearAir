@@ -18,7 +18,12 @@ const nextConfig: NextConfig = {
   },
   // The 3D map moved from /simulation to /map; keep old links and bookmarks working.
   async redirects() {
-    return [{ source: "/simulation", destination: "/map", permanent: true }];
+    return [
+      { source: "/simulation", destination: "/map", permanent: true },
+      ...["from", "to", "fixture"].map(key => ({
+        source: "/", has: [{ type: "query" as const, key }], destination: "/app", permanent: false,
+      })),
+    ];
   },
   partialPrefetching: true,
 };

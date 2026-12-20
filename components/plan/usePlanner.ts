@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { delhiToGeo } from "@/lib/cities/delhi-bounds";
 import { HOME, PHONE, PLACES } from "@/lib/plan/copy";
+import { entryTab } from "@/lib/cold/entry";
 import { useWinter } from "@/store/winter";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
 import { needsRefresh, roundPoint, tripFromParams, usePlanStore, type Place, type TripInput } from "@/store/plan-store";
@@ -24,6 +25,7 @@ export function updateTrip(patch: Partial<TripInput>) {
 
 export function usePlanner() {
   const state = usePlanStore();
+  const [initialTab, setInitialTab] = useState<ReturnType<typeof entryTab>>();
   const {trip,places,labels,savePlace,load,clearPlan}=state;
   const [outside,setOutside]=useState(false);
   const [locating, setLocating] = useState(false);
@@ -73,6 +75,9 @@ export function usePlanner() {
       const page = new URL(window.location.href);
       const params = page.searchParams;
       const link = tripFromParams(params);
+      setInitialTab(entryTab(params.get("task"), !!link));
+      const hasTask = params.has("task");
+      params.delete("task");
       const fixture = process.env.NODE_ENV === "development" ? params.get("fixture") : null;
       s.setFixture(fixture);
       useWinter.getState().setFixture(fixture);
@@ -80,8 +85,8 @@ export function usePlanner() {
         s.setTrip({ mode: "metro", leaveAt: null, ...link.trip });
         // Import once. Reloading after an edit or removal must not replay old pins.
         for (const key of ["from", "to", "leave", "mode", "purpose"]) params.delete(key);
-        window.history.replaceState(window.history.state, "", page);
       }
+      if (link || hasTask) window.history.replaceState(window.history.state, "", page);
       // A remembered commute time keeps its habit: tomorrow's 9:00, not "now" (Stage 5).
       s.rollDeparture();
       void s.load();
@@ -150,7 +155,7 @@ export function usePlanner() {
   }
   const from=trip.gps && trip.from? PHONE.gps : trip.from ? name(trip.from):PHONE.from;
   const to=trip.purpose==="school"?placeLabel("school",labels):trip.to?name(trip.to):PHONE.to;
-  return {...state, outside,setOutside,savedIds,save,choose,locate,cancelLocation,locating,notice,now,remove,from,to};
+  return {...state, initialTab, outside,setOutside,savedIds,save,choose,locate,cancelLocation,locating,notice,now,remove,from,to};
 }
 
 export type PlannerState = ReturnType<typeof usePlanner>;

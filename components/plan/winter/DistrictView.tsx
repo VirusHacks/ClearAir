@@ -1,12 +1,28 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   BedDouble,
   Box,
   Building2,
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronLeft,
   ChevronRight,
+  Maximize2,
+  Minimize2,
+  CloudHail,
+  CloudRain,
+  CloudSun,
+  Navigation2,
+  Pause,
+  Play,
+  RotateCcw,
+  Snowflake,
+  Wind,
+  X,
   LocateFixed,
   MapPin,
   Minus,
@@ -18,18 +34,111 @@ import {
   Sun,
   View,
 } from "lucide-react";
-import { DISTRICTS, type District } from "@/lib/cold/districts";
+import { DISTRICTS, districtAt, type District } from "@/lib/cold/districts";
 import type { CityPin } from "@/lib/cold/city-places";
+import { Conditions, Journey, PlaceReading, PlaceIcon, type Forecasts } from "./Journey";
+import type { LiveSnapshot } from "@/types/live";
+import { cityVisibility } from "@/lib/cold/place-weather";
+import { distanceKm } from "@/lib/geo";
 import { winterCopy } from "@/lib/cold/copy";
-import { gateFocus, localPoint, streetFocus, type Focus, type StreetPack } from "@/lib/cities/streets";
+import { gateFocus, localPoint, streetFocus, streetLocation, type Focus, type StreetPack } from "@/lib/cities/streets";
 import { loadStreetPack } from "@/lib/cities/street-pack";
 import { useWinter } from "@/store/winter";
 import type { Navigation } from "../useNavigation";
 import { Sheet } from "../Sheet";
 import { CityPinCard } from "./CityPinCard";
-import { districtRenderer, type CameraMode } from "@/components/world/district/renderer";
+import { districtRenderer, type CameraMode, type SceneWeather } from "@/components/world/district/renderer";
+import { weatherFromCode, type WeatherKind } from "@/components/world/district/weather";
 
-type Props = { id: string; pins: CityPin[]; nav: Navigation; age: number | null; test?: string };
+/** The Map tab's own scene: no way back, a district switcher and tonight's low instead. */
+export type MapRoot = { low: (id: string) => number | null; openDistricts: (id: string) => void };
+type Props = { forecasts?: Forecasts; id: string; pins: CityPin[]; nav: Navigation; age: number | null; test?: string; root?: MapRoot };
+
+/** Winter nights are when shelters matter: open at night between dusk and dawn, Delhi time. */
+function delhiNight() {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date()));
+  return hour >= 18 || hour < 7;
+}
+/** The live weather the scene shows: Open-Meteo, as the air-quality snapshot carries it. */
+type LiveWeather = {
+  windFrom: number;
+  windSpeed: number;
+  humidity: number | null;
+  visibilityM: number | null;
+  kind: WeatherKind;
+};
+function useLiveWeather() {
+  const fixture = useWinter(s => s.fixture);
+  const [snapshot, setSnapshot] = useState<LiveSnapshot | null>(null);
+  const [live, setLive] = useState<LiveWeather | null>();
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const refresh = () => fetch("/api/air-quality/live" + (fixture ? "?fixture=" + encodeURIComponent(fixture) : ""), { signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(10000)]) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        setSnapshot(Array.isArray(body?.stations) && Array.isArray(body?.zones) ? body : null);
+        const w = body?.weather;
+        if (!w || !Number.isFinite(w.windSpeed) || !Number.isFinite(w.windFrom)) return setLive(null);
+        const now = Date.now();
+        const hour = (body.fog?.hourly as { time: string; visibilityM: number | null; weatherCode: number | null }[] | undefined)
+          ?.filter((h) => Date.parse(h.time) <= now)
+          .at(-1);
+        setLive({
+          windFrom: w.windFrom,
+          windSpeed: w.windSpeed,
+          humidity: w.humidity ?? null,
+          visibilityM: hour?.visibilityM ?? null,
+          kind: weatherFromCode(hour?.weatherCode, w.precipitation ?? 0),
+        });
+      })
+      .catch(() => { if (!ctrl.signal.aborted) { setLive(null); setSnapshot(null); } });
+    void refresh();
+    const interval = setInterval(() => { if (!document.hidden) void refresh(); }, 15 * 60_000);
+    return () => {
+      ctrl.abort();
+      clearInterval(interval);
+    };
+  }, [fixture]);
+  return { live, snapshot };
+}
+const POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const compassPoint = (deg: number) => POINTS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+type WeatherMode = "live" | Exclude<WeatherKind, "clear">;
+const HINT_KEY = "clearair-street-hint";
+type Steer = { f?: number; r?: number; turn?: number };
+/** Moves while held, by mouse, touch or pen; stops on release or when the pointer is lost. */
+function HoldButton({ label, steer, next, children }: { label: string; steer: (s: Steer) => void; next: Steer; children: ReactNode }) {
+  const halt = () => steer({ f: 0, r: 0, turn: 0 });
+  return (
+    <button
+      className="ca-icon"
+      aria-label={label}
+      onKeyDown={(e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          if (!e.repeat) steer(next);
+        }
+      }}
+      onKeyUp={(e) => {
+        if (e.key === " " || e.key === "Enter") halt();
+      }}
+      onBlur={halt}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        steer(next);
+      }}
+      onPointerUp={halt}
+      onPointerCancel={halt}
+      onLostPointerCapture={halt}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {children}
+    </button>
+  );
+}
+
+const fullness = (s: NonNullable<CityPin["shelter"]>) =>
+  !s.lastNight ? "unknown" : s.lastNight.used >= s.capacity ? "full" : s.lastNight.used >= s.capacity * 0.85 ? "busy" : "space";
 
 export default function DistrictView(props: Props) {
   const { id, nav } = props;
@@ -55,10 +164,17 @@ export default function DistrictView(props: Props) {
   if (!pack || failed)
     return (
       <section className="ca-surface ca-warm">
-        <button className="ca-link" onClick={nav.back}>
-          <ArrowLeft size={16} />
-          {t.city.returnLabel}
-        </button>
+        {props.root ? (
+          <button className="ca-link" onClick={() => props.root?.openDistricts(id)}>
+            {t.city.switchDistrict}
+            <ChevronDown size={16} />
+          </button>
+        ) : (
+          <button className="ca-link" onClick={nav.back}>
+            <ArrowLeft size={16} />
+            {t.city.returnLabel}
+          </button>
+        )}
         <p role="status">{failed ? t.city.failed : t.city.loading}</p>
         {failed && (
           <button
@@ -77,25 +193,94 @@ export default function DistrictView(props: Props) {
   return <Viewer {...props} pack={pack} fail={() => setFailed(true)} />;
 }
 
-function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: StreetPack; fail: () => void }) {
+function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root }: Props & { pack: StreetPack; fail: () => void }) {
   const lang = useWinter((s) => s.lang),
     t = winterCopy(lang);
+  const [pack, setPack] = useState(initialPack);
+  const id = pack.id;
   const district = DISTRICTS.find((d) => d.id === id)!;
+  const low = root?.low(id);
+  const [travelName, setTravelName] = useState<string>();
+  const destination = useRef<HTMLSpanElement>(null);
   const localPins = useMemo(() => pins.filter((p) => p.district === id), [pins, id]);
   const first = localPins.find((p) => p.id === nav.screen.placeId);
   const [place, setPlace] = useState(first);
   const at = nav.screen.at;
   // Opened from Shelter, the city's place list may arrive after the scene: name the place once it does.
   const linked = place ? undefined : localPins.find((p) => p.id === nav.screen.placeId);
-  const [focus, setFocus] = useState(() =>
-    first
-      ? streetFocus(pack, localPoint(first.location, pack))
-      : at
-        ? streetFocus(pack, localPoint(at, pack))
-        : (gateFocus(pack) ?? streetFocus(pack)),
-  );
+
+  const [focus, setFocus] = useState(() => {
+    if (first) {
+      const [x,z] = localPoint(first.location, pack);
+      const gate = gateFocus(pack);
+      return gate && first.name === gate.name ? gate : { ...streetFocus(pack, [x,z]), x, z, name: first.name };
+    }
+    if (at) return streetFocus(pack, localPoint(at, pack));
+    // The map opens on a named street with a long sight line. Keep the landmark preview's destination.
+    return root ? streetFocus(pack) : (gateFocus(pack) ?? streetFocus(pack));
+  });
+  const [view, setView] = useState(() => ({point: streetLocation([focus.x, focus.z], pack), heading: 0}));
+  const [goal, setGoal] = useState<CityPin | null>(null);
   const [mode, setMode] = useState<CameraMode>("aerial");
-  const [night, setNight] = useState(false);
+  const [clean, setClean] = useState(false);
+  useEffect(() => {
+    const restore = (event: KeyboardEvent) => { if (event.key === "Escape") setClean(false); };
+    window.addEventListener("keydown",restore);
+    return () => window.removeEventListener("keydown",restore);
+  }, []);
+  const [night, setNight] = useState(delhiNight);
+  const [moving, setMoving] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const change = () => setMoving(!preference.matches);
+    preference.addEventListener("change", change);
+    return () => preference.removeEventListener("change", change);
+  }, []);
+  const { live, snapshot } = useLiveWeather();
+  const [readingTime,setReadingTime] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setReadingTime(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const [weatherMode, setWeatherMode] = useState<WeatherMode>("live");
+  const [showWind, setShowWind] = useState(true);
+  const [weatherOpen, setWeatherOpen] = useState(false);
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(HINT_KEY)) return;
+    } catch {
+      return;
+    }
+    const show = setTimeout(() => setHint(true), 900);
+    const hide = setTimeout(() => setHint(false), 6500);
+    return () => { clearTimeout(show); clearTimeout(hide); };
+  }, []);
+  const closeHint = () => {
+    setHint(false);
+    try {
+      localStorage.setItem(HINT_KEY, "1");
+    } catch {}
+  };
+  const sceneWeather: SceneWeather = {
+    kind: weatherMode === "live" ? (live?.kind ?? "clear") : weatherMode,
+    windFrom: live?.windFrom ?? 315,
+    windSpeed: live?.windSpeed ?? 1,
+    visibilityM: weatherMode === "live" ? cityVisibility(snapshot, readingTime) : null,
+    showWind: showWind && !!live && live.windSpeed > 0.2,
+  };
+  const renderer = useRef<ReturnType<typeof districtRenderer> | null>(null);
+  const weatherRef = useRef(sceneWeather);
+  const weatherKey = JSON.stringify(sceneWeather);
+  // Kept current before the scene effect below reads it, and handed to a live scene without a rebuild.
+  useEffect(() => {
+    weatherRef.current = JSON.parse(weatherKey);
+    renderer.current?.setWeather(weatherRef.current);
+  }, [weatherKey]);
+  const compass = useRef<HTMLSpanElement>(null);
+  // Ignore late district downloads after a manual jump or unmount.
+  const request = useRef(0);
+  const jump = useRef(false);
   // The search sheet is a history entry, so Back closes it and leaves the scene open.
   const picker = nav.screen.panel === "streets";
   const openPicker = () => nav.open("streets");
@@ -104,43 +289,109 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
   const [pin, setPin] = useState<CityPin | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const markerRoot = useRef<HTMLDivElement>(null);
+  // Every located shelter in the scene, this district's or a neighbour's, is built in 3D and labelled.
+  // DUSIB often gives several shelters (tents at one hospital gate) the same point: set them side by side.
+  const shelters = useMemo(() => {
+    const placed: { spot: CityPin; point: [number, number] }[] = [];
+    const origins: [number, number][] = [];
+    for (const spot of pins) {
+      if (!spot.shelter) continue;
+      const point = localPoint(spot.location, pack);
+      if (Math.hypot(point[0] - focus.x, point[1] - focus.z) >= 355) continue;
+      const twins = origins.filter((o) => Math.hypot(o[0] - point[0], o[1] - point[1]) < 12).length;
+      origins.push([point[0], point[1]]);
+      if (twins) {
+        const a = twins * 2.1;
+        point[0] += Math.cos(a) * 24;
+        point[1] += Math.sin(a) * 24;
+      }
+      placed.push({ spot, point });
+    }
+    return placed;
+  }, [pins, pack, focus]);
   const markers = useMemo(() => {
-    const local = localPins
-      .filter((p) => p !== place)
+    const local = pins
+      .filter((p) => p !== place && !p.shelter)
       .map((spot) => ({ spot, point: localPoint(spot.location, pack) }))
-      .filter(({ point }) => Math.hypot(point[0] - focus.x, point[1] - focus.z) < 240);
-    if (place) local.unshift({ spot: place, point: localPoint(place.location, pack) });
-    return local;
-  }, [place, localPins, pack, focus]);
-  const renderer = useRef<ReturnType<typeof districtRenderer> | null>(null);
+      .filter(({ point }) => Math.hypot(point[0] - focus.x, point[1] - focus.z) < 355);
+    if (place && !place.shelter) local.unshift({ spot: place, point: localPoint(place.location, pack) });
+    const distance = (p: [number, number]) => Math.hypot(p[0] - focus.x, p[1] - focus.z);
+    return [...local, ...shelters].sort((a, b) => Number(b.spot === place) - Number(a.spot === place)
+      || distance(a.point) - distance(b.point));
+  }, [place, pins, pack, focus, shelters]);
   const failRef = useRef(fail);
-  const previous = useRef<{ focus: Focus; pose: ReturnType<ReturnType<typeof districtRenderer>["pose"]> } | null>(null);
+  const lighting = useRef(night);
+  useEffect(() => () => {
+    request.current++;
+    renderer.current?.dispose();
+    renderer.current = null;
+  }, []);
   useEffect(() => {
-    const el = canvas.current!;
+    const buttons = markerRoot.current!.querySelectorAll<HTMLElement>(":scope > button");
+    const labels = markers.map(({ point, spot }, i) => ({
+      point, park: spot.kind === "park", element: buttons[i], lift: spot.shelter ? 21 : 3, keep: spot === place,
+    }));
+    const buildings = shelters.map(({ spot, point }) => ({ id: spot.id, point, section: spot.shelter!.section }));
     try {
-      const buttons = markerRoot.current!.querySelectorAll("button");
-      const r = districtRenderer(
-        el,
-        pack,
-        focus,
-        night,
-        failRef.current,
-        markers.map(({ point }, i) => ({ point, element: buttons[i] })),
-      );
+      const current = renderer.current;
+      if (current && lighting.current === night && !jump.current) {
+        current.replaceWorld(pack, focus, buildings, labels);
+        return;
+      }
+      const oldPose = jump.current ? undefined : current?.pose();
+      current?.dispose();
+      renderer.current = null;
+      jump.current = false;
+      lighting.current = night;
+      const r = districtRenderer(canvas.current!, pack, focus, night, failRef.current, labels, {
+        shelters: buildings,
+        weather: weatherRef.current,
+        compass: compass.current,
+        destination: destination.current,
+        onView(point, heading) { setView({point, heading}); },
+        onTravel(name) {
+          setGoal(null);
+          setTravelName(name);
+          setHint(false);
+        },
+        onRecenter(at, from) {
+          const token = ++request.current;
+          const location = streetLocation(at, from);
+          const nextId = districtAt(location).id;
+          const arrive = (next: StreetPack) => {
+            if (token !== request.current) return;
+            const [x, z] = localPoint(location, next);
+            const road = streetFocus(next, [x, z]);
+            // Preserve the exact camera centre, including parks and other off-road points.
+            setPack(next);
+            const gate = gateFocus(next);
+            setFocus(gate && Math.hypot(gate.x - x, gate.z - z) < 125 ? gate : { ...road, x, z });
+            setPlace(undefined);
+            setTravelName(road.name);
+          };
+          if (nextId === from.id) arrive(from);
+          else void loadStreetPack(nextId).then(arrive, () => arrive(from));
+        },
+      });
       renderer.current = r;
-      if (previous.current?.focus === focus) r.restore(previous.current.pose);
-      else r.move("aerial");
-      return () => {
-        previous.current = { focus, pose: r.pose() };
-        r.dispose();
-        renderer.current = null;
-      };
+      if (oldPose) r.restore(oldPose);
+      else r.move("aerial", true);
     } catch {
       failRef.current();
     }
-  }, [pack, focus, night, markers]);
+  }, [pack, focus, night, markers, shelters, place]);
+  useEffect(() => {
+    renderer.current?.setMotion(moving);
+  }, [moving, pack, focus, night, markers, shelters]);
+  const steer = useCallback((next: Steer) => renderer.current?.steering(next), []);
+  const kind = sceneWeather.kind;
+  const windKmh = live ? Math.round(live.windSpeed * 3.6) : null;
 
   function choose(f: Focus, spot?: CityPin) {
+    request.current++;
+    setGoal(null);
+    jump.current = true;
+    setTravelName(undefined);
     setFocus(f);
     setMode("aerial");
     setPlace(spot);
@@ -148,51 +399,184 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
     setPin(null);
   }
   function viewPin(spot: CityPin) {
-    choose(streetFocus(pack, localPoint(spot.location, pack)), spot);
+    if (picker) nav.back();
+    setPin(null);
+    setHint(false);
+    setMode("aerial");
+    setGoal(spot);
+    const [x,z] = localPoint(spot.location, pack);
+    const gate = gateFocus(pack);
+    if (gate && spot.name === gate.name && Math.hypot(x - focus.x, z - focus.z) < 140) {
+      setFocus(gate);
+    }
+    renderer.current?.visit(spot.location);
   }
   return (
-    <section className={"ca-streets" + (night ? " is-night" : "")} lang={lang}>
+    <section className={"ca-streets" + (night ? " is-night" : "") + (clean ? " is-clean" : "")} lang={lang}>
       <canvas ref={canvas} aria-hidden />
-      <div ref={markerRoot}>
-        {markers.map(({ spot }) => (
-          <button key={spot.id} className="ca-map-marker" aria-label={spot.name} onClick={() => setPin(spot)} hidden>
-            {spot.shelter ? <BedDouble size={20} /> : <Building2 size={20} />}
-          </button>
-        ))}
+      <span className="ca-destination-dot" ref={destination} hidden aria-hidden />
+      <div ref={markerRoot} className="ca-place-markers">
+        {markers.map(({ spot }) =>
+          spot.shelter ? (
+            <button
+              key={spot.id}
+              className={"ca-shelter-tag is-" + fullness(spot.shelter) + (spot === place ? " is-current" : "")}
+              onClick={() => setPin(spot)}
+              hidden
+            >
+              <BedDouble size={16} aria-hidden />
+              <span>
+                <strong>{spot.name}</strong>
+                <small>
+                  {spot.shelter.lastNight
+                    ? t.city.bedsShort(spot.shelter.lastNight.used, spot.shelter.capacity)
+                    : t.section[spot.shelter.section]}
+                </small>
+              </span>
+            </button>
+          ) : (
+            <button key={spot.id} className="ca-shelter-tag ca-place-tag" aria-label={spot.name} onClick={() => setPin(spot)} hidden>
+              <PlaceIcon spot={spot} /><span><strong>{spot.name}</strong>
+                <PlaceReading spot={spot} snapshot={snapshot} now={readingTime} lang={lang}/>
+              </span>
+            </button>
+          ),
+        )}
       </div>
       <div className="ca-street-head ca-surface">
         <div className="ca-street-title">
-          <button id="ca-street-back" className="ca-link" onClick={nav.back}>
-            <ArrowLeft size={18} />
-            {t.city.returnLabel}
-          </button>
-          <h1>{place?.name || linked?.name || focus.name || t.city.local}</h1>
+          {root ? (
+            <button id="ca-street-district" className="ca-district-switch" onClick={() => root.openDistricts(id)} aria-label={`${t.districtName(district)}, ${t.city.switchDistrict}`}>
+              <span>{t.districtName(district)}</span>
+              <ChevronDown size={17} aria-hidden />
+            </button>
+          ) : (
+            <button id="ca-street-back" className="ca-link" onClick={nav.back}>
+              <ArrowLeft size={18} />
+              {t.city.returnLabel}
+            </button>
+          )}
+          <h1>{goal && distanceKm(view.point, goal.location) <= 0.035 ? goal.name : (travelName ?? (place?.name || linked?.name || focus.name)) || t.city.local}</h1>
+          {low != null && <strong className="ca-street-low">{t.tonight(low)}</strong>}
         </div>
         <button id="ca-street-search" className="ca-street-search" onClick={openPicker}>
           <Search size={17} aria-hidden />
           {t.city.searchIn(t.districtName(district))}
         </button>
       </div>
-      {tools && (
-      <div id="ca-scene-tools" className="ca-scene-tools ca-surface">
-        <button className="ca-icon" aria-label={night ? t.city.day : t.city.night} onClick={() => setNight(!night)}>
-          {night ? <Sun size={20} /> : <Moon size={20} />}
-        </button>
+      <div className="ca-zoom-pad ca-surface">
         <button className="ca-icon" aria-label={t.city.zoomIn} onClick={() => renderer.current?.zoom(0.72)}>
           <Plus size={20} />
         </button>
         <button className="ca-icon" aria-label={t.city.zoomOut} onClick={() => renderer.current?.zoom(1.4)}>
           <Minus size={20} />
         </button>
+      </div>
+      {tools && (
+      <div id="ca-scene-tools" className="ca-scene-tools ca-surface">
+        <button className="ca-icon" title={lang === "hi" ? "नियंत्रण छिपाएँ" : "Hide controls"} aria-label={lang === "hi" ? "नियंत्रण छिपाएँ" : "Hide controls"} onClick={() => { setClean(true); setTools(false); closeHint(); }}>
+          <Maximize2 size={18}/>
+        </button>
+        <button className="ca-icon" aria-label={night ? t.city.day : t.city.night} onClick={() => setNight(!night)}>
+          {night ? <Sun size={20} /> : <Moon size={20} />}
+        </button>
         <button className="ca-icon" aria-label={t.city.rotate} onClick={() => renderer.current?.rotate(Math.PI / 4)}>
           <RotateCw size={19} />
         </button>
-        <button className="ca-icon" aria-label={t.city.reset} onClick={() => renderer.current?.move(mode)}>
+        <button className="ca-icon" aria-label={t.city.reset} onClick={() => renderer.current?.move(mode, true)}>
           <LocateFixed size={19} />
         </button>
       </div>
       )}
+      {clean && <button className="ca-restore ca-icon ca-surface" aria-label={lang === "hi" ? "नियंत्रण दिखाएँ" : "Show controls"} onClick={() => setClean(false)}><Minimize2 size={18}/></button>}
+      <div className="ca-scene-hud ca-surface">
+        <button className="ca-compass" onClick={() => renderer.current?.faceNorth()} aria-label={t.city.faceNorth}>
+          <span ref={compass} className="ca-compass-rose" aria-hidden>
+            <b>N</b>
+            {showWind && live && live.windSpeed > 0.2 && (
+              <i className="ca-compass-wind" style={{ transform: `rotate(${live.windFrom + 180}deg)` }} />
+            )}
+          </span>
+        </button>
+        <div className="ca-hud-text">
+          <span>
+            <Wind size={14} aria-hidden />
+            {live ? (live.windSpeed < 0.3 ? t.city.calm : t.city.windFrom(compassPoint(live.windFrom), windKmh!)) : live === null ? t.city.weatherUnavailable : t.loading}
+          </span>
+          {weatherMode === "live" && <span>© OpenStreetMap · {pack.date}</span>}
+          {weatherMode !== "live" && <span className="ca-preview-tag">{t.city.preview}</span>}
+        </div>
+        <button className="ca-icon" aria-expanded={weatherOpen} aria-controls={weatherOpen ? "ca-weather" : undefined} aria-label={t.city.weather} onClick={() => {
+            setWeatherOpen(!weatherOpen);
+            setTools(false);
+          }}>
+          {kind === "snow" ? <Snowflake size={19} /> : kind === "hail" ? <CloudHail size={19} /> : kind === "rain" ? <CloudRain size={19} /> : <CloudSun size={19} />}
+        </button>
+      </div>
+      {weatherOpen && (
+        <div id="ca-weather" className="ca-weather ca-surface" role="group" aria-label={t.city.weather}>
+          <div className="ca-cold-head">
+            <strong>{t.city.weather}</strong>
+            <button className="ca-icon" aria-label={t.city.close} onClick={() => setWeatherOpen(false)}>
+              <X size={17} />
+            </button>
+          </div>
+          {(
+            [
+              ["live", <CloudSun key="l" size={17} />, t.city.liveWeather(live ? t.city.kind[live.kind] : null)],
+              ["rain", <CloudRain key="r" size={17} />, t.city.kind.rain],
+              ["hail", <CloudHail key="h" size={17} />, t.city.kind.hail],
+              ["snow", <Snowflake key="s" size={17} />, t.city.kind.snow],
+            ] as const
+          ).map(([value, icon, label]) => (
+            <button key={value} className="ca-row" aria-pressed={weatherMode === value} onClick={() => setWeatherMode(value)}>
+              {icon}
+              <span className="flex-1">{label}</span>
+            </button>
+          ))}
+          <p className="ca-note">{t.city.weatherNote}</p>
+          <label className="ca-row ca-toggle">
+            <Wind size={17} aria-hidden />
+            <span className="flex-1">{t.city.windStreaks}</span>
+            <input type="checkbox" checked={showWind} onChange={(e) => setShowWind(e.target.checked)} />
+          </label>
+          <p className="ca-note">Open-Meteo · {t.city.windNote}</p>
+        </div>
+      )}
+      <div className="ca-move-pad" role="group" aria-label={t.city.move}>
+        <HoldButton label={t.city.turnLeft} steer={steer} next={{ turn: -1 }}>
+          <RotateCcw size={18} />
+        </HoldButton>
+        <HoldButton label={t.city.forward} steer={steer} next={{ f: 1 }}>
+          <ArrowUp size={19} />
+        </HoldButton>
+        <HoldButton label={t.city.turnRight} steer={steer} next={{ turn: 1 }}>
+          <RotateCw size={18} />
+        </HoldButton>
+        <HoldButton label={t.city.left} steer={steer} next={{ r: -1 }}>
+          <ChevronLeft size={20} />
+        </HoldButton>
+        <HoldButton label={t.city.backward} steer={steer} next={{ f: -1 }}>
+          <ArrowDown size={19} />
+        </HoldButton>
+        <HoldButton label={t.city.right} steer={steer} next={{ r: 1 }}>
+          <ChevronRight size={20} />
+        </HoldButton>
+      </div>
+      {hint && (
+        <div className="ca-nav-hint ca-surface" role="status">
+          <Navigation2 size={18} aria-hidden />
+          <p>{t.city.navHint}</p>
+          <button className="ca-icon" aria-label={t.city.close} onClick={closeHint}>
+            <X size={17} />
+          </button>
+        </div>
+      )}
+      <Conditions view={view} forecasts={forecasts} snapshot={snapshot} lang={lang} test={test} />
       <div className="ca-scene-bottom">
+        <Journey view={view} pins={pins} goal={goal} visit={viewPin} inspect={setPin} clear={() => { renderer.current?.stop(); setGoal(null); }}
+          test={test} lang={lang} snapshot={snapshot} now={readingTime} date={pack.date} note={t.city.sceneNote}
+          districtShelters={() => { void useWinter.getState().loadDistrict(id); nav.go({ tab: "shelter" }); }} />
         <div className="ca-street-modes ca-surface">
           <button
             aria-pressed={mode === "aerial"}
@@ -214,28 +598,17 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
             <View size={17} />
             {t.city.street}
           </button>
-          <button aria-pressed={tools} aria-controls="ca-scene-tools" onClick={() => setTools(!tools)}>
+          <button id="ca-motion" aria-label={moving ? t.city.pause : t.city.play} title={moving ? t.city.pause : t.city.play} onClick={() => setMoving(!moving)}>
+            {moving ? <Pause size={17} /> : <Play size={17} />}
+            <span>{moving ? t.city.pause : t.city.play}</span>
+          </button>
+          <button aria-pressed={tools} aria-controls={tools ? "ca-scene-tools" : undefined} onClick={() => {
+              setTools(!tools);
+              setWeatherOpen(false);
+            }}>
             <SlidersHorizontal size={17} />
             {t.city.tools}
           </button>
-        </div>
-        <div className="ca-street-info ca-surface">
-          <p>{t.city.sceneNote}</p>
-          <div className="ca-cold-head">
-            <span>© OpenStreetMap · {pack.date}</span>
-            <button
-              id="ca-street-shelters"
-              className="ca-link"
-              onClick={() => {
-                void useWinter.getState().loadDistrict(id);
-                nav.go({ tab: "shelter" });
-              }}
-            >
-              <BedDouble size={15} />
-              {t.city.sheltersHere}
-              <ChevronRight size={14} />
-            </button>
-          </div>
         </div>
       </div>
       {picker && !pin && (
@@ -250,7 +623,7 @@ function Viewer({ id, pack, pins, nav, age, test, fail }: Props & { pack: Street
           test={test}
         />
       )}
-      {pin && <CityPinCard pin={pin} age={age} test={test} close={() => setPin(null)} show={() => viewPin(pin)} />}
+      {pin && <CityPinCard pin={pin} age={age} test={test} close={() => setPin(null)} show={() => viewPin(pin)} reading={<PlaceReading spot={pin} snapshot={snapshot} now={readingTime} lang={lang} detail/>} />}
     </section>
   );
 }

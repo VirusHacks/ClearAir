@@ -171,8 +171,6 @@ public final class AeroscopeModel {
     public internal(set) var winter: WinterAnswer?
     public internal(set) var checkIn = CheckInMachine()
     public internal(set) var showColdNudge = false
-    public internal(set) var checkInNoContacts = false
-    public internal(set) var checkInRateLimited = false
     public internal(set) var confirmedContacts: Int?
     @ObservationIgnored var coldTracker = ColdTracker()
     @ObservationIgnored var safetyFix: LocationFix?
@@ -1177,6 +1175,14 @@ public final class AeroscopeModel {
             if trip?.isOngoing == true { await endTrip() }
             commute = nil
             answer = nil
+            answerFailed = false
+            winter = nil
+            safetyFix = nil
+            movedAnchor = nil
+            lastMovedAt = nil
+            confirmedContacts = nil
+            checkIn = CheckInMachine()
+            showColdNudge = false
             recentTrips = []
             deps.store.remove(key: "clearair.plan")
             deps.store.remove(key: Keys.recentTrips)
@@ -1291,7 +1297,7 @@ extension AeroscopeModel {
         guard plannerOnly, !started else { return }
         started = true
         deps.location.onUpdate = { [weak self] fix in
-            guard let self else { return }
+            guard let self, self.commute != nil else { return }
             self.noteFix(fix)
             guard self.trip?.phase == .active else { return }
             self.sampleCommute(index: self.answer?.nearest(fix.point))
@@ -1319,8 +1325,6 @@ extension AeroscopeModel {
             guard id == refreshID else { return }
             answer = fresh
             answerFailed = false
-            // The cold where you are travels with the trip answer.
-            await refreshWinter()
             if trip?.phase == .active {
                 if commute.fixture == nil { deps.location.requestFix() }
                 else { sampleCommute(index: Int(trip?.lastSample?.zoneId ?? "") ?? 0) }
@@ -1331,6 +1335,8 @@ extension AeroscopeModel {
             answerFailed = true
             sampleCommute(index: nil)
         }
+        // A routing outage should not block the independent winter forecast.
+        await refreshWinter()
     }
 
     public func startCommute() {

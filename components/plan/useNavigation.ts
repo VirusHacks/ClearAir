@@ -22,6 +22,7 @@ export type Screen = {
   /** A point to open the district scene at, such as a trip's destination. */
   at?: { lat: number; lon: number };
   hour?: number;
+  scenario?: "later" | "clean";
   trigger?: string;
 };
 const home: Screen = { tab: "home" };
@@ -68,7 +69,7 @@ export function useNavigation(onLeave: () => void) {
   }
   function open(panel: Panel, saving?: Place) {
     const active=current.current;
-    go({ tab: active.tab, district: active.district, placeId: active.placeId, at: active.at, panel, saving }, !!(active.panel || active.pick));
+    go({ tab: active.tab, overview: active.overview, district: active.district, placeId: active.placeId, at: active.at, panel, saving }, !!(active.panel || active.pick));
   }
   function finish() {
     const screen = current.current;

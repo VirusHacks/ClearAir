@@ -1,26 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { ArrowRight, Menu, X, Wind } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { SimulationLink } from "./SimulationLink";
 
 export const NAV_LINKS = [
-  { id: "overview", label: "Overview" },
-  { id: "how-it-works", label: "How it works" },
-  { id: "technology", label: "Technology" },
-  { id: "impact", label: "Impact" },
+  { id: "overview", label: "Air quality" },
+  { id: "trips", label: "Plan a trip" },
+  { id: "explore", label: "Map" },
+  { id: "watch", label: "Apple Watch" },
+  { id: "shelters", label: "Shelters" },
 ] as const;
 
 export function Wordmark() {
   return (
     <span className="lp-wordmark">
-      <svg width="22" height="22" viewBox="0 0 26 26" aria-hidden>
-        <circle cx="13" cy="13" r="11.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M5 15.5c2.4-2.6 4.6-2.6 7 0s4.6 2.6 7 0" fill="none" stroke="var(--cyan)" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M7 10.5c2-2 4-2 6 0s4 2 6 0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" opacity="0.5" />
-      </svg>
-      AURA
+      <Wind size={26} aria-hidden /> ClearAir
     </span>
   );
 }
@@ -101,7 +96,7 @@ export function SiteNav() {
     <>
       <header className="lp-nav" data-scrolled={scrolled || undefined} data-tone={dark ? "dark" : "light"}>
         <nav aria-label="Main" className="lp-container lp-nav__inner">
-          <a href="#top" aria-label="Aura, back to top">
+          <a href="#top" aria-label="ClearAir, back to top">
             <Wordmark />
           </a>
           <div className="lp-nav__links">
@@ -111,15 +106,15 @@ export function SiteNav() {
               </a>
             ))}
           </div>
-          <SimulationLink className="lp-btn lp-btn--primary lp-btn--sm lp-nav__cta">
-            Open live map
-          </SimulationLink>
+          <a href="/app" className="lp-btn lp-btn--primary lp-btn--sm lp-nav__cta">
+            Open app
+          </a>
           <button
             ref={toggleRef}
             type="button"
             className="lp-nav__toggle"
             aria-expanded={open}
-            aria-controls="lp-menu"
+            aria-controls={open ? "lp-menu" : undefined}
             onClick={() => setOpen(true)}
           >
             Menu <Menu size={20} aria-hidden />
@@ -154,9 +149,9 @@ export function SiteNav() {
                 </a>
               ))}
             </div>
-            <SimulationLink className="lp-btn lp-btn--primary" style={{ marginTop: "auto" }} onClick={() => setOpen(false)}>
-              Open live map <ArrowRight size={18} aria-hidden />
-            </SimulationLink>
+            <a href="/app" className="lp-btn lp-btn--primary" style={{ marginTop: "auto" }} onClick={() => setOpen(false)}>
+              Open app <ArrowRight size={18} aria-hidden />
+            </a>
           </motion.div>
         )}
       </AnimatePresence>

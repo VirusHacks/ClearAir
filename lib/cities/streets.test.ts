@@ -43,3 +43,29 @@ it("frames the mapped monument only in New Delhi, retaining a real road for the 
   expect(gateFocus(read("new-delhi"))?.name).toBe("India Gate");
   expect(gateFocus(read("east-delhi"))).toBeNull();
 });
+
+it("keeps Shahi Road open where a mapped footprint crosses its traffic lanes", async () => {
+  const { LotGrid, rectangle } = await import("./lots");
+  const pack = JSON.parse(gunzipSync(readFileSync("public" + districtFile("south-west-delhi"))).toString()) as StreetPack;
+  const f = streetFocus(pack, undefined, "shahi road");
+  const local = (line: number[]) => line.map((v, i) => v - (i % 2 ? f.z : f.x));
+  const lanes = new LotGrid(80);
+  for (const [, name, line] of pack.roads) if (name === f.name) lanes.blockLine(local(line), 5);
+  const crossing = pack.buildings.map(([, p]) => local(p)).find(p => p.some((x, i) => i % 2 === 0 && Math.hypot(x, p[i + 1]) < 2));
+  expect(crossing).toBeDefined();
+  expect(lanes.overlaps(crossing!)).toBe(true);
+  const frontage = rectangle(-10 * Math.sin(f.angle), 10 * Math.cos(f.angle), 12, 8, f.angle);
+  expect(lanes.overlaps(frontage)).toBe(false);
+  expect(lanes.claim(-10 * Math.sin(f.angle), 10 * Math.cos(f.angle), 12, 8, f.angle)).toBe(true);
+});
+
+it("keeps the camera at the same location when changing district origins", async () => {
+  const { streetLocation } = await import("./streets");
+  const packs = ["new-delhi", "south-west-delhi"].map(id =>
+    JSON.parse(gunzipSync(readFileSync("public" + districtFile(id))).toString()) as StreetPack);
+  const location = streetLocation([332.5, -808.3], packs[0]);
+  const inNext = localPoint(location, packs[1]);
+  const returned = localPoint(streetLocation(inNext, packs[1]), packs[0]);
+  expect(returned[0]).toBeCloseTo(332.5);
+  expect(returned[1]).toBeCloseTo(-808.3);
+});

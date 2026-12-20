@@ -17,7 +17,16 @@ struct CheckInView: View {
                     ProgressView()
                     Text("Alerting your contacts…").font(.headline)
                 case .sent(_, let count):
-                    sent(count: count)
+                    Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(.green)
+                    Text(count == 1 ? "Alert sent to 1 contact" : "Alert sent to \(count) contacts").font(.headline)
+                    helplines
+                    Button("Done") { model.dismissCheckIn() }
+                case .notSent(let failure):
+                    Image(systemName: "exclamationmark.triangle.fill").font(.title2).foregroundStyle(.orange)
+                    Text("Alert not sent").font(.headline)
+                    Text(explanation(failure)).font(.footnote).multilineTextAlignment(.center)
+                    helplines
+                    Button("Done") { model.dismissCheckIn() }
                 case .failed:
                     Image(systemName: "wifi.exclamationmark").font(.title2).foregroundStyle(.orange)
                     Text("Not sent yet").font(.headline)
@@ -42,33 +51,27 @@ struct CheckInView: View {
                 let left = max(0, Int(deadline.timeIntervalSince(context.date).rounded(.up)))
                 Text("\(left)")
                     .font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit()
-                    .accessibilityLabel("\(left) seconds until your contacts are alerted")
+                    .accessibilityLabel("\(left) seconds until ClearAir tries to send an alert")
                     .onChange(of: left) { _, value in
                         if value > 0, value % 10 == 0 { WKInterfaceDevice.current().play(.notification) }
                         if value == 0 { Task { await model.safetyTick() } }
                     }
             }
-            Text("Then your contacts get an alert.").font(.caption2).foregroundStyle(.secondary)
+            Text("Then ClearAir tries to alert your contacts.").font(.caption2).foregroundStyle(.secondary)
             Button { model.imOK() } label: { Label("I'm OK", systemImage: "checkmark").frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent).tint(.green)
             Button(role: .destructive) { Task { await model.sendHelp() } } label: { Label("Get help", systemImage: "exclamationmark.bubble").frame(maxWidth: .infinity) }
         }
     }
 
-    @ViewBuilder private func sent(count: Int) -> some View {
-        if model.checkInRateLimited {
-            Text("An alert was just sent").font(.headline)
-        } else if model.checkInNoContacts {
-            Image(systemName: "person.crop.circle.badge.exclamationmark").font(.title2).foregroundStyle(.orange)
-            Text("No confirmed contacts").font(.headline)
-            Text("Add them on your phone: Me → Emergency contacts.").font(.caption2).multilineTextAlignment(.center)
-        } else {
-            Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(.green)
-            Text(count == 1 ? "1 contact alerted" : "\(count) contacts alerted").font(.headline)
-            Text("They got the time and your last location.").font(.caption2).multilineTextAlignment(.center)
+    private func explanation(_ failure: AlertFailure) -> String {
+        switch failure {
+        case .rateLimited: "The alert limit has been reached. Use the call buttons below."
+        case .noContacts: "No confirmed contacts. Add one on your phone in Settings → Emergency contacts."
+        case .unavailable: "The alert service is unavailable. Use the call buttons below."
+        case .signInRequired: "Pair your watch again to send alerts. You can still call for help."
+        case .undelivered: "No contact could be reached. Use the call buttons below."
         }
-        helplines
-        Button("Done") { model.dismissCheckIn() }
     }
 
     private var helplines: some View {

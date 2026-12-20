@@ -62,7 +62,7 @@ export function fogText(f: FogResult): string {
     case "fog":
       return `Fog${until}: take care on roads`;
     case "clear":
-      return "No fog in the forecast for your trip";
+      return "No fog expected";
     case "unknown":
       return "Fog forecast unavailable";
   }
@@ -89,7 +89,7 @@ export function schoolText(activity: SchoolActivity | null): string {
 
 export const SCHOOL_NOTE = "Delhi's GRAP orders override this when they are in force.";
 
-// ---------------------------------------------------------------- Reasons ("Why?")
+// ---------------------------------------------------------------- Reasons ("Details")
 
 export const reasons = {
   air(worst: AqiSummary, average: AqiSummary, minutes: number, evidence: EvidenceLevel, forecastFor: Date | null): string {
@@ -137,7 +137,7 @@ export const reasons = {
   metroWalkOnly: "Both ends are nearest the same metro station (or none is known), so this trip is a walk.",
 };
 
-// ---------------------------------------------------------------- Sources ("Why?")
+// ---------------------------------------------------------------- Sources ("Details")
 
 export const SOURCE_TEXT = {
   metro: "Delhi metro stations (OpenStreetMap)",
@@ -150,9 +150,9 @@ export const SOURCE_TEXT = {
 
 export const MAP_TEXT = {
   /** Shown instead of the 3D map when this browser cannot draw it. */
-  unavailable: "The 3D map of Delhi can't be shown in this browser.",
+  unavailable: "Map unavailable in this browser.",
   /** Screen-reader heading for the map screen. */
-  heading: "ClearAir: a 3D map of central Delhi",
+  heading: "Central Delhi map",
   from: "From",
   to: "To",
   loading: "Loading your trip…",
@@ -257,8 +257,8 @@ export const PHONE = {
   chooseTo: "Tap the map or choose a destination.",
   outside: "This map covers central Delhi. Choose a point inside the map.",
   unknown: "No reliable reading", offline: "Air data unavailable", retry: "Try again",
-  noMap: "3D view unavailable. Choose places from the list.",
-  why: "Why?", details: "Why this answer?", close: "Close", stations: "Stations used",
+  noMap: "Map unavailable. Choose from the list.",
+  why: "Details", details: "Trip details", close: "Close", stations: "Stations used",
   reasons: "How we worked it out", sources: "Sources and credits", forecast: "Forecast",
   area: "These readings describe the surrounding area. They can’t distinguish individual streets.",
   none: "No recent station readings cover this trip.",
@@ -311,22 +311,22 @@ export function schoolWindow(now: string) {
 
 export const JOURNEY = {
   controls: "Controls", time: "Air at another time", timeNote: "Playback pauses while you choose a time.",
-  winter: "Winter mist", mistNote: "Winter illustration · 100 m visibility",
+  winter: "Winter mist", mistNote: "Mist preview · 100 m visibility",
   preview: "Preview my journey", loading: "Finding mapped streets…", exit: "Back to trip",
   error: "No connected street preview here. Try two different places in central Delhi.",
   street: "Street", follow: "Follow", above: "Aerial", rail: "Metro overview",
   play: "Play", pause: "Pause", replay: "Replay", speed: "Playback speed", seek: "Journey progress",
-  estimate: "Estimated streets · illustrative scenery", road: "Central Delhi", view: "Camera view",
-  sample: "Nearest trip sample", worst: "Trip worst",
+  estimate: "Estimated route", road: "Central Delhi", view: "Camera view",
+  sample: "Air along the route", worst: "Highest AQI",
   layers: "How to show the air", natural: "Natural", particles: "Particles", aqiLayer: "AQI",
   naturalNote: "Haze follows PM2.5 on your trip. How it really looks depends on light and weather.",
-  particlesNote: "Particles are illustrative: more of them means more PM2.5, not a count.",
+  particlesNote: "More dots mean more fine dust.",
   aqiNote: "The path is coloured by the trip reading nearest each street.",
   gap: "No reading near this street", noReading: "No reliable reading here",
   worstHere: "Trip worst · this street is away from the planned line",
-  mode: (name: string) => `${name} · preview`, metro: "Metro · schematic between stations",
-  back: "Back to trip",
-  note: "This preview follows nearby mapped streets. The trip planner estimates its route separately. Air comes from the nearest trip sample or the trip’s worst reading where the paths diverge. Use a navigation app for directions.",
+  mode: (name: string) => name, metro: "Metro · approximate route",
+  back: "Back to forecast",
+  note: "The route is an estimate. Where readings are missing, we show the worst air on your trip. Use a navigation app for directions.",
 };
 
 export function glanceText(a: TripAnswer) {
@@ -346,9 +346,15 @@ export const WATCH = {
   help: "Open ClearAir on your watch and enter the code it shows. Approve only your own watch.",
   privacy: "Your watch saves this trip’s rounded pins and travel mode, nothing else.",
   steps: ["Open ClearAir on your Apple Watch.", "If it already has a trip: Settings → Replace trip.", "Enter the code your watch shows below."],
-  manage: "Reminders, the weekly summary and Disconnect are in the watch’s Settings. Disconnecting removes the trip and its history from the watch.",
+  manage: "On your watch, set reminders in Settings. See Trip → This week for your summary. Disconnecting clears your trip history.",
   gps: "Choose a starting pin first. Your device location can’t be sent to the watch.",
   choose: "Choose starting pin", email: "Email", password: "Password",
+  create: "Create account", confirm: "Confirm email", sendCode: "Send confirmation code",
+  accountCode: "Email confirmation code", back: "Back to sign-in", resend: "Resend email code",
+  sent: "Enter the code from your email here. You’ll use your watch code after signing in.",
+  verified: "Email confirmed. Sign in and enter your watch code to send the trip.",
+  passwordHelp: "Use at least 10 characters with uppercase and lowercase letters and a number.",
+  accountError: "Couldn’t complete this step. Check your connection and try again.",
   done: "Approved. Check your watch for the trip.", working: "Connecting…",
   failed: "Check your sign-in and watch code, then try again.",
   offline: "Watch pairing needs the ClearAir API. Check the server connection.",
@@ -357,21 +363,21 @@ export const WATCH = {
 export const HOME = {
   navigation: "Main navigation", plan: "Plan a trip",
   privacy: "We round your location before sending it and never save it.",
-  again: "Your last start was private. Use your location again or choose a place.",
+  again: "Use your location again or choose a place.",
   outside: "You’re outside central Delhi. Choose a starting point from the list.",
   timeout: "Location took too long. Choose a starting point below or try again.",
   edit: "Edit trip",
-  refresh: "Refresh", preview: "Preview in 3D", recenter: "Recenter", list: "Places",
+  refresh: "Refresh", preview: "Preview", recenter: "Recenter", list: "Places",
   checked: "Checked",
   offline: "You’re offline", reconnect: "Reconnect to check this trip. You can still edit your plan.",
   failure: "We couldn’t reach the trip service. Check your connection and try again.",
   missing: "There isn’t enough recent data for air quality advice. You can check again or edit your trip.",
   local: "On this device", watch: "Apple Watch",
-  storage: "This browser remembers your manual pins, saved places, recent public places, travel mode and departure time. Your searches, device location and answers aren’t saved.",
+  storage: "This browser saves your pins, places, travel mode and departure time. It doesn’t save searches, GPS location or trip advice.",
   remove: "Remove local data", confirm: "Remove data", removed: "Your plan and saved places were removed.",
   warning: "Remove this plan, saved places and recent places from this browser? This won’t change a paired watch or your emergency contacts.",
-  separate: "Your watch pairing and emergency contacts live with your account, not in this browser. Manage them above.",
-  watchHint: "Plan a trip first to send it to your watch.",
+  separate: "Your watch and emergency contacts stay linked to your account.",
+  watchHint: "Choose a start and destination first. Then return here to connect your watch.",
   loadingMap: "Loading the Delhi map…",
   savedHint: "Choose a destination to save it for next time.",
   from: "From", to: "To", india: "IST",
@@ -390,11 +396,11 @@ export const PLACES = {
   rename:"Rename", remove:"Remove", undo:"Undo", deleted:"Removed from this device.", label:"Place name",
   recent:"Recent places", clearRecent:"Clear recent places", noRecent:"Places you select from search appear here.",
   hint:"Choose a manual start or destination to save.", customHint:"Give this place a name",
-  duplicate:"Use a different name for each place.", choose:"Which place?", 
+  duplicate:"Use a different name for each place.", choose:"Which place?",
   landmark:"Landmark", metro:"Metro station", swap:"Swap places", clear:"Clear search",
   search:"Search places or metro stations", none:"No places found", try:"Try a landmark, a metro station or another spelling.",
   pilot:"Only central Delhi is covered. Search stays on this device.",
-  outline:"The dashed outline marks the pilot area.", 
+  outline:"Stay inside the dashed line.",
   privateSwap:"Your device location can’t become a destination. Choose a place for To.",
   show:"Show trip", chooseFrom:"Choose where to start", chooseTo:"Choose where to go",
   expired:"That departure has passed. Showing the trip for leaving now.",
@@ -406,7 +412,7 @@ export const COMPARE = {
   error:"We couldn’t check this option. Your current plan is unchanged.",
   expired:"This departure has passed. Choose a new time.", same:"Choose a different departure.",
   total:"Trip time", open:"In the open", air:"Trip AQI", fog:"Visibility forecast", evidence:"Evidence",
-  routing:"Route and time", 
+  routing:"Route and time",
   visibility:(metres:number)=>metres>=1000?`${Number((metres/1000).toFixed(1))} km`:`${metres} m`, noForecast:"No visibility forecast", minutes:(value:number)=>`${value} min`,
   checked:(time:string)=>`Checked ${clock(new Date(time))} IST`,
   change:"Choose an option", locked:"Current trip unavailable. Refresh it and try again.",
@@ -451,12 +457,12 @@ export function whatIfVerdictText(v: WhatIfVerdict, label: string, savedMinutes:
 
 /** The Trip screen's own labels (UX release 2). */
 export const TRIP = {
-  coverage: "Central Delhi coverage", check: "Check my trip", onMap: "Choose on map", edit: "Edit",
+  coverage: "Central Delhi", check: "Check my trip", onMap: "Choose on map", edit: "Edit",
   compare: "Compare options", forecastMap: "View forecast on map",
 };
 
 export const HISTORY = {
-  where: "Trips are recorded only when you start and finish them on Apple Watch. Your 7-day summary stays on the watch: Trip → This week.",
+  where: "Send a planned trip to your watch to check the air and get reminders to warm up.",
 };
 
 export const SHARE = {

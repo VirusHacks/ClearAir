@@ -1,7 +1,35 @@
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { Focus, StreetPack } from "@/lib/cities/streets";
-import { buildDistrict, disposeDistrict } from "./scene";
+import { streetFocus, localPoint, streetLocation, type Focus, type StreetPack } from "@/lib/cities/streets";
+import { groundPoint, tapTracker, viewFog, zoomPose } from "./navigation";
+import { buildDistrict, disposeDistrict, type ShelterPoint } from "./scene";
+import { winterLife } from "./winter";
+import { weatherLayer, windVector, type WeatherKind, type Wind } from "./weather";
+
+export type SceneWeather = {
+  kind: WeatherKind;
+  /** Compass bearing the wind blows from, degrees, and its speed, m/s. */
+  windFrom: number;
+  windSpeed: number;
+  /** Forecast visibility, metres; null when unknown. */
+  visibilityM: number | null;
+  showWind: boolean;
+};
+type Pose = { position: T.Vector3; target: T.Vector3; mode: CameraMode };
+type Marker = { park?: boolean; point: [number, number]; element: HTMLElement; lift?: number; keep?: boolean };
+export type RendererOptions = {
+  /** A fixed aerial view inside a scrolling page. No controls, no fly-in, smaller shadows. */
+  still?: boolean;
+  shelters?: ShelterPoint[];
+  weather?: SceneWeather;
+  /** Turned each frame so its "N" points north on screen. */
+  compass?: HTMLElement | null;
+  /** Request fresh scenery without releasing pointer capture or restarting the camera. */
+  onRecenter?: (at: [number, number], pack: StreetPack) => void;
+  destination?: HTMLElement | null;
+  onView?: (point: StreetPack["origin"], heading: number) => void;
+  onTravel?: (street: string) => void;
+};
 
 export type CameraMode = "aerial" | "street";
 export function districtRenderer(
@@ -10,9 +38,9 @@ export function districtRenderer(
   focus: Focus,
   night: boolean,
   onFailure: () => void,
-  markers: { point: [number, number]; element: HTMLButtonElement }[],
-  /** `still`: a fixed aerial view inside a scrolling page. No controls, no fly-in, smaller shadows. */
-  options: { still?: boolean } = {},
+  /** `lift`: how high above the ground the marker floats (shelter labels ride above their beacon). */
+  markers: Marker[],
+  options: RendererOptions = {},
 ) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(49, 1, 0.2, 1150);
@@ -22,59 +50,163 @@ export function districtRenderer(
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  scene.fog = new T.Fog(night ? "#25385a" : "#e3edf1", 145, 385);
-  const city = buildDistrict(pack, focus, night);
+  // Winter haze: closer, colder fog than the rest of the year.
+  const fog = new T.Fog(night ? "#22324d" : "#dbe8f2", night ? 130 : 115, night ? 380 : 360);
+  scene.fog = fog;
+  const built = buildDistrict(pack, focus, night, options.shelters, markers.filter(m => m.park).map(m => m.point));
+  let city = built.group;
   scene.add(city);
+  const mobile = window.matchMedia("(pointer: coarse)").matches || Math.min(window.innerWidth, window.innerHeight) < 720;
+  let life = winterLife({ lanes: built.lanes, walks: built.walks, stalls: built.stalls, shelters: built.spots, night, mobile });
+  scene.add(life.group);
+  const sky = weatherLayer(mobile, night);
+  scene.add(sky.group);
+  let weather: SceneWeather = options.weather ?? { kind: "clear", windFrom: 315, windSpeed: 1, visibilityM: null, showWind: true };
+  let wind: Wind = windVector(weather.windFrom, weather.windSpeed);
+  let weatherFar = fog.far;
+  function setWeather(w: SceneWeather) {
+    weather = w;
+    wind = windVector(w.windFrom, w.windSpeed);
+    // Thick fog or falling weather closes the view in; clear air opens it.
+    const base = night ? 480 : 450;
+    const vis = w.visibilityM ?? 10000;
+    const falling = w.kind === "snow" ? 0.9 : w.kind === "clear" ? 1 : 0.95;
+    weatherFar = Math.max(320, Math.min(base, vis * 0.32)) * falling;
+    if (w.kind === "snow") fog.color.set(night ? "#3a4a66" : "#e9edf0");
+    else fog.color.set(night ? "#22324d" : "#dbe8f2");
+    invalidate();
+  }
+  const wash = new T.PointLight(0xffb769, 1200, 95, 1.6);
   if (focus.monument && night) {
-    const wash = new T.PointLight(0xffb769, 1200, 95, 1.6);
     wash.position.set(-25, 12, 4);
     scene.add(wash);
   }
-  const sun = new T.DirectionalLight(night ? 0x9dbfff : 0xffefd4, night ? 0.65 : 2.12);
-  sun.position.set(night ? -130 : 95, night ? 70 : 152, -62);
+  // A low winter sun throws long shadows; at night, a cold moon.
+  const sun = new T.DirectionalLight(night ? 0xa9c6ff : 0xffe2c2, night ? 0.8 : 2.0);
+  sun.position.set(night ? -130 : 128, night ? 70 : 68, -78);
   sun.castShadow = true;
   sun.shadow.mapSize.set(options.still ? 1024 : 2048, options.still ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -155, right: 155, top: 155, bottom: -155, near: 0.1, far: 470 });
   sun.shadow.normalBias = 0.13;
   sun.shadow.bias = -0.0003;
   sun.shadow.radius = 2;
-  scene.add(sun, new T.HemisphereLight(night ? 0x92baff : 0xf3f8ff, night ? 0x83665a : 0xffdfc2, night ? 0.55 : 1.8));
+  scene.add(sun, new T.HemisphereLight(night ? 0x8fb2f0 : 0xd4ebff, night ? 0x7a655a : 0xc7d2dd, night ? 1.05 : 1.7));
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = false;
   controls.enablePan = true;
   controls.screenSpacePanning = false;
   controls.minPolarAngle = 0.12;
   controls.maxPolarAngle = focus.monument ? Math.PI / 2 + 0.18 : Math.PI / 2 - 0.03;
-  controls.minDistance = 9;
-  controls.maxDistance = 300;
-  controls.maxTargetRadius = 120;
-  controls.touches.ONE = T.TOUCH.ROTATE;
-  controls.touches.TWO = T.TOUCH.DOLLY_PAN;
+  const aerialMin = 45;
+  controls.minDistance = aerialMin;
+  controls.maxDistance = 360;
+  // Drag moves you across the city, like a map; right-drag or two fingers turn the view.
+  controls.mouseButtons = { LEFT: T.MOUSE.PAN, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE };
+  controls.touches.ONE = T.TOUCH.PAN;
+  controls.touches.TWO = T.TOUCH.DOLLY_ROTATE;
+  controls.zoomToCursor = true;
+  controls.panSpeed = 1.1;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let mode: CameraMode = "aerial";
+  let flight: { from: Pose; to: Pose; start: number; duration: number } | null = null;
+  let zoomLeft = 0;
+  const zoomPointer = new T.Vector2();
+  let destination: T.Vector3 | null = null;
   let frame = 0,
-    animation = 0,
-    disposed = false;
+    disposed = false,
+    last = performance.now(),
+    time = 0;
+  // The street moves unless the scene is a still preview or the viewer asked for less motion.
+  let moving = !options.still && !reduced.matches;
+  function setMotion(active: boolean) {
+    moving = !options.still && active;
+    last = performance.now();
+    invalidate();
+  }
+  const visibility = () => {
+    last = performance.now();
+    if (document.hidden) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    } else invalidate();
+  };
+  let lastView = -Infinity, lastX = Infinity, lastZ = Infinity, lastHeading = Infinity;
   const render = () => {
     frame = 0;
     if (disposed || document.hidden) return;
+    const now = performance.now();
+    const dt = Math.min(0.15, (now - last) / 1000);
+    last = now;
+    const driving = steer.f || steer.r || steer.turn || steer.zoom;
+    if (flight) {
+      const t = Math.min(1, Math.max(0, (now - flight.start) / flight.duration));
+      const k = t * t * (3 - 2 * t);
+      camera.position.lerpVectors(flight.from.position, flight.to.position, k);
+      controls.target.lerpVectors(flight.from.target, flight.to.target, k);
+      // Let a flight climb smoothly from below the aerial zoom limit.
+      controls.minDistance = mode === "aerial" && t === 1 ? aerialMin : 6;
+      controls.update();
+      if (t === 1) flight = null;
+    }
+    if (zoomLeft) {
+      const amount = reduced.matches || Math.abs(zoomLeft) < 0.002 ? zoomLeft : zoomLeft * (1 - Math.exp(-dt * 17));
+      zoomLeft -= amount;
+      zoomAt(Math.exp(amount), zoomPointer.x, zoomPointer.y);
+    }
+    if (driving) drive(dt);
+    if (moving) {
+      time += dt;
+      life.update(dt, time, wind);
+    }
+    const distance = camera.position.distanceTo(controls.target);
+    Object.assign(fog, viewFog(distance, weatherFar, night));
+    renderer.setClearColor(fog.color, T.MathUtils.smoothstep(camera.position.y, 110, 190));
+    sky.update(moving ? dt : 0, time, controls.target, wind, weather.kind, weather.showWind, distance);
+    // OrbitControls may already have requested the next frame while driving.
+    if (moving || driving || flight || zoomLeft) invalidate();
+    if (options.compass || options.onView) {
+      const d = controls.target.clone().sub(camera.position);
+      const heading = (Math.atan2(d.x, -d.z) * 180) / Math.PI;
+      const centre = mode === "street" ? camera.position : controls.target;
+      const x = centre.x + focus.x, z = centre.z + focus.z;
+      if (options.onView && (now - lastView > 180 || (!driving && !flight && !zoomLeft && !moving))
+          && (Math.hypot(x - lastX, z - lastZ) > 3 || Math.abs(heading - lastHeading) > 3)) {
+        lastX = x; lastZ = z; lastHeading = heading; lastView = now;
+        options.onView(streetLocation([x, z], pack), heading);
+      }
+      if (options.compass) options.compass.style.transform = `rotate(${-heading}deg)`;
+    }
+    // Far from the centre, the scene is rebuilt round where you are, so you can keep going.
+    if (options.onRecenter && !recentred && Math.hypot(controls.target.x, controls.target.z) > 140) {
+      recentred = true;
+      options.onRecenter([controls.target.x + focus.x, controls.target.z + focus.z], pack);
+    }
     if (camera.position.y < 1.7) {
       camera.position.y = 1.7;
       camera.lookAt(controls.target);
     }
     renderer.render(scene, camera);
-    const accepted: { x: number; y: number }[] = [];
-    for (const { point: place, element: marker } of markers) {
-      const v = new T.Vector3(place[0] - focus.x, 3, place[1] - focus.z).project(camera);
-      const x = ((v.x + 1) * canvas.clientWidth) / 2,
-        y = ((1 - v.y) * canvas.clientHeight) / 2;
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    if (destination && options.destination) {
+      const point = destination.clone().project(camera);
+      options.destination.hidden = point.z > 1 || point.z < -1;
+      options.destination.style.left = (point.x + 1) * 50 + "%";
+      options.destination.style.top = (1 - point.y) * 50 + "%";
+    }
+    const accepted: { x: number; y: number; half: number }[] = [];
+    for (const { point: place, element: marker, lift = 3, keep } of markers) {
+      const v = new T.Vector3(place[0] - focus.x, lift, place[1] - focus.z).project(camera);
+      const x = ((v.x + 1) * width) / 2,
+        y = ((1 - v.y) * height) / 2;
+      const half = lift > 3 ? 105 : 80;
       marker.hidden =
         v.z > 1 ||
         v.z < 0 ||
-        Math.abs(v.x) > 0.94 ||
-        y < 100 ||
-        y > canvas.clientHeight - 135 ||
-        accepted.some((p) => Math.hypot(x - p.x, y - p.y) < 48);
-      if (!marker.hidden) accepted.push({ x, y });
+        x < half || x > width - half ||
+        y < 160 || y > height - Math.min(220, height * 0.32) ||
+        (!keep && accepted.some((p) => Math.abs(x - p.x) < half + p.half + 6 && Math.abs(y - p.y) < 58));
+      if (marker.hidden) continue;
+      accepted.push({ x, y, half });
       marker.style.left = (v.x + 1) * 50 + "%";
       marker.style.top = (1 - v.y) * 50 + "%";
     }
@@ -86,9 +218,114 @@ export function districtRenderer(
   function invalidate() {
     if (!frame && !disposed) frame = requestAnimationFrame(render);
   }
-  const stop = () => cancelAnimationFrame(animation);
+  function stop() {
+    controls.minDistance = mode === "street" ? 6 : aerialMin;
+    flight = null;
+    zoomLeft = 0;
+    destination = null;
+    if (options.destination) options.destination.hidden = true;
+  }
   controls.addEventListener("change", invalidate);
+  let recentred = false;
   controls.addEventListener("start", stop);
+  controls.addEventListener("end", invalidate);
+
+  // Only the surrounding geometry changes at a block boundary. Move both ends
+  // of an in-progress flight into the new frame of reference as well.
+  function replaceWorld(next: StreetPack, centre: Focus, shelters: ShelterPoint[], labels: Marker[]) {
+    const oldPoint = next === pack ? [centre.x, centre.z] : localPoint(streetLocation([centre.x, centre.z], next), pack);
+    const shift = new T.Vector3(oldPoint[0] - focus.x, 0, oldPoint[1] - focus.z);
+    const blocks = buildDistrict(next, centre, night, shelters, labels.filter(m => m.park).map(m => m.point));
+    const people = winterLife({ lanes: blocks.lanes, walks: blocks.walks, stalls: blocks.stalls, shelters: blocks.spots, night, mobile });
+    scene.remove(city, life.group, wash);
+    disposeDistrict(city);
+    life.dispose();
+    city = blocks.group;
+    life = people;
+    scene.add(city, life.group);
+    if (centre.monument && night) scene.add(wash);
+    pack = next;
+    focus = centre;
+    markers = labels;
+    camera.position.sub(shift);
+    controls.target.sub(shift);
+    destination?.sub(shift);
+    if (flight) {
+      for (const endpoint of [flight.from, flight.to]) {
+        endpoint.position.sub(shift);
+        endpoint.target.sub(shift);
+      }
+    }
+    controls.maxPolarAngle = focus.monument ? Math.PI / 2 + 0.18 : Math.PI / 2 - 0.03;
+    controls.update();
+    recentred = false;
+    renderer.shadowMap.needsUpdate = true;
+    invalidate();
+  }
+
+  // Walking and driving: keys or the on-screen pad move along the way you face.
+  const steer = { f: 0, r: 0, turn: 0, zoom: 0, fast: false };
+  const up = new T.Vector3(0, 1, 0);
+  function drive(dt: number) {
+    const ahead = controls.target.clone().sub(camera.position).setY(0);
+    if (ahead.lengthSq() < 1e-6) ahead.set(0, 0, -1);
+    ahead.normalize();
+    const right = new T.Vector3(-ahead.z, 0, ahead.x);
+    const distance = camera.position.distanceTo(controls.target);
+    const speed = Math.max(7, distance * 0.75) * (steer.fast ? 2.6 : 1);
+    const step = ahead.multiplyScalar(steer.f * speed * dt).addScaledVector(right, steer.r * speed * dt);
+    camera.position.add(step);
+    controls.target.add(step);
+    if (steer.turn) camera.position.sub(controls.target).applyAxisAngle(up, -steer.turn * 1.4 * dt).add(controls.target);
+    if (steer.zoom) camera.position.sub(controls.target).multiplyScalar(Math.pow(1 - steer.zoom * 0.9, dt)).add(controls.target);
+    controls.update();
+  }
+  function steering(next: Partial<typeof steer>) {
+    stop();
+    Object.assign(steer, next);
+    invalidate();
+  }
+  const keys = new Set<string>();
+  const typing = (e: KeyboardEvent) => {
+    const el = e.target as HTMLElement | null;
+    return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) || !!document.querySelector("dialog[open], [role=dialog]");
+  };
+  const map: Record<string, [keyof typeof steer, number]> = {
+    w: ["f", 1], arrowup: ["f", 1], s: ["f", -1], arrowdown: ["f", -1],
+    a: ["r", -1], arrowleft: ["r", -1], d: ["r", 1], arrowright: ["r", 1],
+    q: ["turn", -1], e: ["turn", 1], "=": ["zoom", 1], "+": ["zoom", 1], "-": ["zoom", -1],
+  };
+  function readKeys() {
+    const next = { f: 0, r: 0, turn: 0, zoom: 0 };
+    for (const k of keys) {
+      const m = map[k];
+      if (m) next[m[0] as "f"] += m[1];
+    }
+    steering(next);
+  }
+  const keydown = (e: KeyboardEvent) => {
+    if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    steer.fast = e.shiftKey;
+    if (!map[k]) return;
+    e.preventDefault();
+    keys.add(k);
+    readKeys();
+  };
+  const keyup = (e: KeyboardEvent) => {
+    steer.fast = e.shiftKey;
+    if (keys.delete(e.key.toLowerCase())) readKeys();
+  };
+  const blur = () => {
+    keys.clear();
+    Object.assign(steer, { f: 0, r: 0, turn: 0, zoom: 0, fast: false });
+    invalidate();
+  };
+  if (!options.still) {
+    window.addEventListener("keydown", keydown);
+    window.addEventListener("keyup", keyup);
+    window.addEventListener("blur", blur);
+  }
   const observer = new ResizeObserver(() => {
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
@@ -97,19 +334,21 @@ export function districtRenderer(
     invalidate();
   });
   observer.observe(canvas);
+  if (moving) invalidate();
   const lost = (e: Event) => {
     e.preventDefault();
     onFailure();
   };
   canvas.addEventListener("webglcontextlost", lost);
-  document.addEventListener("visibilitychange", invalidate);
+  document.addEventListener("visibilitychange", visibility);
   const along = new T.Vector3(Math.cos(focus.angle), 0, Math.sin(focus.angle));
   const side = new T.Vector3(-along.z, 0, along.x);
   const initial = focus.monument
     ? new T.Vector3(-133, 84, 78)
     : along.clone().multiplyScalar(-104).addScaledVector(side, 78).setY(108);
   // A preview card is small, so its fixed camera sits closer than the full scene's opening view.
-  camera.position.copy(initial).multiplyScalar(options.still ? 0.62 : reduced.matches ? 1 : 1.72);
+  camera.position.copy(initial).multiplyScalar(options.still ? 0.62 : reduced.matches ? 1 : 1.25);
+  setWeather(weather);
   if (options.still) {
     // OrbitControls blocks touch scrolling on its canvas; a preview must let the page scroll.
     controls.enabled = false;
@@ -118,42 +357,122 @@ export function districtRenderer(
     controls.update();
     invalidate();
   }
-  function move(mode: CameraMode) {
+  function fly(position: T.Vector3, target: T.Vector3, duration: number) {
     stop();
-    const low = mode === "street";
-    const end =
-      focus.monument && low
-        ? new T.Vector3(-95, 3.25, -4)
-        : low
-          ? along
-              .clone()
-              .multiplyScalar(-Math.min(16, focus.length * 0.31))
-              .addScaledVector(side, -1.4)
-              .setY(4.4)
-          : initial;
-    const aim = focus.monument
-      ? new T.Vector3(0, low ? 18 : 9, 0)
-      : low
-        ? along.clone().multiplyScalar(18).addScaledVector(side, -1.4).setY(2.65)
-        : new T.Vector3();
-    const from = camera.position.clone(),
-      start = controls.target.clone(),
-      time = performance.now();
-    const animate = (now: number) => {
-      const t = reduced.matches ? 1 : Math.min(1, (now - time) / 850);
-      const k = t * t * (3 - 2 * t);
-      camera.position.lerpVectors(from, end, k);
-      controls.target.lerpVectors(start, aim, k);
-      controls.update();
-      invalidate();
-      if (t < 1) animation = requestAnimationFrame(animate);
-    };
-    animate(time);
+    if (reduced.matches) {
+      restore({ position, target, mode });
+    } else {
+      flight = { from: pose(), to: { position, target, mode }, start: performance.now(), duration };
+    }
+    invalidate();
+  }
+  function roadAt(point: T.Vector3) {
+    return streetFocus(pack, [point.x + focus.x, point.z + focus.z]);
+  }
+  function move(next: CameraMode, reset = false) {
+    const centre = reset ? new T.Vector3() : (mode === "street" ? camera.position : controls.target).clone().setY(0);
+    const landmark = focus.monument && centre.length() < 115;
+    mode = next;
+    if (landmark) {
+      const street = mode === "street";
+      fly(street ? new T.Vector3(-95, 3.25, -4) : initial.clone(), new T.Vector3(0, street ? 18 : 9, 0), 820);
+    } else if (mode === "street") {
+      const road = roadAt(centre);
+      const point = new T.Vector3(road.x - focus.x, 0, road.z - focus.z);
+      const direction = new T.Vector3(Math.cos(road.angle), 0, Math.sin(road.angle));
+      if (direction.dot(controls.target.clone().sub(camera.position)) < 0) direction.negate();
+      const eye = point.clone().addScaledVector(direction, -Math.min(12, road.length * 0.25)).setY(4.4);
+      fly(eye, point.addScaledVector(direction, 18).setY(2.65), 820);
+    } else {
+      const offset = camera.position.clone().sub(controls.target).setY(0);
+      if (reset || offset.lengthSq() < 0.01) offset.copy(initial);
+      fly(centre.clone().add(offset.setY(0).setLength(130).setY(108)), centre, 760);
+    }
+  }
+  function visit(location: StreetPack["origin"]) {
+    const [x, z] = localPoint(location, pack);
+    const target = new T.Vector3(x - focus.x, 0, z - focus.z);
+    const delta = target.clone().sub(controls.target).setY(0);
+    const distance = delta.length();
+    const offset = distance > 55 ? delta.negate() : camera.position.clone().sub(controls.target).setY(0);
+    mode = "aerial";
+    fly(target.clone().add(offset.setLength(90).setY(86)), target, Math.min(15000, 1200 + distance * 12));
+  }
+  function zoomAt(factor: number, x: number, y: number) {
+    camera.updateMatrixWorld();
+    const hit = groundPoint(camera, x, y);
+    const anchor = hit && hit.distanceTo(controls.target) < 420 && mode === "aerial" ? hit : controls.target;
+    const next = zoomPose(camera.position, controls.target, anchor, factor, controls.minDistance, controls.maxDistance);
+    camera.position.copy(next.position);
+    controls.target.copy(next.target);
+    controls.update();
   }
   function zoom(factor: number) {
     stop();
-    camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);
-    controls.update();
+    zoomAt(factor, 0, 0);
+    invalidate();
+  }
+  function pointer(e: MouseEvent) {
+    const rect = canvas.getBoundingClientRect();
+    return new T.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((e.clientY - rect.top) / rect.height) * 2);
+  }
+  const wheel = (e: WheelEvent) => {
+    if (!e.deltaY) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (flight || destination) stop();
+    const lines = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+    const gain = e.ctrlKey ? 0.009 : 0.00165;
+    zoomPointer.copy(pointer(e));
+    zoomLeft = T.MathUtils.clamp(zoomLeft + e.deltaY * lines * gain, -2.5, 2.5);
+    invalidate();
+  };
+  const tap = tapTracker();
+  const down = (e: PointerEvent) => {
+    if (!e.isPrimary || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey) tap.cancel();
+    else tap.down(e.pointerId, e.clientX, e.clientY);
+  };
+  const track = (e: PointerEvent) => tap.move(e.pointerId, e.clientX, e.clientY);
+  const release = (e: PointerEvent) => {
+    if (!tap.up(e.pointerId, e.clientX, e.clientY)) return;
+    camera.updateMatrixWorld();
+    const ndc = pointer(e);
+    const ray = new T.Raycaster();
+    ray.setFromCamera(ndc, camera);
+    // Pick roof and facade meshes as well as the ground, ignoring traffic and particles.
+    const hit = ray.intersectObjects(city.children.filter(o => o instanceof T.Mesh && !(o instanceof T.InstancedMesh)), false)[0];
+    const point = hit?.point ?? groundPoint(camera, ndc.x, ndc.y);
+    if (!point || point.distanceTo(camera.position) > 650) return;
+    const road = roadAt(point);
+    const duration = Math.min(1050, 360 + point.distanceTo(controls.target) * 3);
+    if (mode === "street") {
+      // Stand on the nearest street, facing the direction of travel.
+      const eye = new T.Vector3(road.x - focus.x, 4.4, road.z - focus.z);
+      const direction = new T.Vector3(Math.cos(road.angle), 0, Math.sin(road.angle));
+      if (direction.dot(eye.clone().sub(camera.position)) < 0) direction.negate();
+      fly(eye, eye.clone().addScaledVector(direction, 28).setY(2.65), duration);
+    } else {
+      const target = point.clone().setY(0);
+      const eye = camera.position.clone().sub(controls.target).add(target);
+      // Keep a roof visible even when the user has zoomed close to the ground.
+      if (eye.y < point.y + 5) eye.y = point.y + 5;
+      fly(eye, target, duration);
+    }
+    options.onTravel?.(road.name);
+    destination = point;
+    const dot = options.destination;
+    if (dot) {
+      dot.hidden = false;
+      dot.getAnimations().forEach(a => a.cancel());
+      dot.animate([{ opacity: 1 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }], { duration: reduced.matches ? 500 : duration + 450, fill: "forwards" });
+    }
+  };
+  if (!options.still) {
+    canvas.addEventListener("pointerdown", down);
+    canvas.addEventListener("pointermove", track);
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", tap.cancel);
+    canvas.addEventListener("wheel", wheel, { passive: false, capture: true });
   }
   function rotate(rad: number) {
     stop();
@@ -163,10 +482,19 @@ export function districtRenderer(
       .add(controls.target);
     controls.update();
   }
-  function pose() {
-    return { position: camera.position.clone(), target: controls.target.clone() };
+  function faceNorth() {
+    stop();
+    const d = camera.position.clone().sub(controls.target);
+    const flat = Math.hypot(d.x, d.z);
+    camera.position.set(controls.target.x, camera.position.y, controls.target.z + flat);
+    controls.update();
   }
-  function restore(previous: ReturnType<typeof pose>) {
+  function pose() {
+    return { position: camera.position.clone(), target: controls.target.clone(), mode };
+  }
+  function restore(previous: Pose) {
+    mode = previous.mode;
+    controls.minDistance = mode === "street" ? 6 : aerialMin;
     camera.position.copy(previous.position);
     controls.target.copy(previous.target);
     controls.update();
@@ -174,19 +502,36 @@ export function districtRenderer(
   }
   return {
     move,
+    replaceWorld,
+    visit,
+    stop,
     zoom,
     rotate,
     pose,
     restore,
+    setWeather,
+    setMotion,
+    steering,
+    faceNorth,
     dispose() {
       disposed = true;
       stop();
       cancelAnimationFrame(frame);
       observer.disconnect();
+      canvas.removeEventListener("pointerdown", down);
+      canvas.removeEventListener("pointermove", track);
+      canvas.removeEventListener("pointerup", release);
+      canvas.removeEventListener("pointercancel", tap.cancel);
+      canvas.removeEventListener("wheel", wheel, true);
       canvas.removeEventListener("webglcontextlost", lost);
-      document.removeEventListener("visibilitychange", invalidate);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("keydown", keydown);
+      window.removeEventListener("keyup", keyup);
+      window.removeEventListener("blur", blur);
+      sky.dispose();
       controls.dispose();
       disposeDistrict(city);
+      life.dispose();
       sun.shadow.dispose();
       renderer.resetState();
       renderer.dispose();

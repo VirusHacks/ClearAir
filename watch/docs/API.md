@@ -1,6 +1,6 @@
 # ClearAir watch API
 
-The web planner and watch share the ClearAir API in [cloud](../../cloud/README.md). The [local setup](../README.md) uses its in-memory server. The watch API base URL is empty until configured.
+The web planner and watch share the ClearAir API in [cloud](../../cloud/README.md). The [local setup](../README.md) uses its in-memory server. Debug simulators use the local API. Release and physical-device builds use the public ClearAir API by default.
 
 1. The watch requests `POST /v1/pairing` and holds the secret in memory. It displays the six-character code.
 2. The signed-in planner sends `POST /v1/pairing/claim` with `code` and an optional `trip`. The trip uses the same string fields as the planner query. Its required fields are `from`, `to` and `mode`. Optional fields are `leave` (ISO time) and `purpose` (school). The local server additionally accepts a named development fixture. GPS fixes and extra fields are excluded.

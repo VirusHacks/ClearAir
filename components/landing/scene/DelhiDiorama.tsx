@@ -38,13 +38,13 @@ interface Theme {
 
 const THEMES: Record<DioramaMode, Theme> = {
   hero: {
-    fog: "#ece9e2",
-    ground: "#e2ddd2",
-    river: "#b9c6cd",
-    road: "#c6c0b4",
-    street: "#d6d0c5",
-    building: ["#f8f6f1", "#d8d2c6"],
-    particle: "#6b625a",
+    fog: "#eaf3f6",
+    ground: "#d6e4ea",
+    river: "#94bccb",
+    road: "#a5b7c1",
+    street: "#c0d2db",
+    building: ["#f7fbff", "#c0d1dc"],
+    particle: "#516e80",
     particleOpacity: 0.32,
     additive: false,
   },
@@ -500,8 +500,8 @@ export default function DelhiDiorama({ mode, readings, reducedMotion, mobile, pr
   const theme = THEMES[mode];
   return (
     <>
-      <fog attach="fog" args={[theme.fog, mode === "hero" ? 300 : 260, mode === "hero" ? 720 : 640]} />
-      <hemisphereLight args={[mode === "hero" ? "#fffdf8" : "#9fb6c8", mode === "hero" ? "#cfc6b6" : "#2a3138", mode === "hero" ? 1.05 : 1.7]} />
+      <fog attach="fog" args={[theme.fog, mode === "hero" ? 300 : 260, mode === "hero" ? 655 : 640]} />
+      <hemisphereLight args={[mode === "hero" ? "#eaf6ff" : "#9fb6c8", mode === "hero" ? "#c7d6df" : "#2a3138", mode === "hero" ? 1.05 : 1.7]} />
       <directionalLight
         position={[-130, 120, 70]}
         intensity={mode === "hero" ? 2.6 : 2}

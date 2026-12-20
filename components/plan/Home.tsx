@@ -4,7 +4,6 @@ import {
   CloudOff,
   Map as MapIcon,
   Pencil,
-  Play,
   RefreshCw,
   Scale,
   Share2,
@@ -22,8 +21,6 @@ import { TripEditor } from "./TripEditor";
 import { RecentPlaces } from "./SavedPlaces";
 import { winterCopy } from "@/lib/cold/copy";
 import { useWinter } from "@/store/winter";
-import { districtAt } from "@/lib/cold/districts";
-import { StreetPreview } from "./StreetPreview";
 
 /** Saved and recent places: the quickest way to start or change a trip. */
 function Places({ p, nav }: Controls) {
@@ -135,8 +132,8 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
                 </button>
                 <div className="ca-actions mt-2">
                   {!unavailable && (
-                    <button id="ca-preview" className="ca-chip" onClick={() => nav.go({ tab: "home", view: "journey" })}>
-                      <Play size={16} />
+                    <button id="ca-preview" className="ca-chip" onClick={() => nav.go({ tab: "home", view: "compare" })}>
+                      <MapIcon size={16} />
                       {HOME.preview}
                     </button>
                   )}
@@ -145,31 +142,9 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
                     {SHARE.button}
                   </button>
                 </div>
-                {!unavailable && answer.timeline.length > 0 && (
-                  <button
-                    id="ca-forecast-map"
-                    className="ca-row mt-2"
-                    onClick={() => nav.go({ tab: "home", view: "compare", hour: 0 })}
-                  >
-                    <MapIcon size={18} />
-                    {TRIP.forecastMap}
-                    <ChevronRight className="ml-auto" size={17} />
-                  </button>
-                )}
               </>
             )}
           </div>
-          {answer && !unavailable && trip.to && (
-            <section className="ca-destination" aria-label={t.city.destination}>
-              <h2>{t.city.destination}</h2>
-              <StreetPreview
-                district={districtAt(trip.to).id}
-                at={trip.to}
-                title={p.to}
-                open={() => nav.go({ tab: "explore", district: districtAt(trip.to!).id, at: trip.to! })}
-              />
-            </section>
-          )}
           {/* Saved places wait for the answer so the card can't push them down while it loads. */}
           {!loading && (
             <details className="ca-trip-book">

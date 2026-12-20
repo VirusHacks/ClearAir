@@ -6,14 +6,9 @@ The watch uses the web planner’s answer. Its three pages show the glance, the 
 
 1. From the repository root, start the in-memory API with `cd cloud && npm run dev`. For a fixture-only demo, use `cd cloud && AEROSCOPE_LIVE=0 npm run dev` to skip station ingestion. The older server in `watch/backend` does not serve the ClearAir trip contract.
 2. In a second terminal at the repository root, run `AEROSCOPE_API_URL=http://localhost:8787 npm run dev -- --port 3001`. You can instead put the variable in the ignored `.env.development.local` and restart Next.js. Keep the API running while the variable is configured.
-3. Add this line to the ignored `watch/Config/Local.xcconfig`. The empty substitution keeps Xcode from treating the two slashes as a comment.
-
-   ```xcconfig
-   AEROSCOPE_API_BASE_URL = http:/$()/localhost:8787
-   ```
-
-4. Open `watch/AeroscopeWatch.xcodeproj`, select **AeroscopeWatch** and run on an Apple Watch simulator. The API URL and development team default to empty. Device builds need your own signing settings and a reachable ClearAir API. Keep your team and bundle overrides in the ignored local file.
-5. Open [the Delhi walking example](http://localhost:3001/?from=28.613,77.229&to=28.632,77.219&fixture=very-poor-fog&mode=walk). Tap the watch icon next to the saved places. Enter the six characters displayed on your watch, then tap **Approve and send trip**. The local API uses a development identity. The configured cloud API requires sign-in. Never expose the local server to the public internet.
+3. Debug simulator builds use `http://localhost:8787`. Device and Release builds use the [ClearAir API](https://vtscgfsy6f.execute-api.ap-south-1.amazonaws.com/v1/health). Keep signing settings in the ignored `watch/Config/Local.xcconfig`. If that file already sets a local URL, scope it to simulators with `AEROSCOPE_API_BASE_URL[config=Debug][sdk=*simulator*] = http:/$()/localhost:8787`. Changing API endpoints clears the paired plan.
+4. Open `watch/AeroscopeWatch.xcodeproj`, select **AeroscopeWatch** and run on an Apple Watch simulator. Physical devices require Apple signing.
+5. Open [the Delhi walking example](http://localhost:3001/?from=28.613,77.229&to=28.632,77.219&fixture=very-poor-fog&mode=walk). Go to **Settings → Connect your watch**. Enter the six characters displayed on your watch, then tap **Approve and send trip**. The local API uses a development identity. Never expose it to the public internet. For a device build, use the [published planner](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/) and an account. **Create account** and **Confirm email** use a separate email code. To replace a trip, use **Settings → Replace trip** on the watch.
 6. Compare the headline, actions and fog line on both screens. Start a trip, use **Advance demo** to visit additional fixture samples, then pause, resume and end. On a real commute, location permission lets the watch match its position locally to the closest route sample within 500 m.
 7. In **Settings**, choose a leave time in the watch’s local time zone and tap **Set reminder**. Allow local notifications. This setting controls reminders independently of the planner’s departure forecast. **Turn off** removes pending reminders. **Disconnect** clears the saved trip and summaries. Disconnect and pair again to replace a trip.
 
@@ -29,10 +24,10 @@ The Home page shows the cold where you are, from `/v1/winter`. On a trip in the 
 
 **The check-in.** If you haven't moved for 20 minutes on a cold trip (location changes, or motion when allowed), the watch asks **Are you OK?** with a 60-second countdown.
 - **I'm OK**, or closing the screen, sends nothing and doesn't ask again for 20 minutes.
-- **Get help**, **Send help** on the Trip page, or no answer sends one alert to your confirmed contacts.
-- Offline, the alert retries; the screen always offers Call 14461 and Call 112.
+- **Get help**, **Send help** on the Trip page, or no answer requests an alert for confirmed contacts. Production delivery needs a verified sender, a configured service and at least one confirmed contact. As of 20 December 2026 the deployed service has no emergency email sender or push provider. Do not rely on contact alerts.
+- Connection failures can retry while the app runs. Rejected or undelivered alerts show **Alert not sent** and offer the call buttons.
 
-**Settings.** The check-in toggle, your name for alerts, and an opt-in to include heart rate. HealthKit is asked only when you turn that on; the rate is context only. Contacts are added on the phone (Me → Emergency contacts). This isn't a medical device.
+**Settings.** The check-in toggle, your name for alerts, and an opt-in to include heart rate. HealthKit is asked only when you turn that on; the rate is context only. Contacts are added on the phone (Settings → Emergency contacts). This isn't a medical device.
 
 **Permissions and flags.**
 - Motion and HealthKit are optional, and **Send help** works without them.
@@ -49,3 +44,9 @@ AEROSCOPE_DEV_SERVER=http://localhost:8787 AEROSCOPE_ACCESS_TOKEN=dev.clearair-l
 ```
 
 See [the API notes](docs/API.md) for pairing details.
+
+To check the public client configuration, trip and winter responses from Swift without creating a pairing or sending an alert, run the following in `watch/AeroscopeKit`.
+
+```sh
+CLEARAIR_CHECK_API=https://vtscgfsy6f.execute-api.ap-south-1.amazonaws.com swift test --filter PlannerContractTests
+```

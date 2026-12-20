@@ -30,9 +30,9 @@ struct HomeView: View {
                         if model.trip == nil { model.startCommute() }
                         showTrip()
                     }.buttonStyle(.borderedProminent)
-                    Button("Refresh") { Task { await model.refreshCommute(); await model.refreshWinter() } }
+                    Button("Refresh") { Task { await model.refreshCommute() } }
                 } else if model.commute == nil {
-                    Text("Pair again from the trip card on your phone.").font(.footnote)
+                    Text("On your phone, plan a trip and open Settings → Connect your watch.").font(.footnote)
                     Button("Disconnect") { Task { await model.signOut() } }
                 } else if model.answerFailed {
                     Text("Trip unavailable").font(.headline)

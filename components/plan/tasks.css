@@ -1,18 +1,4 @@
 /* The same navigation landmark stays within reach on every task. */
-.ca-map {
-  --canvas: #f6f8f7;
-  --ink: #112e31;
-  --ice: #006c60;
-  --ink-2: #4c6468;
-}
-@media (prefers-color-scheme: dark) {
-  .ca-map {
-    --canvas: #0b1c21;
-    --ink: #effbf9;
-    --ice: #7ae1ce;
-    --ink-2: #b5cacc;
-  }
-}
 .ca-map .ca-brand {
   gap: 9px;
   color: var(--ink);

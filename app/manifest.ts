@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: PHONE.title,
     short_name: PHONE.brand,
     description: PHONE.description,
-    start_url: "/",
+    start_url: "/app",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

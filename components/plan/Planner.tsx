@@ -5,7 +5,7 @@ import "./planner.css";
 import "./trips.css";
 import "./winter/winter.css";
 import "./tasks.css";
-import { ArrowLeft, BedDouble, ChevronRight, Compass, House, LocateFixed, MapPinned, Route, Settings, X } from "lucide-react";
+import { ArrowLeft, Play, BedDouble, ChevronRight, Compass, House, LocateFixed, MapPinned, Route, Settings, X } from "lucide-react";
 import { JourneyPanel } from "@/components/journey/JourneyPanel";
 import { useJourney } from "@/store/journey";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
@@ -21,7 +21,6 @@ import { useWinter } from "@/store/winter";
 import { Home, Me } from "./Home";
 import { Brand, Start } from "./Start";
 import { Shelter } from "./winter/Shelter";
-import { entryTab } from "@/lib/cold/entry";
 import { CityOverview } from "./winter/CityOverview";
 import { useGeoPack } from "@/store/geo-pack";
 import { Endpoints, PlaceList, TripSheet, selectPoint, type Controls } from "./TripControls";
@@ -182,20 +181,26 @@ function Explore({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
 }
 
 function Overlay({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
-  const { view, hour } = nav.screen;
+  const { view, hour, scenario } = nav.screen;
   const { answer } = p;
   const journey = useJourney((s) => s.status);
   useEffect(() => {
     if (!answer) return;
     const plan = usePlanStore.getState();
+    plan.setSlider(hour === undefined ? departureSlider(answer) : { kind: scenario ?? "later", index: hour });
     if (view === "compare") {
-      plan.setSlider({ kind: "later", index: hour ?? 0 });
       return () => plan.setSlider(departureSlider(plan.answer));
     }
     if (unavailable) return;
     void useJourney.getState().start(answer);
     return () => useJourney.getState().exit();
-  }, [answer, view, hour, unavailable]);
+  }, [answer, view, hour, scenario, unavailable]);
+  function enterJourney() {
+    const {kind: scenario, index: hour} = usePlanStore.getState().slider;
+    // Record the chosen forecast on both history entries so Back restores the map.
+    nav.go({tab:"home",view:"compare",hour,scenario},true);
+    nav.go({tab:"home",view:"journey",hour,scenario});
+  }
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") nav.back();
@@ -209,7 +214,7 @@ function Overlay({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
       <div className="ca-top">
         <button id="ca-back" className="ca-chip mb-2" onClick={nav.back}>
           <ArrowLeft size={17} />
-          {PHONE.back}
+          {view === "journey" ? JOURNEY.back : PHONE.back}
         </button>
         {answer && view === "compare" ? (
           <AirLegend />
@@ -231,7 +236,10 @@ function Overlay({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
         {answer && view === "compare" && (
           <>
             {unavailable && <p className="ca-surface mb-2">{PHONE.noMap}</p>}
-            <AirSlider />
+            {answer.timeline.length ? <AirSlider /> : <p className="ca-surface p-3" role="status">Hourly forecast unavailable.</p>}
+            {!unavailable && <button id="ca-view-3d" className="ca-primary mt-2 w-full" onClick={enterJourney}>
+              <Play size={17} aria-hidden /> Follow route
+            </button>}
           </>
         )}
         <Credit />
@@ -268,13 +276,12 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
   useEffect(() => {
     if (tab === "home" && p.status === "loading") root.current?.querySelector(".ca-scroll")?.scrollTo(0, 0);
   }, [p.status, tab]);
-  // A returning visitor with a saved trip goes straight to its answer, once the device's trip is read.
   const entered = useRef(false);
   useEffect(() => {
-    if (entered.current || p.status === "idle") return;
+    if (entered.current || !p.initialTab) return;
     entered.current = true;
-    if (nav.screen.tab === "start" && !nav.screen.panel && entryTab(p.trip) === "home") nav.go({ tab: "home" }, true);
-  }, [p.status, p.trip, nav]);
+    if (nav.screen.tab === "start" && !nav.screen.panel) nav.go({ tab: p.initialTab }, true);
+  }, [p.initialTab, nav]);
   const lang = useWinter((s) => s.lang);
   const names = winterCopy(lang).entry;
   const labels = { shelter: names.shelter, home: names.trip, explore: names.map, me: names.settings };

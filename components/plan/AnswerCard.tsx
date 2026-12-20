@@ -6,6 +6,7 @@ import { getAqiCategory } from "@/lib/aqi";
 import {
   glanceText,
   fogValue,
+  fogText,
   JOURNEY,
   PHONE,
   TRUST,
@@ -53,7 +54,7 @@ function ColdLine({ answer: a }: { answer: TripAnswer }) {
       <div>
         {c.title}
         {c.advice && <p>{c.advice}</p>}
-        <p className="ca-note">{c.note}</p>
+
       </div>
     </div>
   );
@@ -67,7 +68,7 @@ export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => 
     <div className="ca-detail">
       <CloudFog />
       <div>
-        {a.fog.text}
+        {fogText(a.fog)}
         {a.fog.minVisibilityM !== null && (
           <p className="ca-note">
             {fogValue(a.fog.minVisibilityM)} ·{" "}
@@ -130,9 +131,9 @@ export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => 
         className="mt-3 flex min-h-12 w-full items-center gap-2 border-t border-[var(--line)] pt-2 text-left text-[13px]"
         onClick={why}
       >
-        <span className={`ca-trust ca-${level}`}>{TRUST[level]}</span>
-        <span className="flex-1 leading-4 text-[var(--ink-2)]">{evidence.text}</span>
-        <span className="flex items-center gap-1 font-semibold">
+        <span className={`ca-trust ca-${level}`}>{TRUST[level]}{level !== "unavailable" && " confidence"}</span>
+        {(level === "low" || level === "unavailable") && <span className="leading-4 text-[var(--ink-2)]">{evidence.text}</span>}
+        <span className="ml-auto flex items-center gap-1 font-semibold">
           {PHONE.why}
           <ArrowRight size={15} />
         </span>

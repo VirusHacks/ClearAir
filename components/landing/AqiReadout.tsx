@@ -6,11 +6,21 @@ import { getAqiBand } from "@/lib/aqi";
 import { delhiHour, timeIndexForHour } from "@/lib/landing-data";
 import { istClock } from "@/lib/live-data/readings";
 import { computeReadings, TIME_STEPS } from "@/lib/simulation-engine";
+import { DELHI } from "@/lib/live-data/city";
+import { districtAt } from "@/lib/cold/districts";
+import { districtWeather } from "@/lib/cold/place-weather";
+
 import { useAirData } from "./AirData";
 
 const FEATURED = ["z-an", "z-cp", "z-lg", "z-cc", "z-yb", "z-mp"];
 const CYCLE_MS = 4200;
 
+const motionQuery = "(prefers-reduced-motion: reduce)";
+function subscribeMotion(change: () => void) {
+  const mq = window.matchMedia(motionQuery);
+  mq.addEventListener("change", change);
+  return () => mq.removeEventListener("change", change);
+}
 const noopSubscribe = () => () => {};
 const currentTimeIndex = () => timeIndexForHour(delhiHour());
 
@@ -20,11 +30,13 @@ const currentTimeIndex = () => timeIndexForHour(delhiHour());
  * clearly marked, before that).
  */
 export function AqiReadout() {
-  const { dataset, verified, live, readings: liveAll } = useAirData();
+  const { now, dataset, verified, live, readings: liveAll } = useAirData();
   // The server renders the 15:00 step; the browser shows Delhi's current hour.
   const timeIndex = useSyncExternalStore(noopSubscribe, currentTimeIndex, () => 3);
   const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const reduce = useSyncExternalStore(subscribeMotion, () => window.matchMedia(motionQuery).matches, () => false);
+  const [manualPause, setPaused] = useState<boolean>();
+  const paused = manualPause ?? reduce;
   const [hovered, setHovered] = useState(false);
 
   const readings = useMemo(() => {
@@ -43,6 +55,8 @@ export function AqiReadout() {
   if (!r) return null;
   const band = getAqiBand(r.aqi);
   const step = TIME_STEPS[timeIndex];
+  const point = DELHI.zones[r.id];
+  const feels = point && now && live ? districtWeather(districtAt(point).id, live, now).feels : null;
 
   return (
     <aside
@@ -59,7 +73,7 @@ export function AqiReadout() {
             type="button"
             className="lp-readout__pause"
             aria-label={paused ? "Resume cycling through neighbourhoods" : "Pause cycling through neighbourhoods"}
-            onClick={() => setPaused((p) => !p)}
+            onClick={() => setPaused(!paused)}
           >
             {paused ? <Play size={13} aria-hidden /> : <Pause size={13} aria-hidden />}
           </button>
@@ -77,16 +91,16 @@ export function AqiReadout() {
       </div>
       <div className="lp-readout__meta lp-note">
         <span>
-          {r.dominant} {r.dominant === "PM2.5" ? r.pm25 : r.pm10} µg/m³
+          {feels !== null ? `Feels like ${Math.round(feels)}°C` : r.dominant}
         </span>
-        <span>{live ? `${istClock(live.generatedAt)} IST` : step.label}</span>
+        <span>{r.live ? `${istClock(r.live.observedAt)} IST` : step.label}</span>
       </div>
       <p className="lp-note lp-prov" data-verified={verified} style={{ marginTop: 10, color: "var(--ink-2)" }}>
-        {verified
+        {verified && r.live
           ? r.live?.kind === "measured"
-            ? `Live · ${r.live.stations.length} CPCB / DPCC station${r.live.stations.length === 1 ? "" : "s"} nearby`
-            : "Live · CAMS model (no station nearby)"
-          : "Connecting to live stations…"}
+            ? `${r.live.stations.length} monitoring station${r.live.stations.length === 1 ? "" : "s"} nearby`
+            : "Estimated air quality"
+          : "Sample reading"}
       </p>
     </aside>
   );

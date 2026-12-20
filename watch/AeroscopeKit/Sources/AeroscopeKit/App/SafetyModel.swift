@@ -32,16 +32,16 @@ extension AeroscopeModel {
         coldTracker = ColdTracker()
         checkIn = CheckInMachine()
         showColdNudge = false
-        checkInNoContacts = false
         lastMovedAt = now
         coldTracker.tick(at: now, active: true, cold: isColdNow)
     }
 
     public func refreshWinter() async {
-        guard let api = safetyAPI else { return }
-        let point = safetyFix?.point ?? commute.flatMap { Self.point($0.from) }
-        guard let point else { return }
-        if let fresh = try? await api.winter(at: point, fixture: commute?.fixture) { winter = fresh }
+        guard let plan = commute, let api = safetyAPI,
+              let point = safetyFix?.point ?? Self.point(plan.from) else { return }
+        let fresh = try? await api.winter(at: point, fixture: plan.fixture)
+        guard commute == plan, !Task.isCancelled else { return }
+        winter = fresh
     }
 
     static func point(_ raw: String) -> GeoPoint? {
@@ -92,10 +92,12 @@ extension AeroscopeModel {
 
     private func perform(_ effect: CheckInEffect) async {
         guard case .alert(let reason) = effect else { return }
-        guard let api = safetyAPI, let token = try? await tokens.accessToken() else {
-            checkIn.failed(reason: reason)
-            return
-        }
+        guard let api = safetyAPI else { rejectAlert(.unavailable); return }
+        let token: String
+        do { token = try await tokens.accessToken() }
+        catch AuthError.signInRequired { rejectAlert(.signInRequired); return }
+        catch { checkIn.failed(reason: reason); return }
+        guard checkIn.state == .sending(reason: reason) else { return }
         let fix = safetyFix
         let body = CheckInAlertBody(
             // Empty when unnamed: the server words it ("A ClearAir user").
@@ -107,17 +109,34 @@ extension AeroscopeModel {
             heartRateBpm: await deps.heartRate?()
         )
         do {
+            guard checkIn.state == .sending(reason: reason) else { return }
             let result = try await api.alert(body, token: token)
-            checkInNoContacts = result.contacts == 0
+            guard checkIn.state == .sending(reason: reason) else { return }
+            guard result.sent > 0 else {
+                rejectAlert(result.contacts == 0 ? .noContacts : .undelivered)
+                return
+            }
             checkIn.delivered(at: now, count: result.sent)
             deps.haptics.play(.success)
         } catch SafetyError.rateLimited {
-            checkInRateLimited = true
-            checkIn.delivered(at: now, count: 0)
+            rejectAlert(.rateLimited)
+        } catch SafetyError.notConfigured {
+            rejectAlert(.unavailable)
+        } catch SafetyError.server(401), SafetyError.server(403) {
+            rejectAlert(.signInRequired)
+        } catch SafetyError.server(let status) where (400..<500).contains(status) {
+            rejectAlert(.undelivered)
         } catch {
+            guard checkIn.state == .sending(reason: reason) else { return }
             checkIn.failed(reason: reason)
             deps.haptics.play(.failure)
         }
+    }
+
+    private func rejectAlert(_ failure: AlertFailure) {
+        guard case .sending = checkIn.state else { return }
+        checkIn.rejected(failure)
+        deps.haptics.play(.failure)
     }
 
     public func refreshContacts() async {

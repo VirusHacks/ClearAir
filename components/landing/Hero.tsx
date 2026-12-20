@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowRight, Route, BedDouble, Snowflake } from "lucide-react";
 import { SimulationLink } from "./SimulationLink";
 import { motion, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useAirData } from "./AirData";
@@ -41,23 +41,24 @@ export function Hero() {
       </motion.div>
 
       <motion.div className="lp-container lp-hero__content" style={{ y: textY }}>
+        <p className="lp-place"><Snowflake size={17} aria-hidden /> Winter in Delhi</p>
         <h1 id="hero-title" className="lp-display lp-hero__title">
           <motion.span
             className="lp-hero__line lp-hero__line--air"
             initial={{ opacity: 0, filter: "blur(16px)" }}
             animate={{ opacity: 1, filter: "blur(0px)" }}
-            transition={{ duration: 1.8, ease: EASE }}
+            transition={{ duration: reduce ? 0 : 0.85, ease: EASE }}
           >
-            The air is invisible.
+            Heading out
           </motion.span>
           <span className="lp-hero__mask">
             <motion.span
               className="lp-hero__line lp-hero__line--impact"
               initial={{ y: "105%" }}
               animate={{ y: 0 }}
-              transition={{ duration: 1.1, delay: 0.9, ease: EASE }}
+              transition={{ duration: reduce ? 0 : 0.8, delay: reduce ? 0 : 0.25, ease: EASE }}
             >
-              Its impact isn&rsquo;t.
+              in the cold?
             </motion.span>
           </span>
         </h1>
@@ -66,28 +67,28 @@ export function Hero() {
           className="lp-hero__foot"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.9, delay: 1.5, ease: EASE }}
+          transition={{ duration: 0.6, delay: reduce ? 0 : 0.35, ease: EASE }}
         >
           <p className="lp-lede">
-            Explore Delhi&rsquo;s air pollution through a living 3D city. Understand your exposure, discover pollution hotspots
-            and make more informed decisions about the way you move.
+            Check the air, fog and temperature on your route before you leave.
           </p>
           <div className="lp-hero__ctas">
             <SimulationLink className="lp-btn lp-btn--primary">
-              Explore the city <ArrowRight size={18} aria-hidden />
+              Explore Delhi <ArrowRight size={18} aria-hidden />
             </SimulationLink>
-            <a href="#overview" className="lp-btn lp-btn--ghost">
-              Discover Aura <ArrowDown size={18} aria-hidden />
+            <a className="lp-btn lp-btn--ghost" href="#trips">
+              <Route size={18} aria-hidden /> Plan my trip
             </a>
           </div>
         </motion.div>
+        <a className="lp-help" href="/app?task=shelter"><BedDouble size={18} aria-hidden /> Find a night shelter <ArrowRight size={15} aria-hidden /></a>
       </motion.div>
 
       <motion.div
         className="lp-container lp-hero__readout"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 1, delay: 2 }}
+        transition={{ duration: 0.6, delay: reduce ? 0 : 0.35 }}
       >
         <AqiReadout />
       </motion.div>

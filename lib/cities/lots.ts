@@ -49,16 +49,17 @@ export class LotGrid {
       this.blockPolygon(rectangle((ax + bx) / 2, (az + bz) / 2, l + width, width, Math.atan2(dz, dx)));
     }
   }
+  /** Test a footprint without reserving the lot. */
+  overlaps(p: number[]) {
+    return !this.spans(p, (start, end) => {
+      for (let i = start; i < end; i++) if (this.cells[i]) return false;
+      return true;
+    });
+  }
   claim(x: number, z: number, w: number, d: number, a: number) {
     const p = rectangle(x, z, w + 1, d + 1, a);
     if (p.some((n) => Math.abs(n) >= this.radius)) return false;
-    if (
-      !this.spans(p, (start, end) => {
-        for (let i = start; i < end; i++) if (this.cells[i]) return false;
-        return true;
-      })
-    )
-      return false;
+    if (this.overlaps(p)) return false;
     this.blockPolygon(p);
     return true;
   }

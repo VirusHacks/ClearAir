@@ -74,6 +74,7 @@ export class Blocks {
   private walls = new Faces();
   private roofs = new Faces();
   private boxes: Entry[] = [];
+  private branches: T.Matrix4[] = [];
   private leaves: Entry[] = [];
   private lights: Entry[] = [];
   box(x: number, y: number, z: number, w: number, h: number, d: number, a: number, c: string, glow = false) {
@@ -82,13 +83,35 @@ export class Blocks {
   tree(x: number, z: number, r: number, rand: () => number) {
     this.box(x, r * 0.84, z, 0.32, r * 1.7, 0.32, 0, "#624437");
     const k = rand(),
-      c = k < 0.3 ? "#508252" : k < 0.65 ? "#739740" : "#3e7353";
+      // Winter foliage: dusty, muted greens with some yellowing neem and peepal.
+      c = k < 0.28 ? "#617d69" : k < 0.55 ? "#86916a" : k < 0.82 ? "#47695e" : "#ba9150";
+    // Keep the seeded layout identical for both tree shapes.
+    const yaw = rand() * 5, tilt = rand() * 5;
+    if (k < 0.18) {
+      const up = new T.Vector3(0, 1, 0);
+      const limb = (from: T.Vector3, to: T.Vector3, radius: number) => {
+        const delta = to.clone().sub(from);
+        const scale = new T.Vector3(radius, delta.length(), radius);
+        const rot = new T.Quaternion().setFromUnitVectors(up, delta.normalize());
+        this.branches.push(new T.Matrix4().compose(from.clone().lerp(to, 0.5), rot, scale));
+      };
+      for (let i = 0; i < 5; i++) {
+        const a = yaw + i * 2.4;
+        const base = new T.Vector3(x, r * (1 + i * 0.17), z);
+        const fork = base.clone().addScaledVector(new T.Vector3(Math.cos(a), 1.2, Math.sin(a)), r * 0.48);
+        limb(base, fork, 0.13);
+        for (const angle of [a - 0.7, a + 0.7]) {
+          limb(fork, fork.clone().addScaledVector(new T.Vector3(Math.cos(angle), 1.5 + 0.45 * Math.sin(tilt + angle), Math.sin(angle)), r * 0.39), 0.07);
+        }
+      }
+      return;
+    }
     this.leaves.push(
-      [x, r * 1.85, z, r, r * 1.22, r, rand() * 5, c],
-      [x + r * 0.48, r * 1.58, z + r * 0.33, r * 0.74, r * 0.81, r * 0.76, rand() * 5, c],
+      [x, r * 1.85, z, r, r * 1.22, r, yaw, c],
+      [x + r * 0.48, r * 1.58, z + r * 0.33, r * 0.74, r * 0.81, r * 0.76, tilt, c],
     );
   }
-  building(path: number[], height: number, rand: () => number, tower = false) {
+  building(path: number[], height: number, rand: () => number, tower = false, paint?: [wall: string, roof: string]) {
     const n = path.length / 2;
     if (n < 3) return;
     const poly: T.Vector2[] = [];
@@ -101,8 +124,8 @@ export class Blocks {
     }
     const tris = T.ShapeUtils.triangulateShape(poly, []);
     if (!tris.length) return;
-    const color = new T.Color(walls[Math.floor(rand() * walls.length)]);
-    const top = new T.Color(roof[Math.floor(rand() * roof.length)]);
+    const color = new T.Color(paint?.[0] ?? walls[Math.floor(rand() * walls.length)]);
+    const top = new T.Color(paint?.[1] ?? roof[Math.floor(rand() * roof.length)]);
     const trim = color.clone().multiplyScalar(0.76);
     const floors = Math.max(1, Math.round(height / 3.25));
     const phase = Math.floor(rand() * 8) / 8;
@@ -180,6 +203,12 @@ export class Blocks {
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
     };
+    if (this.branches.length) {
+      const limbs = new T.InstancedMesh(new T.CylinderGeometry(0.45, 1, 1, 5), new T.MeshLambertMaterial({color: "#624437"}), this.branches.length);
+      this.branches.forEach((m, i) => limbs.setMatrixAt(i, m));
+      limbs.castShadow = true;
+      group.add(limbs);
+    }
     add(this.boxes, new T.BoxGeometry(), new T.MeshLambertMaterial());
     add(this.leaves, new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ flatShading: true }));
     add(this.lights, new T.BoxGeometry(), new T.MeshBasicMaterial());

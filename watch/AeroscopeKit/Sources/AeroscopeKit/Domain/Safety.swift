@@ -102,12 +102,18 @@ public enum CheckInReason: String, Codable, Sendable, Equatable {
     case manual
 }
 
+/// Terminal failures are different from a network interruption that can be retried.
+public enum AlertFailure: Equatable, Sendable {
+    case noContacts, unavailable, rateLimited, signInRequired, undelivered
+}
+
 public enum CheckInState: Equatable, Sendable {
     case idle
     case asking(reason: CheckInReason, deadline: Date)
     case sending(reason: CheckInReason)
     case sent(at: Date, count: Int)
     case failed(reason: CheckInReason)
+    case notSent(AlertFailure)
 }
 
 public enum CheckInEffect: Equatable, Sendable {
@@ -145,7 +151,7 @@ public struct CheckInMachine: Sendable, Equatable {
             if let episode = episodeStillSince, episode == moved { return nil }
             state = .asking(reason: .noMovement, deadline: now.addingTimeInterval(Self.countdown))
             return nil
-        case .sending, .failed:
+        case .sending, .failed, .notSent:
             return nil
         }
     }
@@ -166,6 +172,7 @@ public struct CheckInMachine: Sendable, Equatable {
     }
 
     public mutating func delivered(at now: Date, count: Int) { state = .sent(at: now, count: count) }
+    public mutating func rejected(_ failure: AlertFailure) { state = .notSent(failure) }
     public mutating func failed(reason: CheckInReason) { state = .failed(reason: reason) }
 
     public mutating func retry() -> CheckInEffect? {

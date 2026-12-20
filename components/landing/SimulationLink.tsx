@@ -3,7 +3,7 @@
 import { createContext, use, useEffect, useRef, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ROUTES } from "@/lib/routes";
+const city = "/app?task=map";
 
 const VeilContext = createContext<((e: MouseEvent<HTMLAnchorElement>) => void) | null>(null);
 
@@ -19,7 +19,7 @@ export function SimulationTransition({ children }: { children: ReactNode }) {
   useEffect(() => {
     const el = veil.current;
     if (el) el.style.opacity = "0";
-    router.prefetch(ROUTES.map);
+    router.prefetch(city);
   }, [router]);
 
   const enter = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -32,7 +32,7 @@ export function SimulationTransition({ children }: { children: ReactNode }) {
     fade.onfinish = () => {
       el.style.opacity = "1";
       fade.cancel();
-      router.push(ROUTES.map);
+      router.push(city);
     };
   };
 
@@ -50,7 +50,7 @@ export function SimulationLink({ onClick, ...props }: Omit<ComponentProps<typeof
   return (
     <Link
       {...props}
-      href={ROUTES.map}
+      href={city}
       onClick={(e) => {
         onClick?.(e);
         enter?.(e);

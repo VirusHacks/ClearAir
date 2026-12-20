@@ -8,7 +8,7 @@ import { COLD_TEXT, winterCopy } from "@/lib/cold/copy";
 import { DISTRICTS } from "@/lib/cold/districts";
 import { OVERVIEW_BOX, districtPath, linePath, project } from "@/lib/cold/overview";
 import { districtPoint, forecastAge } from "@/lib/cold/winter-ui";
-import { districtReport, publicPins, type CityPin } from "@/lib/cold/city-places";
+import { districtReport, landmarks, publicPins, type CityPin } from "@/lib/cold/city-places";
 import type { cityWinterResponse, sheltersResponse } from "@/lib/cold/handler";
 import { PACKS } from "@/lib/cities/district-packs";
 import { mapSearch, overviewDistrict } from "@/lib/cold/entry";
@@ -48,6 +48,8 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
   const [layers, setLayers] = useState({ cold: true, shelters: false, places: false });
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState(false);
+  const [switcher, setSwitcher] = useState<string>();
+  const [selection, setSelection] = useState(0);
   const card = useRef<HTMLElement>(null);
   const q = p.fixture ? "?fixture=" + encodeURIComponent(p.fixture) : "";
   useEffect(() => {
@@ -60,7 +62,7 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
     const err = () => {
       if (!ctrl.signal.aborted) setFailed(true);
     };
-    const start = setTimeout(() => {
+    const refresh = () => {
       get("city")
         .then((data) => {
           if (!ctrl.signal.aborted) setCity(data);
@@ -71,15 +73,18 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
           if (!ctrl.signal.aborted) setReport(data);
         })
         .catch(err);
-    }, 0);
+    };
+    const start = setTimeout(refresh, 0);
+    const interval = setInterval(refresh, 15 * 60_000);
     return () => {
+      clearInterval(interval);
       clearTimeout(start);
       ctrl.abort();
     };
   }, [q, retry]);
   const now = p.now || city?.generatedAt || "";
   const age = forecastAge(city?.coldIssuedAt, now);
-  const pins = useMemo(() => publicPins(report?.shelters ?? [], new Date(report?.fetchedAt ?? new Date())), [report]);
+  const pins = useMemo(() => [...(unavailable ? [] : landmarks), ...publicPins(report?.shelters ?? [], new Date(report?.fetchedAt ?? new Date()))], [report, unavailable]);
   const summaries = useMemo(
     () =>
       districts.map((d) => ({
@@ -115,12 +120,103 @@ export function CityOverview({ p, nav, unavailable = false }: Controls & { unava
       setPin(spot);
     }
   }
-  const streets = nav.screen.district;
-  if (streets && !unavailable)
-    return <DistrictView key={streets} id={streets} pins={pins} nav={nav} age={report?.ageHours ?? null} test={test} />;
-  const visible = pins.filter((x) => (x.shelter ? layers.shelters : layers.places));
   const low = (c?: { minTonightC: number | null } | null) =>
     age !== null && c?.minTonightC != null ? Math.round(c.minTonightC) + "°" : "–";
+  const streets = nav.screen.district;
+  if (streets && !unavailable)
+    return <DistrictView key={streets} id={streets} pins={pins} forecasts={city} nav={nav} age={report?.ageHours ?? null} test={test} />;
+  // With WebGL, the Map tab is the district's living 3D street scene; the flat map is the fallback.
+  if (!unavailable) {
+    // The street pack loads independently of the daily shelter report.
+    const pick = (id: string, placeId?: string) => {
+      setSwitcher(undefined);
+      setSelection(n => n + 1);
+      setQuery("");
+      nav.go({ tab: "explore", overview: id, placeId }, true);
+    };
+    return (
+      <>
+        <DistrictView
+          key={selection + ":" + selected + ":" + (nav.screen.placeId ?? "")}
+          id={selected}
+          pins={pins}
+          forecasts={city}
+          nav={nav}
+          age={report?.ageHours ?? null}
+          test={test}
+          root={{ low: (id) => age === null ? null : city?.districts.find(d => d.id === id)?.cold?.minTonightC ?? null, openDistricts: setSwitcher }}
+        />
+        {switcher && (
+          <Sheet title={t.city.districtsTitle} close={() => setSwitcher(undefined)}>
+            <div className="ca-warm" lang={w.lang}>
+              <p className="ca-note">
+                {test && test + " · "}
+                {age === null ? (city || failed ? COLD_TEXT.level("unknown", w.lang) : t.loading) : t.forecastNote(age)}
+              </p>
+              <label className="ca-search">
+                <Search size={16} aria-hidden />
+                <input
+                  id="ca-map-query"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t.city.searchMap}
+                  aria-label={t.city.searchMap}
+                  onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing || event.key !== "Enter" || !results[0]) return;
+                    event.preventDefault();
+                    const r = results[0];
+                    if (r.kind === "district") pick(r.id);
+                    else pick(r.district, r.id);
+                  }}
+                  autoComplete="off"
+                />
+              </label>
+              <ul className="ca-district-list">
+                {query.trim()
+                  ? results.map((r) => {
+                      const dd = r.kind === "district" ? DISTRICTS.find((x) => x.id === r.id)! : null;
+                      const spot = r.kind === "place" ? pins.find((x) => x.id === r.id) : undefined;
+                      return (
+                        <li key={r.kind + r.id}>
+                          <button className="ca-row" onClick={() => (r.kind === "district" ? pick(r.id) : pick(r.district, r.id))}>
+                            {dd ? <Box size={17} /> : spot?.shelter ? <BedDouble size={17} /> : <Building2 size={17} />}
+                            <span className="flex-1">{dd ? t.districtName(dd) : r.kind === "place" ? r.name : ""}</span>
+                            <ChevronRight size={15} />
+                          </button>
+                        </li>
+                      );
+                    })
+                  : summaries.map(({ d: item, info: i, count }) => (
+                      <li key={item.id}>
+                        <button className="ca-row" aria-pressed={switcher === item.id} onClick={() => pick(item.id)}>
+                          <span className="flex-1">{t.districtName(item)}</span>
+                          <span className="ca-note">
+                            {low(i?.cold)}
+                            {report?.reportedAt && " · " + t.city.shelters(count)}
+                          </span>
+                          <ChevronRight size={15} />
+                        </button>
+                      </li>
+                    ))}
+                {query.trim() && !results.length && (
+                  <li role="status" className="ca-note p-2">
+                    {t.city.noMatches}
+                  </li>
+                )}
+              </ul>
+              {old && <p className="ca-note">{old}</p>}
+              <button className="ca-link ca-lang" onClick={() => w.setLang(w.lang === "en" ? "hi" : "en")}>
+                <Languages size={16} />
+                {t.switchTo}
+              </button>
+            </div>
+          </Sheet>
+        )}
+      </>
+    );
+  }
+  const visible = pins.filter((x) => (x.shelter ? layers.shelters : layers.places));
   function sheltersHere(id: string) {
     void w.loadDistrict(id);
     nav.go({ tab: "shelter" });

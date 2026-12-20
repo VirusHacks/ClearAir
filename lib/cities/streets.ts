@@ -25,6 +25,11 @@ export function localPoint(p: GeoPoint, pack: StreetPack): [number, number] {
   const o = pack.origin;
   return [(p.lon - o.lon) * 111320 * Math.cos((o.lat * Math.PI) / 180), (o.lat - p.lat) * 110574];
 }
+/** Inverse of localPoint, for moving a view between packs with different origins. */
+export function streetLocation([x, z]: [number, number], pack: StreetPack): GeoPoint {
+  const { lat, lon } = pack.origin;
+  return { lat: lat - z / 110574, lon: lon + x / (111320 * Math.cos(lat * Math.PI / 180)) };
+}
 export { seedRandom } from "./random";
 export function streetWidth(rank: number) {
   return [15, 12, 10, 7, 4][rank] ?? 6;

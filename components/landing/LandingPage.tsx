@@ -3,8 +3,8 @@
 import { MotionConfig } from "motion/react";
 import { AirDataProvider } from "./AirData";
 import { Closing, Footer } from "./Closing";
-import { ConnectedWorld } from "./ConnectedWorld";
 import { Hero } from "./Hero";
+import { WinterContext } from "./WinterContext";
 import { HowItWorks } from "./HowItWorks";
 import { ProblemSection } from "./ProblemSection";
 import { SimulationTransition } from "./SimulationLink";
@@ -23,9 +23,9 @@ export function LandingPage() {
             <SiteNav />
             <main id="main">
               <Hero />
+              <WinterContext />
               <ProblemSection />
               <HowItWorks />
-              <ConnectedWorld />
               <Closing />
             </main>
             <Footer />

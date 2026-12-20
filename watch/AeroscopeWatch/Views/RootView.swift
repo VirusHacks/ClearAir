@@ -26,7 +26,6 @@ struct RootView: View {
         }
         .task {
             await model.prepareCommute()
-            await model.refreshWinter()
             if model.commute == nil {
                 reminder.disable()
                 if case .signedOut = model.authState, model.isBackendConfigured { model.beginPairing() }
@@ -48,7 +47,6 @@ struct RootView: View {
             while !Task.isCancelled {
                 if model.now.timeIntervalSince(model.answer?.generatedAt ?? .distantPast) > 300 {
                     await model.refreshCommute()
-                    await model.refreshWinter()
                 }
                 do { try await Task.sleep(for: .seconds(60)) } catch { return }
             }

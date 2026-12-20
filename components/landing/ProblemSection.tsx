@@ -118,23 +118,16 @@ export function ProblemSection() {
         <div className="lp-problem__text">
           <Reveal>
             <h2 id="problem-title" className="lp-display lp-h2">
-              One city. Thousands of different <span style={{ whiteSpace: "nowrap" }}>air-quality</span> experiences.
+              Where’s the air cleaner?
             </h2>
           </Reveal>
           <Reveal delay={0.1}>
             <div style={{ marginTop: "2rem" }}>
               <p className="lp-body">
-                Delhi&rsquo;s air is usually summed up in one number, a city-wide AQI. But pollution doesn&rsquo;t spread evenly.
-                It pools along arterial roads, around bus depots and industrial estates, and thins out over parks and the
-                river.
-              </p>
-              <p className="lp-body">
-                Two people in the same city on the same afternoon can breathe very different air, and so can one person over a
-                single commute. A city average can&rsquo;t tell you which streets to avoid.
+                Tap a neighbourhood to check its air quality index (AQI). Lower means cleaner air.
               </p>
               <p className="lp-problem__punch">
-                {verified ? `Right now (${when} IST), readings run` : "Readings run"} from {spread.min.aqi} at {spread.min.name} to {spread.max.aqi} at{" "}
-                {spread.max.name}. The city-wide average, {spread.average}, describes neither.
+                {verified ? "Latest readings" : "Sample readings"} range from {spread.min.aqi} at {spread.min.name} to {spread.max.aqi} at {spread.max.name}.
               </p>
             </div>
           </Reveal>
@@ -145,14 +138,14 @@ export function ProblemSection() {
             <div className="lp-map__bar">
               <div className="lp-toggle" role="group" aria-label="Map view">
                 <button type="button" aria-pressed={view === "average"} onClick={() => setView("average")}>
-                  City average
+                  Average
                 </button>
                 <button type="button" aria-pressed={view === "zones"} onClick={() => setView("zones")}>
                   By neighbourhood
                 </button>
               </div>
               <span className="lp-note lp-prov" data-verified={verified}>
-                {verified ? `Live · ${when} IST · CPCB / DPCC stations` : "Connecting to live stations…"}
+                {verified ? `Updated ${when} IST · Stations and model` : "Sample data"}
               </span>
             </div>
 
@@ -164,10 +157,11 @@ export function ProblemSection() {
                   <>
                     <b style={{ fontWeight: 500 }}>{current.name}</b>: AQI <span className="lp-num">{current.aqi}</span>,{" "}
                     {band.category.toLowerCase()}
+                    {verified && (current.live?.kind === "measured" ? " · Nearby stations" : current.live ? " · Model estimate" : " · Sample")}
                   </>
                 ) : (
                   <>
-                    Every neighbourhood: AQI <span className="lp-num">{spread.average}</span>, {band.category.toLowerCase()}
+                    Neighbourhood average · AQI <span className="lp-num">{spread.average}</span>, {band.category.toLowerCase()}
                   </>
                 )}
               </span>
@@ -181,9 +175,8 @@ export function ProblemSection() {
               </span>
             </div>
             <figcaption className="lp-note" style={{ marginTop: 10 }}>
-              Schematic map of {readings.length} neighbourhoods.{" "}
-              {verified ? `${live!.measuredZones} of ${live!.zones.length} measured by nearby monitoring stations.` : "Bundled sample values until live data loads."} Bands follow
-              India&rsquo;s National AQI.
+
+              {verified ? "India’s AQI scale" : "Sample readings"}
             </figcaption>
           </figure>
         </Reveal>

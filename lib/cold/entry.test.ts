@@ -1,10 +1,13 @@
 import {expect,it} from "vitest";
 import {entryTab,findDistricts,weatherNotice,personalDistance,overviewDistrict,mapSearch} from "./entry";
 
-it("resumes a manual trip or prompts for a lost GPS origin, leaving empty visits at Start",()=>{
- expect(entryTab({from:null,to:null})).toBe("start");
- expect(entryTab({from:{},to:{}})).toBe("home");
- expect(entryTab({from:null,to:{},gps:true})).toBe("home");
+it("opens the map by default and honours trip links and explicit tasks", () => {
+  expect(entryTab(null, false)).toBe("explore");
+  expect(entryTab(null, true)).toBe("home");
+  expect(entryTab("map", true)).toBe("explore");
+  expect(entryTab("trip", false)).toBe("home");
+  expect(entryTab("shelter", false)).toBe("shelter");
+  expect(entryTab("settings", false)).toBe("me");
 });
 it("only highlights affected districts with fresh data, most severe first",()=>{
  const levels=[{id:"a",cold:null},{id:"b",cold:{level:"cold-wave"}},{id:"c",cold:{level:"severe-cold-wave"}}] as const;

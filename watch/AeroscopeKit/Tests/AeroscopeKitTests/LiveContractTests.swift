@@ -4,8 +4,8 @@ import XCTest
 /// Drives the real HTTP client against the Node backend to prove the Swift and
 /// JavaScript sides agree on the wire format. Skipped unless a server is given:
 ///
-///     (cd backend && PORT=8799 node dev-server.mjs) &
-///     AEROSCOPE_DEV_SERVER=http://localhost:8799 swift test --filter LiveContractTests
+///     (cd cloud && npm run dev)  # from repo root, in another terminal
+///     AEROSCOPE_DEV_SERVER=http://localhost:8787 AEROSCOPE_ACCESS_TOKEN=dev.clearair-local-test swift test --filter LiveContractTests
 final class LiveContractTests: XCTestCase {
     private var client: LiveBackendClient!
 

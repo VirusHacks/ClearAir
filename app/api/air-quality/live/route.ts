@@ -18,6 +18,14 @@ export async function GET(request: Request) {
   const headers = { "cache-control": "no-store" };
   const city = cityFromParam(new URL(request.url).searchParams.get("city"));
   if (!city) return Response.json({ error: "Unknown city" }, { status: 400, headers });
+  // Keep the demo's air, district temperatures and city visibility on one scenario.
+  const fixture = new URL(request.url).searchParams.get("fixture");
+  if (process.env.NODE_ENV === "development" && fixture && city === "delhi") {
+    const { winterFixture } = await import("@/lib/cold/dev-fixture");
+    const preview = winterFixture({ fixture }, process.env.NODE_ENV, new Date());
+    if (preview && "snapshot" in preview) return Response.json({ ...preview.snapshot, test: preview.test }, { headers });
+    return Response.json({ error: "Unknown fixture" }, { status: 400, headers });
+  }
   const apiUrl = process.env.AEROSCOPE_API_URL?.trim().replace(/\/$/, "");
   try {
     if (apiUrl) {

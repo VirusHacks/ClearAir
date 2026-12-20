@@ -28,12 +28,12 @@ export function AirLegend() {
       <div className="mt-2 grid grid-cols-[20px_1fr] items-start gap-x-2 gap-y-2 border-t border-[var(--line)] pt-2">
         <span aria-hidden className="mt-0.5 h-4 w-5 rounded" style={{ background: `radial-gradient(circle, ${SMOG_SPECK_COLOR} 1px, transparent 1.4px) 0 0 / 6px 6px, ${SMOG_COLOR}` }} />
         <div>
-          <div className="flex justify-between gap-1"><strong>{MAP_TEXT.smog} · {MAP_TEXT.smogKey}</strong><span className="text-[11px]">{source}</span></div>
+          <div className="flex justify-between gap-1"><strong>{MAP_TEXT.smog}</strong><span className="text-[11px]">{source}</span></div>
           <p className="text-[var(--ink-2)]">{smogValue(view.pm25, view.basis)}</p>
         </div>
         <CloudFog size={20} color={FOG_COLOR} aria-hidden />
         <div>
-          <div className="flex justify-between gap-1"><strong>{MAP_TEXT.fog} · {MAP_TEXT.fogKey}</strong><span className="text-[11px]">{view.visibilityM !== null && fogSource}</span></div>
+          <div className="flex justify-between gap-1"><strong>{MAP_TEXT.fog}</strong><span className="text-[11px]">{view.visibilityM !== null && fogSource}</span></div>
           <p className="text-[var(--ink-2)]">{fogValue(view.visibilityM)}</p>
         </div>
       </div>

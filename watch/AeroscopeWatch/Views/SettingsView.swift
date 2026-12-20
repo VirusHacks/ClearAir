@@ -48,6 +48,7 @@ final class LeaveReminder {
             content.title = "ClearAir"
             content.body = "Time to leave. Open ClearAir for your trip."
             if let answer, (0..<3600).contains(date.timeIntervalSince(answer.generatedAt)) {
+                content.title = answer.cold?.layers == true ? "Time to leave · Wear a jacket" : "Time to leave"
                 content.body = answer.glance.reminder + "\n" + answer.glance.source
             }
             content.sound = .default
@@ -113,7 +114,7 @@ private struct SafetySection: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Cold check-in").font(.caption2).foregroundStyle(.secondary)
             Toggle("Ask if I'm OK", isOn: $enabled).onChange(of: enabled) { _, v in model.checkInEnabled = v }
-            Text("During a cold trip, if you stop moving for 20 minutes the watch asks. No answer in 60 seconds alerts your confirmed contacts.")
+            Text("During a cold trip, if you stop moving for 20 minutes the watch asks. After 60 seconds without a response, ClearAir tries to alert confirmed contacts. Delivery depends on the alert service.")
                 .font(.caption2)
             TextField("Your name for alerts", text: $name).onSubmit { model.wearerName = name }
             Toggle("Include heart rate in alerts", isOn: $includeHeartRate)
@@ -122,7 +123,7 @@ private struct SafetySection: View {
             if let n = model.confirmedContacts {
                 Text(n == 0 ? "No confirmed contacts yet" : n == 1 ? "1 confirmed contact" : "\(n) confirmed contacts").font(.footnote)
             }
-            Text("Add contacts on your phone: Me → Emergency contacts. This isn't a medical device.").font(.caption2).foregroundStyle(.secondary)
+            Text("On your phone, open Settings → Emergency contacts. This isn't a medical device.").font(.caption2).foregroundStyle(.secondary)
         }
         .onAppear {
             name = model.wearerName

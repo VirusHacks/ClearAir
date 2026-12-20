@@ -1,6 +1,7 @@
-// ClearAir simulator defaults. Put local overrides in the ignored Local.xcconfig.
+// Devices and release builds use the same public API as the web planner.
 DEVELOPMENT_TEAM =
 AEROSCOPE_BUNDLE_PREFIX = app.clearair
-AEROSCOPE_API_BASE_URL =
+AEROSCOPE_API_BASE_URL = https:/$()/vtscgfsy6f.execute-api.ap-south-1.amazonaws.com
+AEROSCOPE_API_BASE_URL[config=Debug][sdk=*simulator*] = http:/$()/localhost:8787
 
 #include? "Local.xcconfig"

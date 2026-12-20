@@ -76,7 +76,7 @@ fi
 
 if [[ "${SKIP_WEB_BUILD:-}" != "1" && -z "$EXECUTE" ]]; then
   echo "== Building the website bundle (Next.js standalone for Lambda)"
-  if [[ "$WEB_CDN" != "true" ]]; then export NEXT_ASSET_PREFIX="https://$WEB_ASSETS_BUCKET.s3.$REGION.amazonaws.com"; fi
+  if [[ "$WEB_CDN" != "true" ]]; then export NEXT_ASSET_PREFIX="https://$WEB_ASSETS_BUCKET.s3.dualstack.$REGION.amazonaws.com"; fi
   ../infra/web/build.sh
 fi
 

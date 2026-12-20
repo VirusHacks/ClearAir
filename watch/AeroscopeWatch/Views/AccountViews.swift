@@ -53,7 +53,7 @@ struct AccountSection: View {
             Text("Pairing code").font(.caption2).foregroundStyle(.secondary)
             Text(code).font(.system(.title2, design: .monospaced).bold()).tracking(2)
                 .minimumScaleFactor(0.65).accessibilityLabel(code.map(String.init).joined(separator: " "))
-            Text("On your phone, open ClearAir → Me → Connect your watch, and enter this code.").font(.caption2)
+            Text("Plan a trip in ClearAir on your phone. Open Settings → Connect your watch and enter this code.").font(.caption2)
             Text(expiration, style: .timer).font(.caption2).foregroundStyle(.secondary)
             Button("Cancel") { model.cancelPairing() }
         case .signingIn:

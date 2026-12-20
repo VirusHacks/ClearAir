@@ -37,7 +37,7 @@ final class SafetyModelTests: XCTestCase {
         http.replies["/v1/trip"] = (200, tripJSON)
         http.replies["/v1/checkin/alert"] = (200, #"{"sent":1,"contacts":1}"#)
     }
-    override func tearDown() { try? FileManager.default.removeItem(at: store.directory) }
+    override func tearDown() async throws { try? FileManager.default.removeItem(at: store.directory) }
 
     private func launch() async throws -> AeroscopeModel {
         let keychain = KeychainStore(service: "clearair.tests." + UUID().uuidString)
@@ -59,6 +59,50 @@ final class SafetyModelTests: XCTestCase {
         await model.prepareCommute()
         model.startCommute()
         location.onUpdate?(LocationFix(point: GeoPoint(lat: 28.61324, lon: 77.22951), at: clock.now, accuracyMeters: 12, simulated: false))
+    }
+
+    func testPlannerTripPausesResumesAndSavesOnlyLocalHistory() async throws {
+        let model = try await launch()
+        await startColdTrip(model)
+        XCTAssertEqual(model.trip?.phase, .active)
+        clock.now += 120
+        await model.pauseTrip()
+        XCTAssertEqual(model.trip?.phase, .paused)
+        clock.now += 90
+        await model.resumeTrip()
+        XCTAssertEqual(model.trip?.phase, .active)
+        clock.now += 60
+        XCTAssertEqual(model.trip?.activeDuration(at: clock.now), 180)
+        await model.endTrip()
+        XCTAssertNil(model.trip)
+        XCTAssertEqual(model.recentTrips.count, 1)
+        XCTAssertTrue(http.requests.allSatisfy { $0.httpMethod == "GET" })
+    }
+
+    func testDisconnectClearsWinterAndDoesNotSendTheOldFixAgain() async throws {
+        let model = try await launch()
+        await startColdTrip(model)
+        XCTAssertNotNil(model.winter)
+        await model.signOut()
+        XCTAssertNil(model.winter)
+        XCTAssertNil(model.safetyFix)
+        let requests = http.requests.count
+        await model.refreshWinter()
+        XCTAssertEqual(http.requests.count, requests)
+    }
+
+    func testTripFailureStillRefreshesWinterOnceAndRecovers() async throws {
+        let model = try await launch()
+        http.replies["/v1/trip"] = (503, "{}")
+        await model.prepareCommute()
+        XCTAssertTrue(model.answerFailed)
+        XCTAssertNotNil(model.winter)
+        XCTAssertEqual(http.requests.filter { $0.url?.path == "/v1/winter" }.count, 1)
+        http.replies["/v1/trip"] = (200, tripJSON)
+        await model.refreshCommute()
+        XCTAssertNotNil(model.answer)
+        XCTAssertFalse(model.answerFailed)
+        XCTAssertEqual(http.requests.filter { $0.url?.path == "/v1/winter" }.count, 2)
     }
 
     func testWinterIsAskedForWithARoundedPointAndTheWatchHeader() async throws {
@@ -135,13 +179,34 @@ final class SafetyModelTests: XCTestCase {
         guard case .sent = model.checkIn.state else { return XCTFail("expected sent after retry") }
     }
 
+    func testRejectedOrUndeliveredAlertsNeverReportSuccess() async throws {
+        let model = try await launch()
+        await startColdTrip(model)
+        let failures: [(Int, String, AlertFailure)] = [
+            (200, #"{"sent":0,"contacts":2}"#, .undelivered),
+            (429, "{}", .rateLimited), (503, "{}", .unavailable), (401, "{}", .signInRequired)
+        ]
+        for (status, body, failure) in failures {
+            http.replies["/v1/checkin/alert"] = (status, body)
+            await model.sendHelp()
+            XCTAssertEqual(model.checkIn.state, .notSent(failure))
+            let attempts = http.requests.count
+            await model.safetyTick()
+            XCTAssertEqual(http.requests.count, attempts, "Do not keep resending a rejected alert")
+            model.dismissCheckIn()
+        }
+        http.replies["/v1/checkin/alert"] = (200, #"{"sent":1,"contacts":1}"#)
+        await model.sendHelp()
+        guard case .sent(_, 1) = model.checkIn.state else { return XCTFail("Expected a successful delivery") }
+    }
+
     func testNoConfirmedContactsIsSaidPlainly() async throws {
         http.replies["/v1/checkin/alert"] = (200, #"{"sent":0,"contacts":0}"#)
         let model = try await launch()
         await model.prepareCommute()
         model.startCommute()
         await model.sendHelp()
-        XCTAssertTrue(model.checkInNoContacts)
+        XCTAssertEqual(model.checkIn.state, .notSent(.noContacts))
     }
 
     func testColdMinutesAreKeptOnTheTripAndNudgesArrive() async throws {

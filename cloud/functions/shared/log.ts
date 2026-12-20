@@ -54,7 +54,8 @@ export const log = createLogger({ service: process.env.SERVICE_NAME ?? "clearair
 export function metric(name: string, value = 1, dimensions: Record<string, string> = {}, unit = "Count"): void {
   if (process.env.METRICS_DISABLED === "1") return;
   const dims = { Service: process.env.SERVICE_NAME ?? "clearair", ...dimensions };
-  console.log(
+  // Lambda JSON logging wraps console output in a message field. EMF needs _aws at the root.
+  process.stdout.write(
     JSON.stringify({
       _aws: {
         Timestamp: Date.now(),
@@ -62,6 +63,6 @@ export function metric(name: string, value = 1, dimensions: Record<string, strin
       },
       ...dims,
       [name]: value,
-    }),
+    }) + "\n",
   );
 }

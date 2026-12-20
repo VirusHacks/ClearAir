@@ -1,10 +1,10 @@
 .ca-map {
-  --canvas: #edf3f4;
+  --canvas: #e9f2f8;
   --panel-solid: #fff;
   --panel: var(--panel-solid);
-  --ink: #102631;
+  --ink: #102a3b;
   --ink-2: #465e6c;
-  --ice: #096560;
+  --ice: #086374;
   --on-ice: #fff;
   --sky: #a2ccd2;
   --ridge: #46717b;
@@ -22,12 +22,12 @@
 @media (prefers-color-scheme: dark) {
   .ca-map {
     color-scheme: dark;
-    --canvas: #07151f;
-    --panel-solid: #102631;
+    --canvas: #081927;
+    --panel-solid: #102a3b;
     --ink: #f5f8f7;
     --ink-2: #a8bac8;
     --ice: #72e9df;
-    --on-ice: #07151f;
+    --on-ice: #081927;
     --sky: #365762;
     --ridge: #142e39;
   }

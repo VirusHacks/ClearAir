@@ -2,8 +2,15 @@ import {winterCopy,type Lang} from "./copy";
 import {DISTRICTS} from "./districts";
 import type {ColdLevel} from "./level";
 
-export function entryTab(trip:{from:object|null;to:object|null;gps?:boolean}){
-  return trip.to && (trip.from || trip.gps) ? "home" : "start";
+/** Only a deliberate trip request should displace the city map on launch. */
+export function entryTab(task: string | null, hasTripLink: boolean): "home" | "shelter" | "me" | "explore" {
+  switch (task) {
+    case "trip": return "home";
+    case "shelter": return "shelter";
+    case "settings": return "me";
+    case "map": return "explore";
+    default: return hasTripLink ? "home" : "explore";
+  }
 }
 
 type Forecast = {id:string;cold:{level:ColdLevel}|null};
