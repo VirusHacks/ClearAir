@@ -6,7 +6,13 @@ It’s 7 am in Delhi. The Metro ride is indoors. The walk to the station and the
 
 ClearAir puts those decisions on one map. Start with a street, compare a trip or look for a night shelter. You can do all three without an account.
 
-[Open the published prototype](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/) · [Explore the city](#explore-delhi-in-3d) · [Try this version locally](#run-it-locally) · [Apple Watch](#apple-watch) · [AWS architecture](#how-aws-supports-clearair) · [Limits](#what-to-rely-on) · [Data and credits](#data-and-credits)
+[Watch the demo](https://youtu.be/EueQzez6e9s) · [Open the published prototype](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/) · [Explore the city](#explore-delhi-in-3d) · [Try this version locally](#run-it-locally) · [Apple Watch](#apple-watch) · [AWS architecture](#how-aws-supports-clearair) · [Limits](#what-to-rely-on) · [Data and credits](#data-and-credits)
+
+## Demo video
+
+[![Watch the ClearAir demo on YouTube: the 3D map of Delhi, a winter trip, night shelters, the Apple Watch app and the AWS architecture](docs/images/demo-video.jpg)](https://youtu.be/EueQzez6e9s)
+
+**[▶ Watch the demo on YouTube](https://youtu.be/EueQzez6e9s)** (4 min). It walks through Delhi's 3D map, a winter trip that compares walking time, air quality, fog and cold, night shelters in Hindi, the Apple Watch app and the AWS services behind them. Built for Winter Hacks (WeMakeDevs × AWS).
 
 [![ClearAir in Delhi. The India Gate map, a Metro trip and nearby night shelters.](docs/images/clearair.png)](docs/images/clearair.png)
 
