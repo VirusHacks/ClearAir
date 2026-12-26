@@ -1,0 +1,55 @@
+/* Ask ClearAir: one card, one input. The mic is the biggest target on it. */
+.ca-ask {
+  margin: 0 0 18px;
+  padding: 14px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+}
+.ca-ask-head { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; color: var(--ice); }
+.ca-ask-head svg { align-self: center; }
+.ca-ask-head h2 { font-size: 16px; font-weight: 650; color: var(--ink); }
+.ca-ask-row, .ca-ask-recording {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 52px; padding: 4px 4px 4px 14px;
+  border: 1.5px solid var(--line-strong); border-radius: 999px; background: var(--canvas);
+}
+.ca-ask-row:focus-within { border-color: var(--ice); }
+.ca-ask-row input {
+  flex: 1; min-width: 0; height: 44px; background: transparent; border: 0; outline: none;
+  font-size: 16px; color: var(--ink);
+}
+.ca-ask-row input::placeholder { color: var(--ink-2); font-size: 15px; }
+.ca-ask-mic {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 46px; height: 46px; border-radius: 50%;
+  background: var(--ice); color: var(--on-ice); cursor: pointer;
+}
+.ca-ask-mic:disabled { opacity: .5; cursor: default; }
+.ca-ask-mic:focus-visible, .ca-ask button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ca-ask-mic[data-on="true"] { animation: ca-ask-pulse 1.4s ease-in-out infinite; }
+.ca-ask-recording { font-size: 15px; font-weight: 560; color: var(--ink); }
+.ca-ask-meter {
+  width: 10px; height: 10px; border-radius: 50%; background: #d64545;
+  box-shadow: 0 0 0 calc(var(--level, 0) * 9px) color-mix(in srgb, #d64545 28%, transparent);
+  transition: box-shadow 80ms linear;
+}
+.ca-ask-status { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+.ca-spin { animation: ca-ask-spin 1s linear infinite; }
+.ca-ask-answer { margin-top: 12px; display: grid; gap: 8px; }
+.ca-ask-reply { font-size: 17px; line-height: 1.45; color: var(--ink); font-weight: 500; }
+.ca-ask-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ca-ask-actions .ca-primary { width: auto; flex: 1 1 180px; }
+.ca-ask-engines { font-size: 12px; }
+.ca-ask-examples { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+.ca-ask-examples .ca-chip { font-size: 13px; font-weight: 530; text-align: left; min-height: 38px; color: var(--ink); }
+.ca-ask-privacy { margin-top: 10px; font-size: 12px; }
+@keyframes ca-ask-pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--ice) 25%, transparent); } }
+@keyframes ca-ask-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ca-ask-mic[data-on="true"], .ca-spin { animation: none; }
+}
+/* On Start the card sits inside .ca-start-choice, whose list styles are for the task list. */
+.ca-start-choice .ca-ask-examples { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.ca-start-choice .ca-ask-examples li + li { border-top: 0; }

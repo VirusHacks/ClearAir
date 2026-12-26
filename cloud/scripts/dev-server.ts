@@ -29,6 +29,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { alertRoutes } from "../functions/app/alerts";
+import { askRoutes } from "../functions/app/ask";
 import { type AppContext, configFromEnv, defaultIds } from "../functions/app/context";
 import { type ApiRequest, compile, dispatch } from "../functions/app/http";
 import { publicRoutes } from "../functions/app/public";
@@ -130,7 +131,7 @@ const ctx: AppContext = {
   fallbackRouting: (city, aqi) => new ZoneGraphRoutingProvider(city, aqi),
   ...defaultIds,
 };
-const routes = compile([...publicRoutes, ...tripRoutes, ...alertRoutes, ...routeRoutes, ...settingsRoutes]);
+const routes = compile([...publicRoutes, ...askRoutes, ...tripRoutes, ...alertRoutes, ...routeRoutes, ...settingsRoutes]);
 
 function userFrom(token: string | undefined) {
   const raw = token?.replace(/^Bearer\s+/i, "") ?? "";

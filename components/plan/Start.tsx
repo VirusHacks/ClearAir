@@ -19,6 +19,7 @@ import type { cityWinterResponse } from "@/lib/cold/handler";
 import { forecastAge } from "@/lib/cold/winter-ui";
 import { useWinter } from "@/store/winter";
 import type { Controls } from "./TripControls";
+import { Ask } from "./Ask";
 import { StreetPreview } from "./StreetPreview";
 
 type City = Awaited<ReturnType<typeof cityWinterResponse>>;
@@ -126,6 +127,7 @@ export function Start({ p, nav, unavailable }: Controls & { unavailable: boolean
       <div className="ca-start-body">
         <section className="ca-start-choice">
           <h1>{e.question}</h1>
+          <Ask p={p} nav={nav} />
           <ul>
             {tasks.map(({ id, icon: Icon, title, hint, go }) => (
               <li key={id}>

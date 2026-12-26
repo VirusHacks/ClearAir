@@ -53,6 +53,14 @@ export interface StageConfig {
    * site is served straight from the Lambda function URL (HTTPS, streaming).
    */
   webCdn: boolean;
+  /**
+   * Ask ClearAir: "free" (default) uses Gemini's free tier; "demo" puts Claude on
+   * Amazon Bedrock and Sarvam first, for recording the demo video. Override per
+   * deploy with `-c askMode=demo`.
+   */
+  askMode: "free" | "demo";
+  /** Bedrock model or inference profile for demo mode (default: the India-only Claude Haiku profile in ap-south-*). */
+  askBedrockModel: string;
 }
 
 export function stageConfig(app: App): StageConfig {
@@ -90,5 +98,7 @@ export function stageConfig(app: App): StageConfig {
     logRetentionDays: raw.logRetentionDays ?? 14,
     locationRetentionDays: raw.locationRetentionDays ?? 30,
     webCdn: raw.webCdn ?? true,
+    askMode: ((app.node.tryGetContext("askMode") as string | undefined) ?? raw.askMode) === "demo" ? "demo" : "free",
+    askBedrockModel: raw.askBedrockModel ?? (raw.region!.startsWith("ap-south-") ? "in.anthropic.claude-haiku-5-5" : "global.anthropic.claude-haiku-5-5"),
   };
 }

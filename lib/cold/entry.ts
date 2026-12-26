@@ -33,8 +33,9 @@ export function findDistricts(query:string){
  return DISTRICTS.filter(d=>names(d).some(hit)).sort((a,b)=>size(a)-size(b));
 }
 
-export function personalDistance(kind:"location"|"district",distance:number,lang:Lang){
- return kind==="location"?winterCopy(lang).km(distance)+" · ":"";
+/** Distance only means something from a point: the person's location or a named place, not a district's centre. */
+export function personalDistance(kind:"location"|"district"|"place",distance:number,lang:Lang){
+ return kind==="district"?"":winterCopy(lang).km(distance)+" · ";
 }
 
 export type MapResult = {kind:"district";id:string} | {kind:"place";id:string;district:string;name:string};

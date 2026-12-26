@@ -111,6 +111,17 @@ aws lambda invoke --region ap-south-1 --function-name <AirIngestFunction output>
 
 A missing key only disables that source; the CAMS model still produces a labelled snapshot.
 
+Ask ClearAir (`POST /v1/ask`, its own `AskApi` function) reads two more SecureStrings. Free mode needs only Gemini:
+
+```bash
+aws ssm put-parameter --region ap-south-1 --name /clearair/prod/gemini-api-key --type SecureString --value '<Gemini key>'
+aws ssm put-parameter --region ap-south-1 --name /clearair/prod/sarvam-api-key --type SecureString --value '<Sarvam key>'
+# Demo mode, for recording the demo video: Claude on Bedrock and Sarvam first, Gemini behind them.
+ASK_MODE=demo npm run deploy:plan    # then ASK_MODE=demo npm run deploy:execute
+```
+
+Demo mode needs Claude model access in Bedrock, which requires a valid payment method on the AWS account. The function may call only the configured model (`askBedrockModel`, default `in.anthropic.claude-haiku-5-5`). Deploy again without `ASK_MODE=demo` to return to free mode.
+
 Every provider call is charged to a per-provider budget (`lib/live-data/budget.ts`) held in DynamoDB and set below each provider's own limit (e.g. OpenAQ 45/min and 600/h against its 60/min and 2,000/h). When a budget is spent, or a provider answers 401/403/429, calls stop and the snapshot falls back to the remaining sources.
 
 ## Deployment

@@ -60,6 +60,19 @@ The shelter list works without precise location. A district search starts from a
 
 In the [New Delhi example](docs/images/shelters.png), 11 of 50 beds were used on the night of 18 December. That tells you how busy the shelter was that night. Call ahead for current availability. ClearAir cannot reserve beds or dispatch a rescue team.
 
+## Ask ClearAir by voice or text
+
+Start and Shelter have an **Ask ClearAir** box. Speak or type a question in Hindi, Hinglish or English, such as "Kashmiri Gate ke paas rain basera" or "Rajiv Chowk to India Gate by metro now". ClearAir answers aloud with captions, then offers one button into the full trip, the shelter list or the help sheet.
+
+AI does two jobs only. It turns the question into a request ClearAir already understands, and it rewords ClearAir's answer as a short spoken reply. The trip planner and the shelter data produce every AQI value, distance, bed count and temperature. ClearAir uses the AI's wording only when every number in it appears in that data. Otherwise it reads a fixed sentence and marks it **Fixed wording**. Medical questions, emergencies and help for someone in the cold always use fixed wording, with 112 and the 14461 helpline.
+
+| Mode | Understands the question | Listens and speaks | When |
+| --- | --- | --- | --- |
+| Free (default) | Google Gemini (free tier) | Google Gemini | Everyday use |
+| Demo | Claude on Amazon Bedrock, India inference profile | Sarvam Saaras v4 and Bulbul v3 | Recording the demo video |
+
+In demo mode each step falls back to Gemini if a paid service fails. Every answer names the services that produced it. Place names are matched against ClearAir's own list of landmarks, metro stations and districts. A name outside that list is reported, never guessed. [How it works](lib/ask/handler.ts)
+
 ## Apple Watch
 
 Plan on the web, then open **Settings → Connect your watch**. Choose a manual start and destination, enter the code shown on your watch and approve the transfer. The iPhone companion explains setup. On the watch, set a departure reminder and start the trip when you leave.
@@ -84,7 +97,7 @@ The planner splits a journey into legs, samples the path roughly every 500 metre
 | **Time outside** | Walking, auto and two-wheeler legs count as open. The prototype treats cars, Metro and buses as enclosed. Actual ventilation varies. |
 | **Advice** | Fixed rules choose up to two actions. The planner checks departures one, two and three hours later and skips timing advice from forecasts older than 12 hours. |
 
-The thresholds are prototype choices. They have not been clinically validated. There is no generative model deciding the advice. Inspect the [rules](lib/plan/config.ts), [station weighting](lib/plan/point.ts), [trip calculation](lib/plan/trip.ts) and [comparison logic](lib/plan/whatif.ts).
+The thresholds are prototype choices. They have not been clinically validated. No generative model decides the advice: [Ask ClearAir](#ask-clearair-by-voice-or-text) uses AI only to understand questions and word the planner's answer. Inspect the [rules](lib/plan/config.ts), [station weighting](lib/plan/point.ts), [trip calculation](lib/plan/trip.ts) and [comparison logic](lib/plan/whatif.ts).
 
 ## How AWS supports ClearAir
 
@@ -136,6 +149,7 @@ The AWS CDK application targets Mumbai (`ap-south-1`). Inspect the [web stack](c
 | Plan a central Delhi trip | The planner covers a smaller area than the city map. Metro legs and fallback routes are estimates. Use a navigation service for directions. |
 | Check air, fog and cold | Measurements can be delayed or missing. A model estimate, a future forecast and a labelled sample have different meanings. No route is guaranteed safe. |
 | Find a shelter in English or Hindi | The last reported occupancy can change. Some shelters lack map pins. The wider trip planner still has English-only screens. |
+| Ask a question by voice or text | AI can mishear a place or a question. Check the place named in the answer. Free mode depends on Google's free tier, which is sometimes busy. |
 | Try Watch pairing and check-ins | Simulator coverage does not establish real-device reliability or successful emergency delivery. |
 
 ### Privacy
@@ -143,6 +157,7 @@ The AWS CDK application targets Mumbai (`ap-south-1`). Inspect the [web stack](c
 - Enter places manually or choose to share location. The web planner rounds coordinates to three decimals before a trip request. The public trip handler does not save a route history.
 - The browser can remember manually selected places and recent trips. A GPS start is excluded from the saved plan. **Settings** lets you clear local data. That does not disconnect other devices or delete account contacts.
 - Pairing sends the approved travel mode and rounded pins. Watch location matching happens on-device. A help request can include location and optional health context. Review [what the watch uses](watch/README.md#permissions-and-flags) before enabling it.
+- Ask ClearAir sends your question, or your voice recording, to Google Gemini in free mode, or to Amazon Bedrock (Claude) and Sarvam in demo mode. Google may use free-tier requests to improve its services. ClearAir doesn't store or log the question, the recording or the places in it. Your location is sent only if you already chose to share it for a trip.
 - A link containing coordinates can reveal places to anyone who receives it. External directions and messaging open third-party services.
 
 ## Data and credits

@@ -77,7 +77,7 @@ export function WarmPlaces({ fromMap = false }: { fromMap?: boolean }) {
 
       {a && (
         <>
-          <h3 className="ca-warm-head">{w.area?.kind === "location" ? t.nearYou : district ? t.inDistrict(t.districtName(district)) : ""}</h3>
+          <h3 className="ca-warm-head">{w.area?.kind === "location" ? t.nearYou : w.area?.kind === "place" ? t.entry.around(w.area.name) : district ? t.inDistrict(t.districtName(district)) : ""}</h3>
           <ShelterResults />
         </>
       )}

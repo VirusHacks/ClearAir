@@ -84,7 +84,8 @@ sync_web_assets
 
 echo "== Synthesizing (local only; no AWS calls)"
 rm -rf cdk.out
-CDK_OUTDIR=cdk.out CDK_CONTEXT_JSON="$(node -p "JSON.stringify({...require('./cdk.json').context, stage: '$STAGE'})")" \
+# ASK_MODE=demo deploys Ask ClearAir with Claude on Bedrock and Sarvam first (for the demo video); unset means free.
+CDK_OUTDIR=cdk.out CDK_CONTEXT_JSON="$(ASK_MODE="${ASK_MODE:-}" node -p "JSON.stringify({...require('./cdk.json').context, stage: '$STAGE', ...(process.env.ASK_MODE ? { askMode: process.env.ASK_MODE } : {})})")" \
   npx tsx bin/clearair.ts >/dev/null
 mkdir -p "$STATE_DIR"
 
