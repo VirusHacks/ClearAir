@@ -272,10 +272,12 @@
   background: linear-gradient(#84c7eb 0%, #deebf5 45%, #dfd2b7 65%);
   text-align: left;
 }
-.ca-street-preview canvas {
+.ca-street-preview canvas,
+.ca-street-preview-img {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
 }
 .ca-street-preview-wait {
   position: absolute;

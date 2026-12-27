@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MapPinned } from "lucide-react";
 import { winterCopy } from "@/lib/cold/copy";
+import { delhiNight } from "@/lib/cold/delhi-time";
+import { cityVisibility } from "@/lib/cold/place-weather";
 import { loadStreetPack } from "@/lib/cities/street-pack";
 import { gateFocus, localPoint, streetFocus, type StreetPack } from "@/lib/cities/streets";
-import { districtRenderer } from "@/components/world/district/renderer";
+import { pointAir } from "@/lib/plan/point";
+import gatePoint from "@/data/delhi-india-gate.json";
+import { districtRenderer, type SceneWeather } from "@/components/world/district/renderer";
+import { readBrowserDevParams } from "@/components/world/district/dev-params";
+import { weatherFromCode } from "@/components/world/district/weather";
 import { useWinter } from "@/store/winter";
 import type { GeoPoint } from "@/types/api";
+import type { LiveSnapshot } from "@/types/live";
+import { chooseIndiaGatePreview } from "./preview-choice";
 
 type Props = {
   /** District pack to draw. */
@@ -27,27 +35,50 @@ function slowConnection() {
 }
 
 /**
- * A small, still 3D view of a real place, tappable to open the full district scene there.
- * It renders only while on screen and disappears on any failure: the page never depends on it.
+ * Preview card for Start (still WebP for India Gate chosen by Delhi time and PM2.5)
+ * and for shelters/places (live still WebGL scene with real night and air values).
  */
 export function StreetPreview({ district, at, title, open, defer = false }: Props) {
   const t = winterCopy(useWinter((s) => s.lang));
+  const fixture = useWinter((s) => s.fixture);
+  const dev = useMemo(() => readBrowserDevParams(), []);
+  const isIndiaGateStill = district === "new-delhi" && !at;
+  const night = delhiNight(new Date(), dev.hour);
+
   const root = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [allowed, setAllowed] = useState(!defer);
+  const [allowed, setAllowed] = useState(!defer || isIndiaGateStill);
   const [skipped, setSkipped] = useState(false);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(isIndiaGateStill);
   const [pack, setPack] = useState<StreetPack>();
   const [failed, setFailed] = useState(false);
+  const [snapshot, setSnapshot] = useState<LiveSnapshot | null>(null);
 
   useEffect(() => {
-    if (!defer) return;
+    const ctrl = new AbortController();
+    fetch("/api/air-quality/live" + (fixture ? "?fixture=" + encodeURIComponent(fixture) : ""), {
+      signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(8000)]),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        if (!ctrl.signal.aborted && Array.isArray(body?.stations) && Array.isArray(body?.zones)) {
+          setSnapshot(body as LiveSnapshot);
+        }
+      })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [fixture]);
+
+  useEffect(() => {
+    if (!defer || isIndiaGateStill) return;
     let idle = 0;
     let soon = 0;
     const go = () => {
       if (slowConnection()) return setSkipped(true);
       const w = window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
-      idle = w.requestIdleCallback ? w.requestIdleCallback(() => setAllowed(true), { timeout: 2500 }) : window.setTimeout(() => setAllowed(true), 1200);
+      idle = w.requestIdleCallback
+        ? w.requestIdleCallback(() => setAllowed(true), { timeout: 2500 })
+        : window.setTimeout(() => setAllowed(true), 1200);
     };
     if (document.readyState === "complete") soon = window.setTimeout(go, 0);
     else window.addEventListener("load", go, { once: true });
@@ -58,18 +89,19 @@ export function StreetPreview({ district, at, title, open, defer = false }: Prop
       if (w.cancelIdleCallback) w.cancelIdleCallback(idle);
       else clearTimeout(idle);
     };
-  }, [defer]);
+  }, [defer, isIndiaGateStill]);
 
   useEffect(() => {
+    if (isIndiaGateStill) return;
     const el = root.current;
     if (!el) return;
     const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: "120px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [skipped, failed]);
+  }, [skipped, failed, isIndiaGateStill]);
 
   useEffect(() => {
-    if (!allowed || !visible || pack) return;
+    if (isIndiaGateStill || !allowed || !visible || pack) return;
     let left = false;
     loadStreetPack(district).then(
       (p) => !left && setPack(p),
@@ -78,23 +110,63 @@ export function StreetPreview({ district, at, title, open, defer = false }: Prop
     return () => {
       left = true;
     };
-  }, [allowed, visible, pack, district]);
+  }, [allowed, visible, pack, district, isIndiaGateStill]);
+
+  const targetPoint = at ?? gatePoint;
+  const now = useMemo(() => new Date(), []);
+  const livePm25 = pointAir(targetPoint, snapshot, now).pm25;
+  const liveVis = cityVisibility(snapshot, now);
+  const liveWeather: SceneWeather = useMemo(() => {
+    const w = snapshot?.weather;
+    const hour = snapshot?.fog?.hourly?.filter((h) => Date.parse(h.time) <= now.getTime()).at(-1);
+    return {
+      kind: weatherFromCode(hour?.weatherCode, w?.precipitation ?? 0),
+      windFrom: w?.windFrom ?? 315,
+      windSpeed: w?.windSpeed ?? 1,
+      visibilityM: liveVis,
+      pm25: livePm25,
+      showWind: false,
+    };
+  }, [snapshot, liveVis, livePm25, now]);
 
   useEffect(() => {
+    if (isIndiaGateStill) return;
     const el = canvas.current;
     if (!pack || !visible || !el) return;
     try {
       const focus = at ? streetFocus(pack, localPoint(at, pack)) : (gateFocus(pack) ?? streetFocus(pack));
-      const r = districtRenderer(el, pack, focus, false, () => setFailed(true), [], { still: true });
+      const r = districtRenderer(el, pack, focus, night, () => setFailed(true), [], {
+        still: true,
+        weather: liveWeather,
+        quality: dev.quality,
+      });
       return () => r.dispose();
     } catch {
-      // No WebGL or a lost context: drop the preview; the page works without it.
       queueMicrotask(() => setFailed(true));
     }
-  }, [pack, visible, at]);
+  }, [pack, visible, at, night, liveWeather, dev.quality, isIndiaGateStill]);
+
+  if (isIndiaGateStill) {
+    const src = chooseIndiaGatePreview({ night, pm25: livePm25 });
+    return (
+      <button ref={root} className="ca-street-preview" onClick={open} aria-label={`${title} ${t.city.previewNote} ${t.city.open3d}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} width={1200} height={720} alt="" className="ca-street-preview-img" />
+        <span className="ca-street-preview-caption" aria-hidden>
+          <span>
+            <strong>{title}</strong>
+            <small>{t.city.previewNote}</small>
+          </span>
+          <span className="ca-street-preview-open">
+            <MapPinned size={15} />
+            {t.city.open3d}
+          </span>
+        </span>
+      </button>
+    );
+  }
 
   if (skipped) return null;
-  // Asked for (Shelter, Trip): say why nothing shows. Offered unasked (Start): just step aside.
   if (failed) return defer ? null : <p className="ca-note my-2" role="status">{t.city.previewFailed}</p>;
   return (
     <button ref={root} className="ca-street-preview" onClick={open} aria-label={`${title} ${t.city.previewNote} ${t.city.open3d}`}>

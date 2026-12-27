@@ -53,3 +53,5 @@ next-env.d.ts
 /cloud/.deploy.env
 .superpowers/
 .look-shots/
+__pycache__/
+*.pyc
