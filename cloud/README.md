@@ -157,4 +157,13 @@ bash scripts/deploy.sh --execute Web
 
 For a first launch, set `context.stages.prod.webUrl` in `cdk.json` to the Web stack's `WebUrl` without a trailing slash. Replan and apply the App change set so CORS and generated links use the published origin. Confirm the SNS alarm subscription from the configured inbox. Check `/v1/health` at the API origin and verify the home page, district map, shelter reports and trip results on the website.
 
+### Deploying from GitHub (no stored AWS keys)
+
+`.github/workflows/deploy.yml` deploys on every push to `main` (or by hand from the Actions tab): it runs the checks, waits for approval in the `production` environment, plans, stops if a change set would remove or replace a resource, then applies Data → App → Web and checks `/v1/health`. GitHub signs in to AWS with OIDC, so no AWS keys are stored.
+
+One-time setup:
+1. `bash infra/github-deploy/setup.sh` with your own AWS sign-in. It creates `ClearAir-github-deploy`: GitHub's OIDC provider, a deploy role that only `VirusHacks/ClearAir` jobs in the `production` environment can use (change sets on `ClearAir-prod-*` stacks, bundle uploads, read-only checks), and the role CloudFormation applies changes with. It shows the change set and asks before applying.
+2. In GitHub → Settings → Environments, create `production` with yourself as a required reviewer.
+3. Add the Actions secrets `AWS_DEPLOY_ROLE_ARN` and `CLEARAIR_CFN_ROLE_ARN` (printed by the setup), plus `AEROSCOPE_ALARM_EMAIL` and, once verified in SES, `CLEARAIR_ALERT_FROM_EMAIL`.
+
 For subsequent code changes run a fresh plan with the web build enabled. The build checks for duplicate public assets, local files and excessive uncompressed size before uploading. Only reuse an existing bundle when the code, account, region and asset prefix are unchanged.

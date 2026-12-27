@@ -45,7 +45,10 @@ else
   SUB="$(aws_ sns list-subscriptions-by-topic --topic-arn "$TOPIC" \
     --query "Subscriptions[?Protocol=='email' && Endpoint=='$ALARM_EMAIL'].SubscriptionArn | [0]" --output text)"
   case "$SUB" in
-    None|"") warn "$(mask "$ALARM_EMAIL") is not subscribed to the alarm topic. Deploy the App stack with it set." ;;
+    None|"")
+      warn "$(mask "$ALARM_EMAIL") is not subscribed to the alarm topic."
+      warn "If the App stack already has it, the confirmation expired (SNS deletes unconfirmed subscriptions after 3 days)."
+      warn "Re-subscribe, then click the link in the email: aws sns subscribe --region $REGION --topic-arn $TOPIC --protocol email --notification-endpoint <address>" ;;
     PendingConfirmation) warn "$(mask "$ALARM_EMAIL") has not confirmed: open the 'AWS Notification - Subscription Confirmation' email and click the link." ;;
     *) ok "$(mask "$ALARM_EMAIL") receives alarms" ;;
   esac

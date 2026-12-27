@@ -83,8 +83,11 @@ fi
 sync_web_assets
 
 # Ask ClearAir reads its provider keys from SSM (cloud/README.md). Read-only check: without them every question is "unavailable".
-ASK_MISSING="$(aws_ ssm get-parameters --names "/clearair/$STAGE/sarvam-api-key" "/clearair/$STAGE/gemini-api-key" --query 'InvalidParameters' --output text 2>/dev/null || echo "(could not check)")"
-if [[ -n "$ASK_MISSING" && "$ASK_MISSING" != "None" ]]; then
+# Names only (describe-parameters never returns values).
+ASK_FOUND="$(aws_ ssm describe-parameters --parameter-filters "Key=Name,Values=/clearair/$STAGE/sarvam-api-key,/clearair/$STAGE/gemini-api-key" --query 'Parameters[].Name' --output text 2>/dev/null || echo "?")"
+ASK_MISSING=""
+for k in sarvam-api-key gemini-api-key; do [[ "$ASK_FOUND" == *"/clearair/$STAGE/$k"* ]] || ASK_MISSING+=" /clearair/$STAGE/$k"; done
+if [[ -n "$ASK_MISSING" ]]; then
   echo "!! Ask ClearAir keys missing in SSM: $ASK_MISSING"
   echo "!! Questions will be answered only by the providers whose keys exist. See cloud/README.md to add them."
 fi
@@ -147,10 +150,13 @@ for STACK in "${STACKS[@]}"; do
     continue
   fi
   CS="clearair-$(date -u +%Y%m%d%H%M%S)"
+  # GitHub deploys hand the changes to CloudFormation's own execution role (infra/github-deploy).
+  ROLE_ARGS=()
+  [[ -n "${CLEARAIR_CFN_ROLE_ARN:-}" ]] && ROLE_ARGS=(--role-arn "$CLEARAIR_CFN_ROLE_ARN")
   echo "== $STACK: creating $TYPE change set $CS"
   aws_ cloudformation create-change-set \
     --stack-name "$STACK" --change-set-name "$CS" --change-set-type "$TYPE" \
-    --template-url "$TEMPLATE_URL" \
+    --template-url "$TEMPLATE_URL" ${ROLE_ARGS[@]+"${ROLE_ARGS[@]}"} \
     --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND \
     --tags "${TAGS[@]}" \
     --description "ClearAir $STAGE deploy" >/dev/null
