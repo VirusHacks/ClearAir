@@ -128,3 +128,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ca-map-ask-fab { transition: none; }
 }
+/* "Listen": a ClearAir warning read aloud, with the spoken words as a caption. */
+.ca-listen { display: grid; gap: 6px; justify-items: start; margin-top: 8px; }
+.ca-listen .ca-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; }
+.ca-listen-caption { max-width: 60ch; }

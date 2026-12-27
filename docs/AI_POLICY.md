@@ -8,6 +8,8 @@ ClearAir helps people decide how to travel and where to find warmth in Delhi's w
 | --- | --- | --- |
 | Understand a typed or spoken question in Hindi, Hinglish or English | `lib/ask/intent.ts` | Fixed rules can't read "Kashmiri gate ke paas rain basera" |
 | Transcribe and speak | `lib/ask/providers/` | Many users can't easily type or read forms |
+| **Read warnings aloud**: tonight's cold in a district, and the trip answer, in Hindi or English | `lib/speak/` | Some people can't read the warning; the voice is AI, the words are ClearAir's own |
+| Answer questions **on the Apple Watch** | `watch/AeroscopeKit/.../AskAPI.swift` | watchOS dictation gives the text; the same `/v1/ask` answers it |
 | Word a **Hindi trip answer** from ClearAir's facts | `lib/ask/handler.ts` (`aiWords`) | The trip screens' sentences exist only in English |
 | Choose a **Map tab action** from a fixed list: walk to a place, filter, camera, what's around, cleanest air, "can I stay here" | `lib/ask/map.ts` | Moving a 3D map by voice is far easier than its controls, especially on a phone |
 | Review answers offline, on test questions | `scripts/ask-review.mts` | Catches meaning errors no rule can see |
@@ -21,6 +23,7 @@ ClearAir helps people decide how to travel and where to find warmth in Delhi's w
 - **Word shelter, cold or help answers.** These use fixed English and Hindi text. The offline review found AI wording mixing up distances and bed counts between shelters; the data won.
 - **Guess a place.** Places resolve only against ClearAir's landmarks, metro stations and districts; an unknown name is reported (`places.ts`).
 - **Word a map answer or rank air.** On the Map tab the screen sends what it already shows (place names, kinds, distances, directions, AQI, the district forecast). Code assembles every map answer from those values, so it matches the cards beside it. "Cleanest air" names a place only when it is at least 20 AQI cleaner than where the person is; station-based readings aren't more precise than that. "Can I stay here?" applies the mask (AQI 201+) and layers (feels like 10°C or less) rules and never says "safe". The model sees only place names and kinds, never readings, distances or coordinates.
+- **Read text it was sent.** `POST /v1/speak` takes only which warning (a district, or a trip's points and mode) and the language; the server writes the sentence from its own data with fixed templates (`lib/speak/warnings.ts`) and refuses a body with `text`. It can't be used as a free voice service or made to say anything else.
 - **Store or log a question, a recording or a place.** Logs and metrics record only the step, the provider, the error name and counts.
 - **Put a shelter pin in front of users without a person's approval.** The shelter job only suggests: siblings on the same site first (no AI), then AI turns the name into a search, OpenStreetMap finds candidates, and AI picks one or none. Code drops anything outside Delhi, as broad as a neighbourhood, or not yet built, and never rates a road, a stop, a station named after a landmark, or a landmark the shelter is only beside as "high". A person approves each pin on `/dev/shelters` (development only); decisions are committed with their date in `data/shelter-location-reviews.json`, and an approved pin is used only where DUSIB gives none (`lib/cold/shelter-locations.ts`).
 - **Map where people sleep rough, score individuals, recognise people or decide alerts.**
@@ -50,7 +53,9 @@ Baseline on 2026-12-27 (`standard` mode, 117 questions including 22 on the Map t
 
 ## Running in production
 
-Built in: one 24 s budget per answer (inside the Lambda's 28 s), so a slow provider ends in a clear "unavailable" or a text answer without speech, never a timeout; one retry inside Sarvam before the Google backup; a public limit of 2 questions a second (bursts of 5); alarms when questions go unanswered (`AskUnavailable`) or go to the Google backup (`AskBackupUsed`), with a dashboard graph; logs and metrics carry no question, recording or place; `deploy.sh` warns when the provider keys are missing.
+Built in for spoken warnings: a 20 s budget; recordings cached by a hash of the voice and text (memory, then S3 `speech/`, expired after 7 days), so a warning is paid for once; a limit of 5 a second (bursts of 10); the `SpeakUnavailable` alarm; when speech fails the text still comes back and is shown.
+
+Built in for Ask: one 24 s budget per answer (inside the Lambda's 28 s), so a slow provider ends in a clear "unavailable" or a text answer without speech, never a timeout; one retry inside Sarvam before the Google backup; a public limit of 2 questions a second (bursts of 5); alarms when questions go unanswered (`AskUnavailable`) or go to the Google backup (`AskBackupUsed`), with a dashboard graph; logs and metrics carry no question, recording or place; `deploy.sh` warns when the provider keys are missing.
 
 Before going live:
 1. Store the provider keys in SSM (`cloud/README.md`): without them every question is unavailable.

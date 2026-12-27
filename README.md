@@ -74,6 +74,8 @@ AI does two jobs only. It turns the question into a request ClearAir already und
 
 Sarvam comes first so questions stay with an Indian provider. Each step falls back to Gemini only if Sarvam fails. Every answer names the services that produced it. On the **Map** tab, the mic on the right answers about what you're looking at: "take me to the nearest park", "show shelters", "street view", "what's around me?", "where's the cleanest air nearby?" or "is it okay to stay here?". AI picks the request and the map's own controls carry it out; every answer is built from the places and readings already on screen.
 
+**Listen** on the Shelter screen's cold note and on the trip answer reads the warning aloud in Hindi or English. The server writes it from its own forecast and trip data with fixed sentences, so the voice never says anything the screen doesn't; recordings are reused, so each warning is paid for once. On the **Apple Watch**, **Ask ClearAir** on the Home page takes a dictated question and answers in text and speech.
+
 Place names are matched against ClearAir's own list of landmarks, metro stations and districts. A name outside that list is reported, never guessed. `npm run ask:review` checks about 95 test questions against these rules before a change ships. [AI policy](docs/AI_POLICY.md) · [How it works](lib/ask/handler.ts)
 
 ## Apple Watch

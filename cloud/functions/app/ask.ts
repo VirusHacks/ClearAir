@@ -14,6 +14,8 @@ import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { askConfigFromEnv, type AskConfig } from "../../../lib/ask/config";
 import { askEngine } from "../../../lib/ask/engine";
 import { askResponse } from "../../../lib/ask/handler";
+import { layeredCache, memoryCache, speakResponse, speechVoice, type SpeechCache } from "../../../lib/speak/handler";
+import { s3SpeechCache } from "../repo/speech-cache";
 import { ProviderError, type AskEngine } from "../../../lib/ask/providers/types";
 import { tripResponse } from "../../../lib/plan/handler";
 import { winterResponse } from "../../../lib/cold/handler";
@@ -24,7 +26,7 @@ import { type ApiRequest, type Route, ok } from "./http";
 import { tripDeps, winterDeps } from "./public";
 
 const KEY_CACHE_MS = 15 * 60_000;
-let cached: { at: number; engine: AskEngine } | null = null;
+let cached: { at: number; engine: AskEngine; voice: string } | null = null;
 let ssm: SSMClient | null = null;
 
 async function loadKeys(env: NodeJS.ProcessEnv): Promise<AskConfig["keys"]> {
@@ -42,10 +44,14 @@ async function loadKeys(env: NodeJS.ProcessEnv): Promise<AskConfig["keys"]> {
 
 /** The providers, rebuilt when the cached keys expire so a rotated key is picked up. */
 export async function engineFromEnv(env: NodeJS.ProcessEnv = process.env, now = Date.now()): Promise<AskEngine> {
-  if (cached && now - cached.at < KEY_CACHE_MS) return cached.engine;
-  const engine = askEngine(askConfigFromEnv(env, await loadKeys(env)));
-  cached = { at: now, engine };
-  return engine;
+  return (await providers(env, now)).engine;
+}
+
+async function providers(env: NodeJS.ProcessEnv = process.env, now = Date.now()) {
+  if (cached && now - cached.at < KEY_CACHE_MS) return cached;
+  const config = askConfigFromEnv(env, await loadKeys(env));
+  cached = { at: now, engine: askEngine(config), voice: speechVoice(config) };
+  return cached;
 }
 
 async function ask(req: ApiRequest, ctx: AppContext) {
@@ -75,4 +81,45 @@ async function ask(req: ApiRequest, ctx: AppContext) {
   return ok(a);
 }
 
-export const askRoutes: Route[] = [{ method: "POST", path: "/v1/ask", auth: false, handler: ask }];
+// ---------------------------------------------------------------- Spoken warnings
+
+let speechCache: SpeechCache | null = null;
+/** Memory first, then S3 (speech/ in the private bucket) when the function has one. */
+function speechCacheFromEnv(env: NodeJS.ProcessEnv = process.env): SpeechCache {
+  if (speechCache) return speechCache;
+  const bucket = env.SPEECH_BUCKET?.trim();
+  speechCache = bucket ? layeredCache(memoryCache(), s3SpeechCache(bucket)) : memoryCache();
+  return speechCache;
+}
+
+/** POST /v1/speak: one of ClearAir's own warnings, read aloud (lib/speak). Never text from the caller. */
+async function speak(req: ApiRequest, ctx: AppContext) {
+  const { engine, voice } = await providers();
+  const res = await speakResponse(req.body, {
+    now: ctx.clock(),
+    speakers: engine.speak,
+    voice,
+    snapshot: tripDeps(ctx).snapshot,
+    trip: (q) => tripResponse(q, tripDeps(ctx)),
+    cache: speechCacheFromEnv(),
+    onError: (step, provider, err) => {
+      ctx.log.warn("Speak step failed", { step, provider, error: (err as Error)?.name ?? "Error", status: err instanceof ProviderError ? err.status : null });
+      if (step === "speak") metric("SpeakFallbacks");
+    },
+  });
+  if (res.status === 400) throw new HttpError(400, res.body.error, "validation");
+  if (res.status === 503) {
+    metric("SpeakUnavailable");
+    // The text still goes back, so the screen shows the warning it could not play.
+    return { status: 503, body: res.body };
+  }
+  metric("SpeakAnswers", 1, { Kind: res.body.kind, Lang: res.body.lang });
+  metric("SpeakServed");
+  if (res.body.cached) metric("SpeakCached");
+  return ok(res.body);
+}
+
+export const askRoutes: Route[] = [
+  { method: "POST", path: "/v1/ask", auth: false, handler: ask },
+  { method: "POST", path: "/v1/speak", auth: false, handler: speak },
+];

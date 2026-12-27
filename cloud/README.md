@@ -111,7 +111,7 @@ aws lambda invoke --region ap-south-1 --function-name <AirIngestFunction output>
 
 A missing key only disables that source; the CAMS model still produces a labelled snapshot.
 
-Ask ClearAir (`POST /v1/ask`, its own `AskApi` function) reads two more SecureStrings. The default `standard` mode puts Sarvam first and keeps Gemini as backup:
+Ask ClearAir (`POST /v1/ask`, its own `AskApi` function) and spoken warnings (`POST /v1/speak`, same function, recordings cached in the private bucket under `speech/` for 7 days) read two more SecureStrings. The default `standard` mode puts Sarvam first and keeps Gemini as backup:
 
 ```bash
 aws ssm put-parameter --region ap-south-1 --name /clearair/prod/gemini-api-key --type SecureString --value '<Gemini key>'

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { engineFromEnv } from "../functions/app/ask";
+import { askRoutes, engineFromEnv } from "../functions/app/ask";
+import { s3SpeechCache } from "../functions/repo/speech-cache";
 import { lambdaHandler, ok, type Route } from "../functions/app/http";
 import { makeWorld } from "./support";
 
@@ -31,5 +32,36 @@ describe("Ask ClearAir on Lambda", () => {
     const demo = await engineFromEnv({ GEMINI_API_KEY: "g", SARVAM_API_KEY: "s", ASK_MODE: "demo" }, 16 * 60_000);
     expect(demo.think[0].name).toMatch(/^Claude on Amazon Bedrock/);
     expect(demo.listen[0].name).toBe("Sarvam (saaras:v4)");
+  });
+});
+
+describe("Spoken warnings on Lambda", () => {
+  it("refuses to read text sent by the caller", async () => {
+    const { ctx } = makeWorld();
+    const speak = askRoutes.find((r) => r.path === "/v1/speak")!;
+    await expect(speak.handler({ body: { kind: "cold", district: "south-delhi", text: "hello" } } as never, ctx)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("keeps recordings in S3 under speech/<hash>.wav, with the engine and nothing else", async () => {
+    const sent: { input: Record<string, unknown>; name: string }[] = [];
+    const store = new Map<string, Uint8Array>();
+    const fake = {
+      send: async (cmd: { constructor: { name: string }; input: Record<string, unknown> }) => {
+        sent.push({ input: cmd.input, name: cmd.constructor.name });
+        if (cmd.constructor.name === "PutObjectCommand") {
+          store.set(cmd.input.Key as string, cmd.input.Body as Uint8Array);
+          return {};
+        }
+        const body = store.get(cmd.input.Key as string);
+        if (!body) throw Object.assign(new Error("missing"), { name: "NoSuchKey" });
+        return { Body: { transformToByteArray: async () => body }, Metadata: { engine: "Sarvam (bulbul:v3)" } };
+      },
+    };
+    const cache = s3SpeechCache("bucket", fake as never);
+    expect(await cache.get("abc")).toBeNull();
+    await cache.put("abc", { wav: new Uint8Array([1, 2, 3]), engine: "Sarvam (bulbul:v3)" });
+    expect(await cache.get("abc")).toEqual({ wav: new Uint8Array([1, 2, 3]), engine: "Sarvam (bulbul:v3)" });
+    const put = sent.find((s) => s.name === "PutObjectCommand")!.input;
+    expect(put).toMatchObject({ Bucket: "bucket", Key: "speech/abc.wav", ContentType: "audio/wav", Metadata: { engine: "Sarvam (bulbul:v3)" } });
   });
 });

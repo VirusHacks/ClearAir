@@ -280,11 +280,12 @@ export class AppStack extends Stack {
     const askKeyParams = { gemini: keyParam("gemini-api-key"), sarvam: keyParam("sarvam-api-key") };
     const askFn = makeFunction(this, "AskApi", {
       entry: "ask-api",
-      description: "Ask ClearAir: a spoken or typed question → trip or shelter answer, phrased and spoken by AI",
+      description: "Ask ClearAir (a question → trip or shelter answer, phrased and spoken by AI) and spoken warnings",
       environment: {
         ...common,
         AIR_TABLE: data.airSnapshots.tableName,
         WINTER_BUCKET: data.airArchive.bucketName,
+        SPEECH_BUCKET: data.airArchive.bucketName,
         ASK_MODE: config.askMode,
         ASK_BEDROCK_MODEL: config.askBedrockModel,
         ASK_GEMINI_KEY_PARAM: askKeyParams.gemini,
@@ -298,6 +299,9 @@ export class AppStack extends Stack {
     });
     data.airSnapshots.grantReadData(askFn);
     data.airArchive.grantRead(askFn, "winter/*");
+    // Spoken warnings are recorded once and kept 7 days under speech/ (data stack lifecycle rule).
+    data.airArchive.grantRead(askFn, "speech/*");
+    data.airArchive.grantPut(askFn, "speech/*");
     if (config.routing === "amazon-location") askFn.addToRolePolicy(locationRoutes);
     askFn.addToRolePolicy(
       new iam.PolicyStatement({
@@ -401,6 +405,8 @@ export class AppStack extends Stack {
       "POST /v1/pairing": { ThrottlingRateLimit: 1, ThrottlingBurstLimit: 5 },
       // Each question can call paid AI services in demo mode.
       "POST /v1/ask": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 5 },
+      // A spoken warning can call a paid voice once; repeats come from the speech cache.
+      "POST /v1/speak": { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
       "GET /v1/trip": { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
       "GET /v1/pairing/{pairingId}": { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
       // Each can send email: keep them tight (the alert also has a per-user limit).
@@ -428,6 +434,7 @@ export class AppStack extends Stack {
     }
     route("POST", "/v1/pairing", publicFn, false);
     route("POST", "/v1/ask", askFn, false);
+    route("POST", "/v1/speak", askFn, false);
     route("GET", "/v1/contacts", settingsFn, true);
     route("POST", "/v1/contacts", settingsFn, true);
     route("DELETE", "/v1/contacts/{contactId}", settingsFn, true);
@@ -483,6 +490,7 @@ export class AppStack extends Stack {
     alarm("PushFailures", custom("PushFailures", serviceName("notifier")), 5, "APNs deliveries through SNS are failing");
     // Ask ClearAir: unanswered questions, and questions sent to the backup provider (Google) because Sarvam failed.
     alarm("AskUnavailable", custom("AskUnavailable", serviceName("ask-api")), 3, "Ask ClearAir could not answer questions: every provider failed or ran out of time");
+    alarm("SpeakUnavailable", custom("SpeakUnavailable", serviceName("ask-api")), 5, "Spoken warnings failed: every voice failed or ran out of time (the screens still show the text)");
     alarm("AskBackupUsed", custom("AskBackupUsed", serviceName("ask-api")), 10, "Ask ClearAir questions are going to the backup provider (Google Gemini): check Sarvam's status and rate limits");
     alarm("RealtimeRuleFailures", new cloudwatch.Metric({ namespace: "AWS/Events", metricName: "FailedInvocations", dimensionsMap: { EventBusName: bus.eventBusName, RuleName: realtimeRule.ruleName }, statistic: "Sum", period: fiveMin }), 1, "EventBridge could not invoke the real-time publisher");
     alarm("AlertRuleFailures", new cloudwatch.Metric({ namespace: "AWS/Events", metricName: "FailedInvocations", dimensionsMap: { EventBusName: bus.eventBusName, RuleName: alertRule.ruleName }, statistic: "Sum", period: fiveMin }), 1, "EventBridge could not invoke the notifier");
@@ -538,6 +546,12 @@ export class AppStack extends Stack {
         title: "Ask ClearAir: answered / sent to the backup provider / unavailable",
         left: [custom("AskServed", serviceName("ask-api"))],
         right: [custom("AskBackupUsed", serviceName("ask-api")), custom("AskUnavailable", serviceName("ask-api"))],
+        width: 12,
+      }),
+      new cloudwatch.GraphWidget({
+        title: "Spoken warnings: served / from the cache / unavailable",
+        left: [custom("SpeakServed", serviceName("ask-api")), custom("SpeakCached", serviceName("ask-api"))],
+        right: [custom("SpeakUnavailable", serviceName("ask-api"))],
         width: 12,
       }),
       new cloudwatch.GraphWidget({

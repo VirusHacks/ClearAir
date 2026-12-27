@@ -13,7 +13,7 @@ import type { AskFor, AskIntentKind, AskLang, AskPlace, AskReason } from "./type
 
 export type Facts = Record<string, unknown>;
 
-const MODE_HI: Record<TripMode, string> = { walk: "पैदल", metro: "मेट्रो", bus: "बस", auto: "ऑटो", twowheeler: "दोपहिया", car: "कार" };
+export const MODE_HI: Record<TripMode, string> = { walk: "पैदल", metro: "मेट्रो", bus: "बस", auto: "ऑटो", twowheeler: "दोपहिया", car: "कार" };
 
 /** Ends a sentence once, in the right script. */
 function sentence(text: string | null | undefined, lang: AskLang): string {

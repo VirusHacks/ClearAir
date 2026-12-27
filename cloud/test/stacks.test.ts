@@ -81,6 +81,20 @@ describe("Ask ClearAir in the app stack", () => {
     for (const name of ["AskUnavailable", "AskBackupUsed"]) template.hasResourceProperties("AWS::CloudWatch::Alarm", { MetricName: name });
   });
 
+  it("serves spoken warnings from the same function, throttled, with a 7-day speech cache", () => {
+    template.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: "POST /v1/speak", AuthorizationType: "NONE" });
+    template.hasResourceProperties("AWS::ApiGatewayV2::Stage", {
+      RouteSettings: Match.objectLike({ "POST /v1/speak": { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 } }),
+    });
+    template.hasResourceProperties("AWS::CloudWatch::Alarm", { MetricName: "SpeakUnavailable" });
+    template.hasResourceProperties("AWS::Lambda::Function", { Environment: { Variables: Match.objectLike({ SPEECH_BUCKET: Match.anyValue() }) } });
+    const policies = JSON.stringify(template.findResources("AWS::IAM::Policy"));
+    expect(policies).toContain("/speech/*");
+    Template.fromStack(data).hasResourceProperties("AWS::S3::Bucket", {
+      LifecycleConfiguration: { Rules: Match.arrayWith([Match.objectLike({ Id: "expire-speech", Prefix: "speech/", ExpirationInDays: 7 })]) },
+    });
+  });
+
   it("may call only the configured Claude model on Bedrock, and read only its own keys", () => {
     const policies = JSON.stringify(template.findResources("AWS::IAM::Policy"));
     expect(policies).toContain("inference-profile/in.anthropic.claude-haiku-5-5");

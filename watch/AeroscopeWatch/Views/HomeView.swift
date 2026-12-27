@@ -12,6 +12,15 @@ struct HomeView: View {
                     Label("ClearAir", systemImage: "wind").font(.caption.bold()).foregroundStyle(.cyan)
                     if model.commute?.fixture != nil { Text("Test data").font(.caption2).foregroundStyle(.orange) }
                 }
+                // Ask works without signing in: it uses the public /v1/ask.
+                if model.isBackendConfigured {
+                    NavigationLink {
+                        AskView()
+                    } label: {
+                        Label("Ask ClearAir", systemImage: "mic.fill")
+                    }
+                    .accessibilityHint("Ask about a shelter, the cold or a trip by voice")
+                }
                 if !model.isBackendConfigured {
                     Text("Set the ClearAir API in Local.xcconfig.").font(.footnote)
                 } else if !model.isSignedIn && model.commute == nil {

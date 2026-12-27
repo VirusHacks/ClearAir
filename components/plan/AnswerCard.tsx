@@ -18,6 +18,7 @@ import {
   SCHOOL_CARD,
 } from "@/lib/plan/copy";
 import type { TripAnswer } from "@/lib/plan/types";
+import { Listen, type ListenRequest } from "./Listen";
 
 function Actions({ answer: a }: { answer: TripAnswer }) {
   return (
@@ -60,7 +61,15 @@ function ColdLine({ answer: a }: { answer: TripAnswer }) {
   );
 }
 
+/** The spoken-warning request for this answer: the same trip, recomputed by the server. */
+export function tripListenRequest(a: TripAnswer): ListenRequest {
+  const point = (p: { lat: number; lon: number }) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
+  const later = !a.trip.leaveAdjusted && Date.parse(a.trip.leaveAt) - Date.parse(a.generatedAt) >= 3 * 60_000;
+  return { kind: "trip", from: point(a.trip.from), to: point(a.trip.to), mode: a.trip.mode, ...(later ? { leave: a.trip.leaveAt } : {}) };
+}
+
 export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => void }) {
+  const lang = useWinter((s) => s.lang);
   const { evidence, school, air } = a;
   const level = evidence.level;
   const { title } = a.glance ?? glanceText(a);
@@ -125,6 +134,7 @@ export function AnswerCard({ answer: a, why }: { answer: TripAnswer; why: () => 
             {forecast(air.basis === "forecast" && air.worst != null)}
           </>
         )}
+        <Listen request={tripListenRequest(a)} lang={lang} fixture={a.test?.fixture} />
       </div>
       <button
         id="ca-why"

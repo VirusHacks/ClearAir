@@ -23,6 +23,7 @@ import { roundPoint } from "@/lib/plan/places";
 import { useWinter } from "@/store/winter";
 import type { Controls } from "../TripControls";
 import { StreetPreview } from "../StreetPreview";
+import { Listen } from "../Listen";
 import { districtAt } from "@/lib/cold/districts";
 
 const WHATSAPP = `https://wa.me/${HELPLINES.find((h) => h.id === "dusib-whatsapp")!.whatsapp}`;
@@ -250,6 +251,7 @@ export function Shelter({ nav, unavailable, now, ask }: Pick<Controls, "nav"> & 
           {cold.feelsLikeC !== null && " · " + t.feels(cold.feelsLikeC)} · {t.forecastNote(age)}
         </p>
       )}
+      {cold && age !== null && district && <Listen request={{ kind: "cold", district: district.id }} lang={w.lang} fixture={a?.test?.fixture} />}
       {chosen && !choosing && a && (!cold || age === null) && <p className="ca-note">{COLD_TEXT.level("unknown", w.lang)}</p>}
 
       {(!chosen || choosing) && ask}

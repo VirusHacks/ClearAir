@@ -7,6 +7,8 @@ struct RootView: View {
     @Environment(LeaveReminder.self) private var reminder
     @Environment(\.scenePhase) private var scenePhase
     @State private var page: Page = .home
+    /// Debug capture only: `-ClearAirAsk "question"` opens Ask and sends it.
+    @State private var debugAsk = false
 
     var body: some View {
         NavigationStack {
@@ -16,6 +18,7 @@ struct RootView: View {
                 SettingsView().tag(Page.settings)
             }
             .tabViewStyle(.verticalPage)
+            .navigationDestination(isPresented: $debugAsk) { AskView() }
         }
         // Closing the question with ✕ is an answer: the wearer is responsive, so it counts as I'm OK.
         .fullScreenCover(isPresented: Binding(get: { model.checkIn.state != .idle }, set: { shown in
@@ -31,6 +34,7 @@ struct RootView: View {
                 if case .signedOut = model.authState, model.isBackendConfigured { model.beginPairing() }
             }
             #if DEBUG
+            debugAsk = ProcessInfo.processInfo.arguments.contains("-ClearAirAsk")
             await DebugLaunch.apply(model, page: { page = $0 })
             #endif
         }
