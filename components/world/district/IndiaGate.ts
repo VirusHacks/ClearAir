@@ -1,15 +1,13 @@
 import * as T from "three";
 import { LANDMARK_NAMES } from "@/lib/plan/copy";
 import type { Blocks } from "./massing";
+import { PALETTE, type MaterialLibrary } from "./look";
 
 // Stylised sandstone arch on the mapped footprint. The local x-axis follows
 // Kartavya Path. Recessed archivolts leave the centre open in both directions.
-export function indiaGate(blocks: Blocks, night: boolean) {
+export function indiaGate(blocks: Blocks, night: boolean, materials?: MaterialLibrary) {
   const group = new T.Group();
-  const stone = "#dcaa7b",
-    sand = "#edc491",
-    red = "#ab6649",
-    cream = "#f5d6a7";
+  const { stone, sand, red, cream, nightEmissive, lettering } = PALETTE.indiaGate;
   const b = (x: number, y: number, z: number, w: number, h: number, d: number, c: string) => blocks.box(x, y, z, w, h, d, 0, c);
   const arch = (outer: number, inner: number, top: number, depth: number, tint: string) => {
     const s = new T.Shape();
@@ -25,7 +23,14 @@ export function indiaGate(blocks: Blocks, night: boolean) {
     const geo = new T.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 22 });
     geo.translate(0, 0, -depth / 2);
     geo.rotateY(Math.PI / 2);
-    const mesh = new T.Mesh(geo, new T.MeshLambertMaterial({ color: tint, emissive: night ? 0x79401c : 0x000000 }));
+    const mat = materials
+      ? materials.lamp({
+          color: tint,
+          emissive: night ? nightEmissive : 0x000000,
+          emissiveIntensity: night ? 0.85 : 0,
+        })
+      : new T.MeshStandardMaterial({ color: tint, emissive: night ? nightEmissive : 0x000000, roughness: 0.85 });
+    const mesh = new T.Mesh(geo, mat);
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   };
@@ -66,12 +71,15 @@ export function indiaGate(blocks: Blocks, night: boolean) {
   canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
   ctx.textAlign = "center";
-  ctx.fillStyle = "#77462c";
+  ctx.fillStyle = lettering;
   ctx.font = "bold 88px Georgia";
   ctx.fillText(LANDMARK_NAMES[1].split(" ")[0].toUpperCase().split("").join(" "), 256, 96);
-  const lettering = new T.CanvasTexture(canvas);
-  lettering.colorSpace = T.SRGBColorSpace;
-  const label = new T.Mesh(new T.PlaneGeometry(9, 2.25), new T.MeshBasicMaterial({ map: lettering, transparent: true }));
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  const labelMat = materials
+    ? materials.lamp({ map: tex, transparent: true, hazed: true })
+    : new T.MeshBasicMaterial({ map: tex, transparent: true });
+  const label = new T.Mesh(new T.PlaneGeometry(9, 2.25), labelMat);
   label.rotation.y = -Math.PI / 2;
   label.position.set(-8.48, 31.2, 0);
   group.add(label);

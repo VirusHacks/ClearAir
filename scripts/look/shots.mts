@@ -175,11 +175,11 @@ async function analyzeImage(pngPath: string) {
   const meta = await img.metadata();
   const w = meta.width ?? 1;
   const h = meta.height ?? 1;
-  // Upper-mid band captures distant buildings/sky/haze away from top bars and bottom sheet.
-  const left = Math.round(w * 0.15);
-  const top = Math.round(h * 0.2);
-  const width = Math.max(1, Math.round(w * 0.7));
-  const height = Math.max(1, Math.round(h * 0.25));
+  // Unobstructed far-field band above the central focal point (avoids side UI panels and marker badges).
+  const left = Math.round(w * 0.39);
+  const top = Math.round(h * 0.18);
+  const width = Math.max(1, Math.round(w * 0.22));
+  const height = Math.max(1, Math.round(h * 0.14));
   const { data } = await img.extract({ left, top, width, height }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   let sumL = 0;
   let sumL2 = 0;

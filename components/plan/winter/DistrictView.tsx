@@ -8,6 +8,7 @@ import { PlaceReading, type Forecasts } from "./Journey";
 import { MapAsk, mapContext } from "./MapAsk";
 import type { ExploreFilter } from "@/lib/cold/journey";
 import { cityVisibility } from "@/lib/cold/place-weather";
+import { pointAir } from "@/lib/plan/point";
 import { distanceKm } from "@/lib/geo";
 import { winterCopy } from "@/lib/cold/copy";
 import { delhiNight } from "@/lib/cold/delhi-time";
@@ -106,11 +107,14 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
 
   const [weatherMode, setWeatherMode] = useState<WeatherMode>("live");
   const [showWind, setShowWind] = useState(true);
+  // Measured nearby station PM2.5 only; null without fresh nearby stations (never fall back to modelled estimate).
+  const livePm25 = pointAir(view.point, snapshot, readingTime).pm25;
   const sceneWeather: SceneWeather = {
     kind: weatherMode === "live" ? (live?.kind ?? "clear") : weatherMode,
     windFrom: live?.windFrom ?? 315,
     windSpeed: live?.windSpeed ?? 1,
     visibilityM: weatherMode === "live" ? cityVisibility(snapshot, readingTime) : null,
+    pm25: livePm25,
     showWind: showWind && !!live && live.windSpeed > 0.2,
   };
 
