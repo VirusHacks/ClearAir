@@ -10,13 +10,9 @@
 | Understand how AI is used, and its limits | [AI policy](AI_POLICY.md) and [Ask ClearAir](../README.md#ask-clearair-by-voice-or-text) |
 | Run the website and shared API | [Local setup](../README.md#run-it-locally) |
 | Pair a Watch or try a check-in | [Watch guide](../watch/README.md) and [API contract](../watch/docs/API.md) |
-| Review the AWS architecture | [System diagram](../README.md#how-aws-supports-clearair), [request flow](ARCHITECTURE.md) and [diagram brief](architecture/clearair-diagram-prompt.md) |
+| Review the AWS architecture | [System diagram](../README.md#how-aws-supports-clearair) and [request flow](ARCHITECTURE.md) |
 | Deploy or configure notifications | [AWS setup](AWS_SETUP.md), [deployment commands](../cloud/README.md#deployment), [GitHub deploy](../cloud/README.md#deploying-from-github-no-stored-aws-keys) and [notification check](../cloud/README.md#notification-readiness) |
 | Review suggested shelter pins | Run the website locally and open [/dev/shelters](http://localhost:3000/dev/shelters) ([how pins are suggested](AI_POLICY.md#what-ai-must-never-do)) |
 | Assess readiness | [Release record](RELEASE.md) and [usability walkthrough](USABILITY.md) |
-
-## Project history
-
-[Progress](PROGRESS.md) is chronological. Later entries supersede earlier deployment notes. The [product requirements](PRODUCT_REQUIREMENTS.md), [roadmap](PRODUCT_ROADMAP.md), [scene brief](3D_SCENE.md) and [design system](DESIGN_SYSTEM.md) preserve earlier proposals.
-
-Design decisions are in [design](design/). Test results for Ask ClearAir are in [evaluation](evaluation/README.md).
+| See how Ask ClearAir is tested | [AI evaluation](evaluation/README.md) |
+| Check colours and interface rules | [Design system](DESIGN_SYSTEM.md) |

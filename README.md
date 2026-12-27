@@ -201,7 +201,7 @@ flowchart TD
   H --> R
 ```
 
-*Arrows show requests, triggers and writes. Responses return to the caller. The shelter report, snapshot archive and saved recordings use different prefixes in the same private bucket.* [Architecture diagram prompt](docs/architecture/clearair-diagram-prompt.md)
+*Arrows show requests, triggers and writes. Responses return to the caller. The shelter report, snapshot archive and saved recordings use different prefixes in the same private bucket.*
 
 <details>
 <summary><b>What each AWS service does, cost and operations</b></summary>
@@ -250,12 +250,6 @@ ClearAir doesn't store or log your question, your recording or the places in the
 - A link containing coordinates can reveal places to anyone who receives it. External directions and messaging open third-party services.
 
 </details>
-
-## How this was built
-
-ClearAir started on 18 December 2026 as a winter map, trip planner, shelter finder and watch app. The AI layer, its tests, the rebuilt 3D city and the GitHub deploy were added on 26 and 27 December. The commit history shows each step.
-
-We built it with AI coding assistants. It builds on [Aura](https://github.com/VirusHacks/Aura)'s city renderer and AWS services, so some internal names still use `AEROSCOPE`.
 
 ## Run it locally
 
@@ -364,6 +358,6 @@ The [snapshot builder](lib/live-data/snapshot.ts) records which providers return
 
 The winter figures above come from published reports. They give context and don't power the live map.
 
-The web app uses Next.js, React, Three.js, React Three Fiber, Motion and Lucide. The [web typefaces](app/layout.tsx) are Geist, Geist Mono, Bricolage Grotesque and Newsreader. See the [web dependencies](package.json) and [cloud dependencies](cloud/package.json). [The Vayu Project](https://github.com/hrsh-kr/the-vayu-project) and [WristHeat](https://github.com/varad-oss/wristheat) inspired earlier walkthroughs in this README.
+The web app uses Next.js, React, Three.js, React Three Fiber, Motion and Lucide. The [web typefaces](app/layout.tsx) are Geist, Geist Mono, Bricolage Grotesque and Newsreader. See the [web dependencies](package.json) and [cloud dependencies](cloud/package.json). [WristHeat](https://github.com/varad-oss/wristheat) inspired the watch screenshots.
 
 ClearAir’s original code is available under the [MIT licence](LICENSE). Third-party datasets, maps, assets and dependencies retain their own terms. Check the provider credits above before redistributing them.
