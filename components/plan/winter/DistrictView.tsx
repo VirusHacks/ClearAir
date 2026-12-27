@@ -50,17 +50,13 @@ import type { Navigation } from "../useNavigation";
 import { Sheet } from "../Sheet";
 import { CityPinCard } from "./CityPinCard";
 import { districtRenderer, type CameraMode, type SceneWeather } from "@/components/world/district/renderer";
+import { readBrowserDevParams } from "@/components/world/district/dev-params";
+import { delhiNight } from "@/lib/cold/delhi-time";
 import { weatherFromCode, type WeatherKind } from "@/components/world/district/weather";
 
 /** The Map tab's own scene: no way back, a district switcher and tonight's low instead. */
 export type MapRoot = { low: (id: string) => number | null; openDistricts: (id: string) => void };
 type Props = { forecasts?: Forecasts; id: string; pins: CityPin[]; nav: Navigation; age: number | null; test?: string; root?: MapRoot };
-
-/** Winter nights are when shelters matter: open at night between dusk and dawn, Delhi time. */
-function delhiNight() {
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date()));
-  return hour >= 18 || hour < 7;
-}
 /** The live weather the scene shows: Open-Meteo, as the air-quality snapshot carries it. */
 type LiveWeather = {
   windFrom: number;
@@ -199,6 +195,7 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
   const lang = useWinter((s) => s.lang),
     t = winterCopy(lang);
   const fixture = useWinter((s) => s.fixture);
+  const dev = useMemo(() => readBrowserDevParams(), []);
   const [pack, setPack] = useState(initialPack);
   const id = pack.id;
   const district = DISTRICTS.find((d) => d.id === id)!;
@@ -213,6 +210,15 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
   const linked = place ? undefined : localPins.find((p) => p.id === nav.screen.placeId);
 
   const [focus, setFocus] = useState(() => {
+    if (dev.spot === "india-gate") return gateFocus(pack) ?? streetFocus(pack);
+    if (dev.spot === "street") return streetFocus(pack);
+    if (dev.spot && dev.spot !== "shelter") {
+      try {
+        return streetFocus(pack, undefined, dev.spot);
+      } catch {
+        return streetFocus(pack);
+      }
+    }
     if (first) {
       const [x,z] = localPoint(first.location, pack);
       const gate = gateFocus(pack);
@@ -224,7 +230,7 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
   });
   const [view, setView] = useState(() => ({point: streetLocation([focus.x, focus.z], pack), heading: 0}));
   const [goal, setGoal] = useState<CityPin | null>(null);
-  const [mode, setMode] = useState<CameraMode>("aerial");
+  const [mode, setMode] = useState<CameraMode>(() => dev.view ?? "aerial");
   const [filter, setFilter] = useState<ExploreFilter>("explore");
   const [clean, setClean] = useState(false);
   useEffect(() => {
@@ -232,7 +238,7 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
     window.addEventListener("keydown",restore);
     return () => window.removeEventListener("keydown",restore);
   }, []);
-  const [night, setNight] = useState(delhiNight);
+  const [night, setNight] = useState(() => delhiNight(new Date(), dev.hour));
   const [moving, setMoving] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -285,6 +291,30 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
   // Ignore late district downloads after a manual jump or unmount.
   const request = useRef(0);
   const jump = useRef(false);
+  const devShelterApplied = useRef(false);
+  useEffect(() => {
+    if (dev.spot !== "shelter" || devShelterApplied.current) return;
+    const s = localPins.find((p) => p.shelter) ?? pins.find((p) => p.shelter);
+    if (!s) return;
+    let cancelled = false;
+    const apply = (targetPack: StreetPack) => {
+      if (cancelled || devShelterApplied.current) return;
+      devShelterApplied.current = true;
+      const [x, z] = localPoint(s.location, targetPack);
+      jump.current = true;
+      setPack(targetPack);
+      setFocus({ ...streetFocus(targetPack, [x, z]), x, z, name: s.name });
+      setPlace(s);
+    };
+    const id = window.setTimeout(() => {
+      if (s.district === pack.id) apply(pack);
+      else void loadStreetPack(s.district).then(apply, () => apply(pack));
+    }, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(id);
+    };
+  }, [dev.spot, localPins, pins, pack]);
   // The search sheet is a history entry, so Back closes it and leaves the scene open.
   const picker = nav.screen.panel === "streets";
   const openPicker = () => nav.open("streets");
@@ -350,6 +380,7 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
       const r = districtRenderer(canvas.current!, pack, focus, night, failRef.current, labels, {
         shelters: buildings,
         weather: weatherRef.current,
+        quality: dev.quality,
         compass: compass.current,
         destination: destination.current,
         onView(point, heading) { setView({point, heading}); },
@@ -379,11 +410,11 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
       });
       renderer.current = r;
       if (oldPose) r.restore(oldPose);
-      else r.move("aerial", true);
+      else r.move(dev.view ?? "aerial", true);
     } catch {
       failRef.current();
     }
-  }, [pack, focus, night, markers, shelters, place]);
+  }, [pack, focus, night, markers, shelters, place, dev.quality, dev.view]);
   useEffect(() => {
     renderer.current?.setMotion(moving);
   }, [moving, pack, focus, night, markers, shelters]);

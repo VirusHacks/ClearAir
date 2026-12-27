@@ -75,12 +75,17 @@ export function usePlanner() {
       const page = new URL(window.location.href);
       const params = page.searchParams;
       const link = tripFromParams(params);
-      setInitialTab(entryTab(params.get("task"), !!link));
+      const devStart = process.env.NODE_ENV === "development" && params.get("task") === "start";
+      if (!devStart) setInitialTab(entryTab(params.get("task"), !!link));
       const hasTask = params.has("task");
       params.delete("task");
       const fixture = process.env.NODE_ENV === "development" ? params.get("fixture") : null;
       s.setFixture(fixture);
       useWinter.getState().setFixture(fixture);
+      if (process.env.NODE_ENV === "development") {
+        const lang = params.get("lang");
+        if (lang === "en" || lang === "hi") useWinter.getState().setLang(lang);
+      }
       if (link) {
         s.setTrip({ mode: "metro", leaveAt: null, ...link.trip });
         // Import once. Reloading after an edit or removal must not replay old pins.

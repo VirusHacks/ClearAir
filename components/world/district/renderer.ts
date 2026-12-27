@@ -22,6 +22,7 @@ export type RendererOptions = {
   still?: boolean;
   shelters?: ShelterPoint[];
   weather?: SceneWeather;
+  quality?: "high" | "medium" | "low";
   /** Turned each frame so its "N" points north on screen. */
   compass?: HTMLElement | null;
   /** Request fresh scenery without releasing pointer capture or restarting the camera. */
