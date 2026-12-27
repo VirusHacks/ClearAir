@@ -8,8 +8,6 @@ export type QualityProfile = {
   msaaSamples: number;
   maxMovers: number;
   maxWalkers: number;
-  maxMist: number;
-  maxSpecks: number;
   maxPrecip: number;
   maxStreaks: number;
 };
@@ -23,8 +21,6 @@ export const QUALITY_PROFILES: Record<Quality, QualityProfile> = {
     msaaSamples: 4,
     maxMovers: 420,
     maxWalkers: 260,
-    maxMist: 48,
-    maxSpecks: 1500,
     maxPrecip: 6000,
     maxStreaks: 140,
   },
@@ -36,8 +32,6 @@ export const QUALITY_PROFILES: Record<Quality, QualityProfile> = {
     msaaSamples: 0,
     maxMovers: 260,
     maxWalkers: 150,
-    maxMist: 32,
-    maxSpecks: 900,
     maxPrecip: 3600,
     maxStreaks: 90,
   },
@@ -49,8 +43,6 @@ export const QUALITY_PROFILES: Record<Quality, QualityProfile> = {
     msaaSamples: 0,
     maxMovers: 140,
     maxWalkers: 80,
-    maxMist: 18,
-    maxSpecks: 450,
     maxPrecip: 1800,
     maxStreaks: 50,
   },

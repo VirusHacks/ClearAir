@@ -27,7 +27,7 @@ export function indiaGate(blocks: Blocks, night: boolean, materials?: MaterialLi
       ? materials.lamp({
           color: tint,
           emissive: night ? nightEmissive : 0x000000,
-          emissiveIntensity: night ? 0.85 : 0,
+          emissiveIntensity: night ? 0.22 : 0,
         })
       : new T.MeshStandardMaterial({ color: tint, emissive: night ? nightEmissive : 0x000000, roughness: 0.85 });
     const mesh = new T.Mesh(geo, mat);

@@ -18,7 +18,7 @@ export type DistrictLook = Look & {
   haze: HazeUniforms;
   materials: MaterialLibrary;
   setMonument(flag: boolean): void;
-  setCameraContext(target: T.Vector3, isStreet: boolean): void;
+  setCameraContext(target: T.Vector3, isStreet: boolean, time?: number): void;
   stepDown(next: Quality): void;
 };
 
@@ -45,7 +45,7 @@ export function createLook(
 
   const haze = createHazeUniforms();
   const materials = createMaterials(haze);
-  const sky = createSkyDome();
+  const sky = createSkyDome(haze);
   scene.add(sky.mesh);
 
   const rig = createLightRig(renderer, scene, quality, still, hasMonument);
@@ -55,11 +55,13 @@ export function createLook(
     updateHazeUniforms(haze, c);
     sky.apply(c);
     rig.apply(c);
+    post.setContact(1 - 0.35 * (c.air.smog ?? 0.18) - 0.4 * (c.air.fog ?? 0));
   }
 
-  function setCameraContext(target: T.Vector3, isStreet: boolean) {
+  function setCameraContext(target: T.Vector3, isStreet: boolean, time = 0) {
     haze.uHazeTargetPos.value.copy(target);
     haze.uHazeIsStreet.value = isStreet ? 1 : 0;
+    haze.uHazeTime.value = time;
     sky.follow(target);
   }
 
@@ -73,7 +75,7 @@ export function createLook(
     post.resize(w, h);
   }
 
-  function render(s: T.Scene, camera: T.Camera) {
+  function render(s: T.Scene, camera: T.PerspectiveCamera) {
     post.render(s, camera);
   }
 

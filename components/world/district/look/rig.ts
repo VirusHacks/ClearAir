@@ -4,13 +4,13 @@ import { QUALITY_PROFILES } from "./quality";
 import type { Conditions, Quality } from "./types";
 
 // LOOK: tone-mapping exposure and light intensities for day vs night
-const DAY_EXPOSURE = 1.02;
-const NIGHT_EXPOSURE = 1.08;
-const DAY_SUN_INTENSITY = 2.1;
-const NIGHT_MOON_INTENSITY = 0.78;
-const DAY_HEMI_INTENSITY = 1.15;
-const NIGHT_HEMI_INTENSITY = 0.72;
-const MONUMENT_WASH_INTENSITY = 1100;
+const DAY_EXPOSURE = 0.9;
+const NIGHT_EXPOSURE = 1.12;
+const DAY_SUN_INTENSITY = 3.3;
+const NIGHT_MOON_INTENSITY = 0.7;
+const DAY_HEMI_INTENSITY = 0.95;
+const NIGHT_HEMI_INTENSITY = 1.25;
+const MONUMENT_WASH_INTENSITY = 5200;
 
 /**
  * Builds a lightweight procedural sky/ground environment map with PMREM so
@@ -56,8 +56,14 @@ export function createLightRig(renderer: T.WebGLRenderer, scene: T.Scene, qualit
 
   const hemi = new T.HemisphereLight(PALETTE.lights.daySkyFill, PALETTE.lights.dayGroundFill, DAY_HEMI_INTENSITY);
 
-  const wash = new T.PointLight(PALETTE.lights.monumentWash, MONUMENT_WASH_INTENSITY, 95, 1.6);
-  wash.position.set(-25, 12, 4);
+  // LOOK: floodlights on the ground either side of India Gate, aimed up at the arch
+  const wash = new T.Group();
+  for (const side of [-1, 1]) {
+    const lamp = new T.SpotLight(PALETTE.lights.monumentWash, MONUMENT_WASH_INTENSITY, 130, 0.52, 0.9, 1.7);
+    lamp.position.set(side * 48, 1.5, side * 10);
+    lamp.target.position.set(0, 25, 0);
+    wash.add(lamp, lamp.target);
+  }
   wash.visible = false;
 
   scene.add(sun, hemi, wash);
@@ -73,21 +79,23 @@ export function createLightRig(renderer: T.WebGLRenderer, scene: T.Scene, qualit
   function apply(c: Conditions) {
     const smog = c.air.smog ?? 0.18;
     const fog = c.air.fog ?? 0;
-    // Heavy smog or fog softens direct winter sunlight slightly and shifts fill cooler/flatter.
-    const sunMute = 1 - smog * 0.25 - fog * 0.3;
+    // Smog and fog scatter sunlight: less direct sun, fainter shadows, more even fill.
+    const sunMute = Math.max(0.22, (1 - smog * 0.5) * (1 - fog * 0.6));
+    const cloudy = c.weather === "clear" ? 1 : 0.6;
 
     renderer.toneMappingExposure = c.night ? NIGHT_EXPOSURE : DAY_EXPOSURE;
     sun.color.set(c.night ? PALETTE.lights.nightMoon : PALETTE.lights.daySun);
-    sun.intensity = (c.night ? NIGHT_MOON_INTENSITY : DAY_SUN_INTENSITY) * Math.max(0.45, sunMute);
+    sun.intensity = (c.night ? NIGHT_MOON_INTENSITY : DAY_SUN_INTENSITY) * sunMute * cloudy;
+    sun.shadow.intensity = Math.max(0.3, 1 - smog * 0.4 - fog * 0.45);
     sun.position.set(c.night ? -130 : 128, c.night ? 70 : 68, -78);
 
     hemi.color.set(c.night ? PALETTE.lights.nightSkyFill : PALETTE.lights.daySkyFill);
     hemi.groundColor.set(c.night ? PALETTE.lights.nightGroundFill : PALETTE.lights.dayGroundFill);
-    hemi.intensity = c.night ? NIGHT_HEMI_INTENSITY : DAY_HEMI_INTENSITY;
+    hemi.intensity = c.night ? NIGHT_HEMI_INTENSITY : DAY_HEMI_INTENSITY * (1 + smog * 0.3 + fog * 0.35);
 
     wash.visible = showMonument && c.night;
     scene.environment = c.night ? envNight : envDay;
-    scene.environmentIntensity = c.night ? 0.45 : 0.6;
+    scene.environmentIntensity = c.night ? 0.4 : 0.55;
   }
 
   function dispose() {

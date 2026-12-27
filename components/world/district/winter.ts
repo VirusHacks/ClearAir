@@ -3,12 +3,12 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { seedRandom } from "@/lib/cities/random";
 import type { ShelterSection } from "@/lib/cold/dusib";
 import type { Wind } from "./weather";
-import { PALETTE, type Air, type MaterialLibrary, type Quality } from "./look";
+import { PALETTE, type MaterialLibrary, type Quality } from "./look";
 import { loadModelParts, lodForQuality, type ModelName, type ModelParts } from "./models";
 
 /**
  * Winter life for a district street scene: traffic and people moving along the
- * mapped streets, drifting mist and smog driven by air quality, ground contact
+ * mapped streets, ground contact
  * shadows under movers, and every located DUSIB shelter built where DUSIB's
  * map puts it, with a light beacon and a brazier out front.
  */
@@ -567,8 +567,6 @@ export type WinterInput = {
   onModelReady?: () => void;
   maxMovers?: number;
   maxWalkers?: number;
-  maxMist?: number;
-  maxSpecks?: number;
 };
 
 export function winterLife({
@@ -583,8 +581,6 @@ export function winterLife({
   onModelReady,
   maxMovers,
   maxWalkers,
-  maxMist,
-  maxSpecks,
 }: WinterInput) {
   const group = new T.Group();
   const disposables: { dispose(): void }[] = [];
@@ -756,56 +752,6 @@ export function winterLife({
   });
   carts.flush();
 
-  // Mist: low banks over the streets, scaling with air.fog and air.smog
-  const mistTex = softTexture([
-    [0, "rgba(255,255,255,0.9)"],
-    [0.5, "rgba(255,255,255,0.35)"],
-    [1, "rgba(255,255,255,0)"],
-  ]);
-  disposables.push(mistTex);
-  const mist: { sprite: T.Sprite; speed: number }[] = [];
-  const mistMat = new T.SpriteMaterial({
-    map: mistTex,
-    color: night ? PALETTE.weather.mistNight : PALETTE.weather.mistDay,
-    transparent: true,
-    opacity: night ? 0.1 : 0.16,
-    depthWrite: false,
-  });
-  const mistCount = maxMist ?? (mobile ? 26 : 48);
-  for (let i = 0; i < mistCount; i++) {
-    const sprite = new T.Sprite(mistMat);
-    const r = 40 + rand() * 230;
-    const a = rand() * Math.PI * 2;
-    sprite.position.set(Math.cos(a) * r, 2.5 + rand() * 12, Math.sin(a) * r);
-    const size = 38 + rand() * 50;
-    sprite.scale.set(size, size * 0.42, 1);
-    sprite.renderOrder = 3;
-    group.add(sprite);
-    mist.push({ sprite, speed: 0.5 + rand() * 0.9 });
-  }
-
-  // Smog specks hanging in the cold air, opacity driven by PM2.5 smog
-  const specks = maxSpecks ?? (mobile ? 700 : 1600);
-  const speckPos = new Float32Array(specks * 3);
-  for (let i = 0; i < specks; i++) {
-    speckPos[i * 3] = (rand() - 0.5) * 340;
-    speckPos[i * 3 + 1] = 0.5 + rand() * 32;
-    speckPos[i * 3 + 2] = (rand() - 0.5) * 340;
-  }
-  const speckGeo = new T.BufferGeometry();
-  speckGeo.setAttribute("position", new T.BufferAttribute(speckPos, 3));
-  const smogMat = new T.PointsMaterial({
-    color: night ? PALETTE.weather.smogSpeckNight : PALETTE.weather.smogSpeckDay,
-    size: 1.5,
-    sizeAttenuation: false,
-    transparent: true,
-    opacity: night ? 0.2 : 0.25,
-    depthWrite: false,
-  });
-  const smog = new T.Points(speckGeo, smogMat);
-  smog.frustumCulled = false;
-  group.add(smog);
-
   // Shelters
   const S = PALETTE.shelters;
   const sign = signTexture();
@@ -911,27 +857,7 @@ export function winterLife({
     }
   }
 
-  function setAir(air: Air) {
-    const smogLevel = air.smog ?? 0.18;
-    const fogLevel = air.fog ?? 0;
-    // LOOK: smog speck opacity and mist opacity response to PM2.5 and fog
-    smogMat.opacity = (night ? 0.05 : 0.04) + smogLevel * (night ? 0.42 : 0.56);
-    smog.visible = smogMat.opacity > 0.04;
-    mistMat.opacity = (night ? 0.04 : 0.05) + smogLevel * 0.12 + fogLevel * (night ? 0.24 : 0.36);
-    mistMat.color.set(
-      fogLevel > 0.35
-        ? night
-          ? PALETTE.atmosphere.fogNight
-          : PALETTE.atmosphere.fogDay
-        : night
-          ? PALETTE.weather.mistNight
-          : PALETTE.weather.mistDay,
-    );
-  }
-
-  function update(dt: number, time: number, wind: Wind = { x: 0.7, z: 0.3, speed: 1 }, air?: Air) {
-    if (air) setAir(air);
-
+  function update(dt: number, time: number, wind: Wind = { x: 0.7, z: 0.3, speed: 1 }) {
     movers.forEach((v, i) => {
       v.speed = v.base * (0.65 + 0.35 * Math.sin(time * 0.32 + v.phase));
       v.s += v.speed * dt;
@@ -1000,17 +926,6 @@ export function winterLife({
       puff.sprite.scale.setScalar(0.3 + t * 1.1);
       (puff.sprite.material as T.SpriteMaterial).opacity = Math.sin(t * Math.PI) * 0.5;
     }
-    for (const b of mist) {
-      b.sprite.position.x += wind.x * b.speed * (0.4 + wind.speed * 0.5) * dt;
-      b.sprite.position.z += wind.z * b.speed * (0.4 + wind.speed * 0.5) * dt;
-      if (Math.hypot(b.sprite.position.x, b.sprite.position.z) > 290) {
-        b.sprite.position.x = -b.sprite.position.x * 0.9;
-        b.sprite.position.z = -b.sprite.position.z * 0.9;
-      }
-    }
-    smog.rotation.y = time * 0.004;
-    smog.position.y = Math.sin(time * 0.3) * 0.6;
-
     const pulse = 0.5 + 0.5 * Math.sin(time * 1.6);
     for (const b of beams) (b.material as T.MeshBasicMaterial).opacity = (night ? 0.2 : 0.16) + 0.1 * pulse;
     for (const r of rings) {
@@ -1119,7 +1034,6 @@ export function winterLife({
   return {
     group,
     update,
-    setAir,
     dispose() {
       disposed = true;
       for (const f of fleets) f.markDisposed();

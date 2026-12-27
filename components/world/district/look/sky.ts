@@ -1,4 +1,5 @@
 import * as T from "three";
+import { AIR_GLSL, type HazeUniforms } from "./haze";
 import { PALETTE } from "./palette";
 import type { Conditions } from "./types";
 
@@ -6,16 +7,18 @@ import type { Conditions } from "./types";
  * Sky dome rendered inside the 3D scene so it replaces the CSS gradient behind
  * the canvas and shares the same tone mapping and haze horizon as the city.
  */
-export function createSkyDome() {
+export function createSkyDome(haze: HazeUniforms) {
   const uniforms = {
     uZenith: { value: new T.Color(PALETTE.atmosphere.dayZenith) },
     uHorizon: { value: new T.Color(PALETTE.atmosphere.dayHorizon) },
-    uSmogColor: { value: new T.Color(PALETTE.atmosphere.smogDay) },
-    uFogColor: { value: new T.Color(PALETTE.atmosphere.fogDay) },
+    uHazeSmogColor: haze.uHazeSmogColor,
+    uHazeFogColor: haze.uHazeFogColor,
+    uHazeSunDir: haze.uHazeSunDir,
+    uHazeSunGlow: haze.uHazeSunGlow,
     uSmog: { value: 0.18 },
     uFog: { value: 0 },
-    uSunDir: { value: new T.Vector3(0.75, 0.4, -0.45).normalize() },
     uNight: { value: 0 },
+    uDisc: { value: new T.Color(0, 0, 0) },
   };
 
   // LOOK: sky dome gradient, winter sun glow, and horizon smog/fog shader
@@ -36,27 +39,29 @@ export function createSkyDome() {
       varying vec3 vWorldDir;
       uniform vec3 uZenith;
       uniform vec3 uHorizon;
-      uniform vec3 uSmogColor;
-      uniform vec3 uFogColor;
+      uniform vec3 uHazeSmogColor;
+      uniform vec3 uHazeFogColor;
       uniform float uSmog;
       uniform float uFog;
-      uniform vec3 uSunDir;
       uniform float uNight;
+      uniform vec3 uDisc;
+      ${AIR_GLSL}
 
       void main() {
         vec3 dir = normalize(vWorldDir);
         float h = clamp(dir.y, 0.0, 1.0);
-        vec3 col = mix(uHorizon, uZenith, pow(h, 0.52));
+        vec3 col = mix(uHorizon, uZenith, pow(h, 0.55));
 
-        // Low winter sun scatter (attenuated by heavy smog/fog)
-        float sunDot = max(0.0, dot(dir, normalize(uSunDir)));
-        float sunHalo = pow(sunDot, 12.0) * 0.24 * (1.0 - uNight) * (1.0 - uFog * 0.7);
-        col += vec3(1.0, 0.9, 0.76) * sunHalo;
+        // The lower the line of sight, the more smog it crosses
+        float smogAmt = 1.0 - exp(-(0.012 + uSmog * 0.42) / (h + 0.03));
+        float fogAmt = 1.0 - exp(-uFog * 0.75 / (h + 0.06));
+        col = mix(col, caAirColor(uHazeSmogColor, dir), smogAmt);
 
-        // Horizon smog band + white fog wash
-        float band = pow(1.0 - h, 2.2);
-        col = mix(col, uSmogColor, clamp(band * (0.28 + uSmog * 0.68) + uSmog * 0.22, 0.0, 0.94));
-        col = mix(col, uFogColor, clamp(uFog * (0.45 + band * 0.5), 0.0, 0.92));
+        // Pale sun disc (or moon) seen through the smog
+        float d = dot(dir, uHazeSunDir);
+        col += uDisc * smoothstep(0.99962, 0.99982, d);
+        col += uDisc * 0.12 * pow(max(d, 0.0), 420.0);
+        col = mix(col, uHazeFogColor, fogAmt * 0.97);
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -70,33 +75,19 @@ export function createSkyDome() {
   mesh.renderOrder = -10;
 
   function apply(c: Conditions) {
-    const hasSmog = c.air.smog !== null;
-    const smog = hasSmog ? c.air.smog! : 0.18;
+    const smog = c.air.smog ?? 0.18;
     const fog = c.air.fog ?? 0;
-    uniforms.uZenith.value.set(c.night ? PALETTE.atmosphere.nightZenith : PALETTE.atmosphere.dayZenith);
-    uniforms.uHorizon.value.set(c.night ? PALETTE.atmosphere.nightHorizon : PALETTE.atmosphere.dayHorizon);
-    uniforms.uSmogColor.value.set(
-      !hasSmog
-        ? c.night
-          ? PALETTE.atmosphere.neutralHazeNight
-          : PALETTE.atmosphere.neutralHazeDay
-        : c.night
-          ? PALETTE.atmosphere.smogNight
-          : PALETTE.atmosphere.smogDay,
-    );
-    uniforms.uFogColor.value.set(
-      c.weather === "snow"
-        ? c.night
-          ? PALETTE.atmosphere.snowFogNight
-          : PALETTE.atmosphere.snowFogDay
-        : c.night
-          ? PALETTE.atmosphere.fogNight
-          : PALETTE.atmosphere.fogDay,
-    );
+    const A = PALETTE.atmosphere;
+    uniforms.uZenith.value.set(c.night ? A.nightZenith : A.dayZenith);
+    uniforms.uHorizon.value.set(c.night ? A.nightHorizon : A.dayHorizon);
     uniforms.uSmog.value = smog;
     uniforms.uFog.value = fog;
+    // LOOK: disc is near white in clean air and a dull orange in heavy smog
+    uniforms.uDisc.value
+      .set(c.night ? A.moonGlow : A.sunDiscClean)
+      .lerp(new T.Color(c.night ? A.moonGlow : A.sunDiscSmog), smog)
+      .multiplyScalar(c.weather === "clear" ? (c.night ? 0.7 : 1.8 - smog * 1.1) * (1 - fog * 0.85) : 0);
     uniforms.uNight.value = c.night ? 1 : 0;
-    uniforms.uSunDir.value.set(c.night ? -130 : 128, c.night ? 70 : 68, -78).normalize();
   }
 
   function follow(target: T.Vector3) {

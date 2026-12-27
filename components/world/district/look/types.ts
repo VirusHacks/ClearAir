@@ -1,4 +1,4 @@
-import type { Camera, Scene } from "three";
+import type { PerspectiveCamera, Scene } from "three";
 import type { WeatherKind } from "../weather";
 
 export type Air = {
@@ -14,6 +14,6 @@ export type Quality = "high" | "medium" | "low";
 export type Look = {
   apply(c: Conditions): void; // no scene rebuild
   resize(w: number, h: number): void;
-  render(scene: Scene, camera: Camera): void;
+  render(scene: Scene, camera: PerspectiveCamera): void;
   dispose(): void;
 };

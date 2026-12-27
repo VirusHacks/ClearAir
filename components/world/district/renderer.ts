@@ -110,8 +110,6 @@ export function districtRenderer(
     onModelReady,
     maxMovers: profile.maxMovers,
     maxWalkers: profile.maxWalkers,
-    maxMist: profile.maxMist,
-    maxSpecks: profile.maxSpecks,
   });
   scene.add(life.group);
 
@@ -135,7 +133,6 @@ export function districtRenderer(
     currentAir = airFromReadings(w.pm25, w.visibilityM);
     // Changing air, weather or fog updates uniforms & lighting in place with no scene rebuild.
     look.apply({ night, air: currentAir, weather: w.kind });
-    life.setAir(currentAir);
     invalidate();
   }
 
@@ -219,14 +216,14 @@ export function districtRenderer(
     if (driving) drive(dt);
     if (moving) {
       time += dt;
-      life.update(dt, time, wind, currentAir);
+      life.update(dt, time, wind);
     }
     const distance = camera.position.distanceTo(controls.target);
     sky.update(moving ? dt : 0, time, controls.target, wind, weather.kind, weather.showWind, distance);
     if (moving || driving || flight || zoomLeft) invalidate();
 
     const centre = mode === "street" ? camera.position : controls.target;
-    look.setCameraContext(centre, mode === "street");
+    look.setCameraContext(centre, mode === "street", time);
 
     if (options.compass || options.onView) {
       const d = controls.target.clone().sub(camera.position);
@@ -332,10 +329,7 @@ export function districtRenderer(
       onModelReady,
       maxMovers: currentProfile.maxMovers,
       maxWalkers: currentProfile.maxWalkers,
-      maxMist: currentProfile.maxMist,
-      maxSpecks: currentProfile.maxSpecks,
     });
-    people.setAir(currentAir);
     scene.remove(city, life.group);
     disposeDistrict(city);
     life.dispose();
