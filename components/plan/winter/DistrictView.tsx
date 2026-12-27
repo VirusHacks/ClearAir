@@ -186,7 +186,8 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
       point,
       park: spot.kind === "park",
       element: buttons[i],
-      lift: spot.shelter ? 21 : 3,
+      // Clear of the shelter beacon, or of the top of the 42 m arch
+      lift: spot.shelter ? 21 : focus.monument && Math.hypot(point[0] - focus.x, point[1] - focus.z) < 30 ? 45 : 3,
       keep: spot.id === selectedSpot?.id,
     }));
     const buildings = shelters.map(({ spot, point }) => ({ id: spot.id, point, section: spot.shelter!.section }));
@@ -291,8 +292,6 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
         markerRoot={markerRoot}
         markers={markers}
         selectedId={selectedSpot?.id}
-        snapshot={snapshot}
-        now={readingTime}
         lang={lang}
         inert={sheetFull}
         onSelect={setPin}

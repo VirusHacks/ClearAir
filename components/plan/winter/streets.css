@@ -748,11 +748,24 @@
 
 .ca-streets .ca-place-tag {
   border-color: var(--ice);
-  max-width: 160px;
-  min-height: 34px;
+  gap: 6px;
+  max-width: 176px;
+  min-height: 32px;
+  padding: 5px 10px 5px 8px;
+  border-radius: 11px;
+  border-color: color-mix(in srgb, var(--ice) 45%, transparent);
   box-shadow: 0 4px 12px #091b2440;
 }
-.ca-place-tag::after { border-color: var(--ice); }
+/* A comfortable tap area around the small label */
+.ca-place-tag::before { content: ""; position: absolute; inset: -6px -2px; }
+.ca-place-tag strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  line-height: 1.22;
+}
+.ca-place-tag::after { border-color: color-mix(in srgb, var(--ice) 45%, transparent); }
 .ca-place-tag > svg { color: var(--ice); }
 .ca-conditions {
   position: absolute;
@@ -1065,23 +1078,23 @@ dialog .ca-categories { margin-bottom:12px; max-width:100%; }
 }
 .ca-map-status {
   display: grid;
-  gap: 0;
+  gap: 2px;
   min-height: 44px;
-  padding: 3px 9px;
-  border-radius: 13px;
+  padding: 5px 11px 6px;
+  border-radius: 14px;
   text-align: left;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 .ca-map-status-test {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-2);
   line-height: 1.15;
 }
 .ca-map-status-air {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 7px;
+  font-size: 14px;
   color: var(--ink);
 }
 .ca-aqi-dot {
@@ -1230,7 +1243,7 @@ dialog .ca-categories { margin-bottom:12px; max-width:100%; }
 .ca-map-credit {
   position: absolute;
   right: 10px;
-  bottom: 124px;
+  bottom: 130px;
   z-index: 12;
   padding: 2px 7px;
   border-radius: 8px;
@@ -1250,7 +1263,7 @@ dialog .ca-categories { margin-bottom:12px; max-width:100%; }
   z-index: 16;
   display: flex;
   flex-direction: column;
-  padding: 0 10px 6px;
+  padding: 0 12px 7px;
   border-radius: 18px;
   max-height: calc(100% - 14px);
   overflow: hidden;
@@ -1283,7 +1296,7 @@ dialog .ca-categories { margin-bottom:12px; max-width:100%; }
 }
 .ca-sheet-head {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   padding-top: 0;
 }
 .ca-sheet-title-row {
@@ -1298,17 +1311,17 @@ dialog .ca-categories { margin-bottom:12px; max-width:100%; }
   flex: 1;
 }
 .ca-sheet-heading h1 {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.25;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ca-sheet-summary {
-  font-size: 11.5px;
-  line-height: 1.2;
+  font-size: 12.5px;
+  line-height: 1.3;
   color: var(--ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1317,7 +1330,7 @@ dialog .ca-categories { margin-bottom:12px; max-width:100%; }
 .ca-sheet-main-btn {
   min-height: 44px;
   width: 100%;
-  font-size: 14px;
+  font-size: 15px;
   padding-block: 6px;
 }
 .ca-sheet-body {

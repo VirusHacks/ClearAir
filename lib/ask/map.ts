@@ -5,7 +5,7 @@
  * those values, so it always matches the cards beside it. AI only chooses the
  * request (lib/ask/intent.ts); it never words a map answer or makes a number.
  */
-import { getAqiCategory } from "../aqi";
+import { aqiCategoryLabel } from "../aqi";
 import { layersAdvice } from "../cold/level";
 import { distanceLabel, relativeDirection, type ExploreFilter } from "../cold/directions";
 import { districtAt } from "../cold/districts";
@@ -123,7 +123,6 @@ export function findOnMap(view: MapView, target: string, kind: MapKind | "any"):
 
 // ------------------------------------------------------------------ Wording
 
-const CATEGORY_HI: Record<string, string> = { Good: "अच्छी", Satisfactory: "संतोषजनक", Moderate: "मध्यम", Poor: "ख़राब", "Very Poor": "बहुत ख़राब", Severe: "गंभीर" };
 const KIND_WORD: Record<MapKind, Record<AskLang, [string, string]>> = {
   park: { en: ["park", "parks"], hi: ["पार्क", "पार्क"] },
   sight: { en: ["place to see", "places to see"], hi: ["देखने की जगह", "देखने की जगहें"] },
@@ -132,7 +131,7 @@ const KIND_WORD: Record<MapKind, Record<AskLang, [string, string]>> = {
   hospital: { en: ["hospital", "hospitals"], hi: ["अस्पताल", "अस्पताल"] },
   other: { en: ["place", "places"], hi: ["जगह", "जगहें"] },
 };
-const category = (aqi: number, lang: AskLang) => (lang === "hi" ? CATEGORY_HI[getAqiCategory(aqi)] ?? getAqiCategory(aqi) : getAqiCategory(aqi));
+const category = aqiCategoryLabel;
 const where = (p: MapPlace, lang: AskLang) =>
   p.metres <= 35 ? (lang === "hi" ? "यहीं" : "right here") : `${distanceLabel(p.metres)} ${relativeDirection(p.turn, 0, lang)}`;
 const end = (s: string, lang: AskLang) => (/[.!?।]$/.test(s) ? s : s + (lang === "hi" ? "।" : "."));

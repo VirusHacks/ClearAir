@@ -8,7 +8,7 @@ import { distanceLabel } from "@/lib/cold/journey";
 import { layersAdvice } from "@/lib/cold/level";
 import { cityVisibility } from "@/lib/cold/place-weather";
 import { forecastAge } from "@/lib/cold/winter-ui";
-import { getAqiCategory, getAqiColor } from "@/lib/aqi";
+import { aqiCategoryLabel, getAqiColor } from "@/lib/aqi";
 import { MASK_MIN_AQI } from "@/lib/plan/config";
 import { pointAir } from "@/lib/plan/point";
 import type { GeoPoint } from "@/types/api";
@@ -71,7 +71,7 @@ export function MapStatus({ point, forecasts, snapshot, now, lang, test }: Props
             <>
               <i className="ca-aqi-dot" style={{ background: getAqiColor(aqi) }} aria-hidden />
               <strong>
-                AQI {aqi}, {getAqiCategory(aqi)}
+                AQI {aqi}, {aqiCategoryLabel(aqi, lang)}
               </strong>
             </>
           ) : (

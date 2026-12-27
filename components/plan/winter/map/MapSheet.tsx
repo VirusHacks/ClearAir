@@ -9,7 +9,7 @@ import { districtAt } from "@/lib/cold/districts";
 import { discoveryRows, distanceLabel, nearby, placeLabel, relativeDirection, type ExploreFilter, type NearbyRow } from "@/lib/cold/journey";
 import { layersAdvice } from "@/lib/cold/level";
 import { forecastAge } from "@/lib/cold/winter-ui";
-import { getAqiCategory } from "@/lib/aqi";
+import { aqiCategoryLabel } from "@/lib/aqi";
 import { MASK_MIN_AQI } from "@/lib/plan/config";
 import { pointAir } from "@/lib/plan/point";
 import type { GeoPoint } from "@/types/api";
@@ -143,7 +143,7 @@ export function MapSheet({
             ? "बाहर जाते समय मास्क रखें"
             : "Pack a mask"
           : aqi !== null
-            ? `${hi ? "वायु गुणवत्ता" : "Air quality"} · ${getAqiCategory(aqi)}`
+            ? `${hi ? "वायु गुणवत्ता" : "Air quality"} · ${aqiCategoryLabel(aqi, lang)}`
             : hi
               ? "आसपास की जगहें देखें"
               : "Explore places nearby";

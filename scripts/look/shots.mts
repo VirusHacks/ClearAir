@@ -175,11 +175,11 @@ async function analyzeImage(pngPath: string) {
   const meta = await img.metadata();
   const w = meta.width ?? 1;
   const h = meta.height ?? 1;
-  // Unobstructed far-field band above the central focal point (avoids side UI panels and marker badges).
-  const left = Math.round(w * 0.39);
-  const top = Math.round(h * 0.18);
+  // Far-field strip to the right of India Gate, clear of panels and marker labels on both screen sizes.
+  const left = Math.round(w * 0.765);
+  const top = Math.round(h * 0.245);
   const width = Math.max(1, Math.round(w * 0.22));
-  const height = Math.max(1, Math.round(h * 0.14));
+  const height = Math.max(1, Math.round(h * 0.165));
   const { data } = await img.extract({ left, top, width, height }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   let sumL = 0;
   let sumL2 = 0;
