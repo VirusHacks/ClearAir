@@ -1,12 +1,16 @@
 # ClearAir
 
-**A winter travel guide for Delhi. Check air quality, plan around fog and find a place to warm up.**
+**Ask in your own language, answered by real data.**
+
+A winter guide for anyone who has to be outside. Ask by voice or text, in Hindi, English or a mix of both: is it okay to go, and where can I get warm? AI understands the question. ClearAir's live air, fog, cold and night-shelter data answers it, and code checks every number. Built and tested in Delhi.
+
+**AI understands. Code decides. Real data answers.** Emergencies, health questions and someone out in the cold always get fixed wording, with 112 and the shelter helpline. Our first AI test found 6 misleading replies, so we changed the design; the latest run found none. [How we test it](docs/evaluation/README.md).
 
 It’s 7 am in Delhi. The Metro ride is indoors. The walk to the station and the walk to work are both in the smog. Would leaving an hour later help? If you can’t wait, how long will you be outside?
 
 ClearAir puts those decisions on one map. Start with a street, compare a trip or look for a night shelter. You can do all three without an account.
 
-[Watch the demo](https://youtu.be/EueQzez6e9s) · [Open the published prototype](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/) · [Explore the city](#explore-delhi-in-3d) · [Ask by voice](#ask-clearair-by-voice-or-text) · [Try this version locally](#run-it-locally) · [Apple Watch](#apple-watch) · [AWS architecture](#how-aws-supports-clearair) · [Limits](#what-to-rely-on) · [Data and credits](#data-and-credits)
+[Open the live app](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/app) · [How we test the AI](docs/evaluation/README.md) · [Watch the demo](https://youtu.be/EueQzez6e9s) · [Explore the city](#explore-delhi-in-3d) · [Ask by voice](#ask-clearair-by-voice-or-text) · [Try this version locally](#run-it-locally) · [Apple Watch](#apple-watch) · [AWS architecture](#how-aws-supports-clearair) · [Limits](#what-to-rely-on) · [Data and credits](#data-and-credits)
 
 ## Demo video
 

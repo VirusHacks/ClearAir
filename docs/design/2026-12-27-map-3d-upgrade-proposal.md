@@ -89,7 +89,7 @@ Build the base for the ClearAir map upgrade. I have approved the spec.
 
 Read these fully before you change anything:
 - AGENTS.md
-- docs/superpowers/specs/2026-12-27-map-3d-upgrade-spec.md
+- docs/design/2026-12-27-map-3d-upgrade-spec.md
 
 Work in the clearair/ repo on a new branch, feature/map-3d. Do phases B0 to B4 in order. Skip B5.
 
@@ -107,7 +107,7 @@ Run this in a fresh session of the base model.
 ```
 Check whether branch feature/map-3d is ready for its visual finish. Don't fix anything yet.
 
-Read docs/superpowers/specs/2026-12-27-map-3d-upgrade-spec.md and docs/map-3d-handoff.md. Go through every item in section 10. Run the command or look at the screenshot yourself; don't rely on the handoff file. Also search the district scene and new map components for colours, light strengths and haze numbers outside components/world/district/look/.
+Read docs/design/2026-12-27-map-3d-upgrade-spec.md and docs/map-3d-handoff.md. Go through every item in section 10. Run the command or look at the screenshot yourself; don't rely on the handoff file. Also search the district scene and new map components for colours, light strengths and haze numbers outside components/world/district/look/.
 
 Give me a pass or fail for each item with the evidence. Then fix the failures, run the checks again and update the handoff file.
 ```
@@ -117,7 +117,7 @@ Give me a pass or fail for each item with the evidence. Then fix the failures, r
 ```
 Do the visual finish on the ClearAir map. The base is built on branch feature/map-3d.
 
-Read docs/map-3d-handoff.md, then the spec and proposal dated 2026-12-27 in docs/superpowers/specs/. Follow "Finish pass, in order of impact" in the proposal.
+Read docs/map-3d-handoff.md, then the spec and proposal dated 2026-12-27 in docs/design/. Follow "Finish pass, in order of impact" in the proposal.
 
 Work by looking: take the standard screenshots, name what looks most fake or unclear, fix that, and compare again. Aim for a believable scale model of Delhi on a winter morning. Use real references for materials, light and vehicle proportions.
 

@@ -88,7 +88,7 @@ Screenshots are in `.look-shots/finish/`. The contrast strip in `shots.mts` move
 
 ## Known problems
 - **Real mid-range Android FPS check:** Not run on physical Android hardware (per Section 8, owner tests on a real device). Desktop Metal WebGL and `low` quality (68 calls, 67k tris) are well within budget.
-- **Uncommitted spec files:** `docs/superpowers/specs/2026-12-27-map-3d-upgrade-spec.md` and `docs/superpowers/specs/2026-12-27-map-3d-upgrade-proposal.md` were left untracked as found at the start of the session.
+- **Spec files:** `docs/design/2026-12-27-map-3d-upgrade-spec.md` and `docs/design/2026-12-27-map-3d-upgrade-proposal.md`.
 
 ## How to run
 - **Dev server:** `npm run dev` (or `npx next dev -p 3099 -H 127.0.0.1`)

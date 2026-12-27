@@ -1,6 +1,6 @@
 # ClearAir Experience
 
-**Status:** Product rules for the prototype ([IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md))
+**Status:** Product rules for the prototype ([roadmap](PRODUCT_ROADMAP.md))
 
 Opening `/app` starts on the Delhi map. A trip link opens the planner. Location is optional. See the [walkthrough](../README.md#explore-delhi-in-3d) for current controls and [release notes](RELEASE.md) for feature limits.
 
@@ -60,7 +60,7 @@ No street-by-street "cleaner routes": stations are kilometres apart and can't se
 
 ## Winter safety rules (Stages 9–11)
 
-Design: [winter safety design](superpowers/specs/2026-12-19-winter-safety-design.md). Starting values go in `lib/cold/config.ts` as named constants with their source. Check them against IMD before launch.
+Design: [winter safety design](design/2026-12-19-winter-safety-design.md). Starting values go in `lib/cold/config.ts` as named constants with their source. Check them against IMD before launch.
 
 **Cold, always separate from air and fog.** Cold never changes an AQI value or a fog level, and it has no colour of its own. It is shown with the number, a snowflake icon and words. Every value is labelled as a forecast, with its source (Open-Meteo) and age.
 

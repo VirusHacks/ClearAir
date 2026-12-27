@@ -288,7 +288,7 @@ Done in one session at the user's request ("continue with all the UI stages"). S
 
 ## Stage 9 — Live winter data (2026-12-19)
 
-The backend now answers for winter cold across all of Delhi. Plan: `docs/superpowers/plans/2026-12-19-stage-9-live-winter-data.md`. Design: `docs/superpowers/specs/2026-12-19-winter-safety-design.md`.
+The backend now answers for winter cold across all of Delhi. Design: `docs/design/2026-12-19-winter-safety-design.md`.
 
 - **Cold.** `LiveSnapshot.cold` holds an hourly forecast (temperature, feels-like, wind) and tonight's minimum, 18:00–08:00 IST, for each of Delhi's 13 districts. It comes from one Open-Meteo request per snapshot, at district centres only, so no person's location reaches a third party. Levels in `lib/cold/level.ts` use IMD's absolute criteria (≤ 4 °C cold wave, ≤ 2 °C severe), "cold" at or below 10 °C, and "unknown" without data. Cold never changes AQI or fog (tested).
 - **Districts.** `data/delhi-districts.json` holds 13 districts (OSM admin level 5, simplified, 30 KB), from `scripts/delhi/fetch-districts.ts`. `districtAt` falls back to the nearest centre for border gaps.
@@ -330,7 +330,7 @@ The backend now answers for winter cold across all of Delhi. Plan: `docs/superpo
 
 ## Stage 10 — Watch cold check-in and alerts (2026-12-19)
 
-Plan: `docs/superpowers/plans/2026-12-19-stage-10-watch-check-in.md`. API notes: `watch/docs/API.md` ("Winter safety"). Watch behaviour: `watch/README.md` ("Cold check-in").
+ API notes: `watch/docs/API.md` ("Winter safety"). Watch behaviour: `watch/README.md` ("Cold check-in").
 
 - **Backend.**
   - `cloud/functions/domain/safety.ts` covers contact tokens (only a sha256 of each link secret is stored), the rate limit (1 per 10 min, 6 per 24 h) and factual alert text. No medical claims, the helplines are 14461 and 112, there's a stop link, and an unnamed wearer is "A ClearAir user".
@@ -374,7 +374,7 @@ The phone's **Me → Emergency contacts** uses the contact routes above with the
 
 ## Stage 11 — City map and winter screens (2026-12-19)
 
-Plan: `docs/superpowers/plans/2026-12-19-stage-11-city-map-winter-screens.md`. Commits `be0f8a1..c7853f5`.
+ Commits `be0f8a1..c7853f5`.
 
 - **Home.** A cold card shows tonight's level, the low and the feels-like for the trip's start (or New Delhi), with its source and age. It has two big buttons, "Find a warm place near me" and "Help someone in the cold", plus an EN/हिंदी toggle. Only the language is stored (`clearair-winter` holds `{lang}`).
 - **Warm places.** "Use my location" sends the location rounded to 3 decimals and never saves it. A district grid stays one tap away and opens by itself when location fails. Located shelters show "N of M beds used on the night of <date> (DUSIB)" with Call 14461 and Directions (destination only). Public warm places say "check opening hours". The helplines (14461, DUSIB WhatsApp, 112) are always shown.

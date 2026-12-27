@@ -17,6 +17,6 @@
 
 ## Project history
 
-[Progress](PROGRESS.md) is chronological. Later entries supersede earlier deployment notes. The [product requirements](PRODUCT_REQUIREMENTS.md), [roadmap](PRODUCT_ROADMAP.md), [implementation plan](IMPLEMENTATION_PLAN.md), [scene brief](3D_SCENE.md), [design system](DESIGN_SYSTEM.md) and [working plans](superpowers/plans) preserve earlier proposals.
+[Progress](PROGRESS.md) is chronological. Later entries supersede earlier deployment notes. The [product requirements](PRODUCT_REQUIREMENTS.md), [roadmap](PRODUCT_ROADMAP.md), [scene brief](3D_SCENE.md) and [design system](DESIGN_SYSTEM.md) preserve earlier proposals.
 
-The [Mumbai map](mumbai.md), [Aura diagrams](architecture/aws-architecture.png) and [original showcase](../showcase/MANIFEST.md) document the predecessor project. Use the [ClearAir gallery](../README.md#explore-delhi-in-3d) for the Delhi winter prototype.
+Design decisions are in [design](design/). Test results for Ask ClearAir are in [evaluation](evaluation/README.md).

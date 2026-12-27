@@ -100,7 +100,7 @@ For local diagnosis, distinguish the web app, the configured trip API and the fr
 
 ## Winter safety · Stages 9–11
 
-Added 19 December 2026 after Stages 6.5–8 were completed. Design: [winter safety design](superpowers/specs/2026-12-19-winter-safety-design.md). The planner answers *air and fog on my trip*. These stages add **the cold**, for anyone outside, volunteers and passersby helping someone, homeless people with a phone, and watch wearers. Stage 7 (deploy) moves after Stage 11 so the whole product deploys once.
+Added 19 December 2026 after Stages 6.5–8 were completed. Design: [winter safety design](design/2026-12-19-winter-safety-design.md). The planner answers *air and fog on my trip*. These stages add **the cold**, for anyone outside, volunteers and passersby helping someone, homeless people with a phone, and watch wearers. Stage 7 (deploy) moves after Stage 11 so the whole product deploys once.
 
 ### Stage 9 · Live winter data (backend)
 
