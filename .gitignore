@@ -55,3 +55,7 @@ next-env.d.ts
 .look-shots/
 __pycache__/
 *.pyc
+
+# Local AI-tool files
+AGENTS.md
+.claude/

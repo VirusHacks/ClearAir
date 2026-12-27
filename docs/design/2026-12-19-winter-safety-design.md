@@ -1,6 +1,6 @@
 # ClearAir winter safety: design
 
-**Date:** 19 December 2026 · **Status:** approved 19 December 2026 (defaults accepted) · **Builds as:** Stages 9–11 in [implementation plan](../../IMPLEMENTATION_PLAN.md)
+**Date:** 19 December 2026 · **Status:** approved 19 December 2026 (defaults accepted) · **Builds as:** Stages 9–11 in the [roadmap](../PRODUCT_ROADMAP.md)
 
 ## Why
 

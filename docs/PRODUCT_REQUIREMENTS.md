@@ -1,6 +1,6 @@
 # ClearAir Product Requirements
 
-**Status** — Historical outdoor-activity brief. For current priorities follow [the product roadmap](PRODUCT_ROADMAP.md), [experience and evidence rules](EXPERIENCE.md) and [implementation plan](IMPLEMENTATION_PLAN.md). The park-first flow and phone push described below are outside the current stages.
+**Status** — Historical outdoor-activity brief. For current priorities follow [the product roadmap](PRODUCT_ROADMAP.md) and [experience and evidence rules](EXPERIENCE.md). The park-first flow and phone push described below are outside the current stages.
 
 **Pilot:** Delhi, India
 
