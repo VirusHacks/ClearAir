@@ -4,6 +4,14 @@
 
 Explore nearby parks, landmarks and night shelters. Compare travel options, check forecast visibility and see how long a trip keeps you outdoors. Trip planning covers a smaller area than the district map.
 
+## 27 December 2026 · 3D map release
+
+Deployed from `main` at `d529fd4` by GitHub Actions ([run 52135391138](https://github.com/VirusHacks/ClearAir/actions/runs/52135391138)), the first deploy to finish through the pipeline. It adds the rebuilt 3D city, Hindi trip answers, Delhi-wide search and the `/privacy` page.
+
+Checked after the deploy: `/app` and `/privacy` returned 200, the live air feed reported `pipeline: aws`, and a shelter question got a spoken answer.
+
+Still open: the notification check warned that the alarm email subscription isn't confirmed, the alert sender isn't verified in SES, and push isn't configured.
+
 ## 27 December 2026 · AI release
 
 Deployed from branch `feature/ask-clearair` after reviewing change sets with no removals or replacements. All three stacks reached `UPDATE_COMPLETE`.

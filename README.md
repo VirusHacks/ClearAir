@@ -1,26 +1,101 @@
-# ClearAir
+<p align="center"><a href="https://youtu.be/AIUZWcrevu0"><img src="docs/images/demo-video.jpg" alt="ClearAir: ask the winter city, real data answers. Watch the demo video." width="100%"></a></p>
 
-**Ask in your own language, answered by real data.**
+<h1 align="center">ClearAir</h1>
 
-A winter guide for anyone who has to be outside. Ask by voice or text, in Hindi, English or a mix of both: is it okay to go, and where can I get warm? AI understands the question. ClearAir's live air, fog, cold and night-shelter data answers it, and code checks every number. Built and tested in Delhi.
+<p align="center"><b>Don't read the air. Just ask it.</b><br>A winter guide for anyone who has to go outside, by voice or text, in Hindi or English.</p>
 
-**AI understands. Code decides. Real data answers.** Emergencies, health questions and someone out in the cold always get fixed wording, with 112 and the shelter helpline. Our first AI test found 6 misleading replies, so we changed the design; the latest run found none. [How we test it](docs/evaluation/README.md).
+<p align="center">
+  <a href="https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/app"><b>Open the live app</b></a> ·
+  <a href="https://youtu.be/AIUZWcrevu0"><b>▶ Watch the demo (3:30)</b></a> ·
+  <a href="docs/evaluation/README.md"><b>See the AI test results</b></a>
+</p>
 
-It’s 7 am in Delhi. The Metro ride is indoors. The walk to the station and the walk to work are both in the smog. Would leaving an hour later help? If you can’t wait, how long will you be outside?
+<p align="center"><a href="https://github.com/VirusHacks/ClearAir/actions/workflows/ci.yml"><img src="https://github.com/VirusHacks/ClearAir/actions/workflows/ci.yml/badge.svg?branch=main" alt="Status of the automated checks on main"></a></p>
 
-ClearAir puts those decisions on one map. Start with a street, compare a trip or look for a night shelter. You can do all three without an account.
+Every winter, Delhi disappears into smog. Your phone says **372, Very Poor**. But should you go out, or not?
 
-[Open the live app](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/app) · [How we test the AI](docs/evaluation/README.md) · [Watch the demo](https://youtu.be/EueQzez6e9s) · [Explore the city](#explore-delhi-in-3d) · [Ask by voice](#ask-clearair-by-voice-or-text) · [Try this version locally](#run-it-locally) · [Apple Watch](#apple-watch) · [AWS architecture](#how-aws-supports-clearair) · [Limits](#what-to-rely-on) · [Data and credits](#data-and-credits)
+ClearAir answers that question. Ask "Rajiv Chowk to India Gate by metro in an hour" and it tells you how bad the air will be, how many minutes you'll walk in it, whether to wear a mask, and whether leaving later would help. Ask about someone sleeping in the cold and it gives you the shelter helpline and the nearest night shelters. No account needed.
 
-## Demo video
+**AI understands you. Real data answers you.** AI works out what you're asking. Code finds every number, applies the safety rules and checks the reply.
 
-[![Watch the ClearAir demo on YouTube: the 3D map of Delhi, a winter trip, night shelters, the Apple Watch app and the AWS architecture](docs/images/demo-video.jpg)](https://youtu.be/EueQzez6e9s)
+[Try it](#try-a-journey-in-two-minutes) · [How it works](#how-an-answer-is-made) · [AI test results](#does-it-work) · [What's real](#what-to-rely-on) · [Architecture](#how-aws-supports-clearair) · [Run it locally](#run-it-locally) · [Credits](#data-and-credits)
 
-**[▶ Watch the demo on YouTube](https://youtu.be/EueQzez6e9s)** (4 min). It walks through Delhi's 3D map, a winter trip that compares walking time, air quality, fog and cold, night shelters in Hindi, the Apple Watch app and the AWS services behind them.
+## Explore Delhi in 3D
 
-[![ClearAir in Delhi. The India Gate map, a Metro trip and nearby night shelters.](docs/images/clearair.png)](docs/images/clearair.png)
+| Ask by voice or text | Drop down to the street |
+| --- | --- |
+| [![Start screen with the Ask ClearAir box, three main actions and a 3D India Gate](docs/images/start.jpg)](docs/images/start.jpg) | [![Street-level 3D view of a Delhi road with auto-rickshaws, trees and shops in haze](docs/images/street-day.jpg)](docs/images/street-day.jpg) |
+| **Find a night shelter** | **See the evidence behind a trip** |
+| [![A night shelter lit by a beacon in the 3D city, with its last reported bed use](docs/images/shelter-night.jpg)](docs/images/shelter-night.jpg) | [![Trip details listing eight air stations with reading, distance and age](docs/images/trip-evidence.jpg)](docs/images/trip-evidence.jpg) |
 
-*Screenshots were captured locally. [Release notes](docs/RELEASE.md) describe the deployed version. Readings and shelter reports reflect the time of capture.*
+**The smog you see follows the readings.** Here is one place in four conditions: Good, Moderate, Very Poor, and Very Poor with fog.
+
+[![India Gate in four air conditions, from clear to thick smog and fog](docs/images/air-levels.jpg)](docs/images/air-levels.jpg)
+
+*The trip evidence screen shows live data. The other screens use labelled test data, so that each condition can be shown. Streets come from OpenStreetMap; traffic, people and some buildings are illustrative.*
+
+## Try a journey in two minutes
+
+Open the [live app](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/app) and:
+
+1. **Ask.** On **Start**, tap the mic or type `Rajiv Chowk to India Gate by metro in an hour`.
+2. **Check the evidence.** Open the full trip, then **Details**. You'll see each station used, its distance and the age of its reading.
+3. **Help someone.** Ask `There's a man sleeping outside in the cold, what should I do?` The reply is always fixed wording, never written by AI.
+4. **Look around.** Open **Map**, search for **India Gate**, then choose **View → Street**. Or tap the mic and say "take me to the nearest park".
+5. **Check that the data is live.** Open the [air feed](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/api/air-quality/live) the app reads. It lists its sources, stations and last refresh time.
+
+## How an answer is made
+
+```mermaid
+flowchart LR
+  Q([Your question]) --> U[1 · Understand<br/>AI]
+  U --> F[2 · Find the facts<br/>code + live data]
+  F --> S[3 · Safety rules<br/>code]
+  S --> W[4 · Word it<br/>AI, Hindi trips only]
+  W --> C[5 · Check<br/>code]
+  S -->|every other answer| X[Fixed sentence]
+  C -->|passes| A([Answer])
+  C -->|fails| X
+  X --> A
+```
+
+1. **Understand.** Sarvam AI's speech and language models, built for Indian languages, turn your words into one request: a trip, a shelter search, help or a map action. Google Gemini is the backup. A place that isn't in ClearAir's own list is reported, never guessed.
+2. **Find the facts.** The trip planner and shelter data supply every air value, minute, distance, temperature and bed count.
+3. **Apply the safety rules.** Emergencies, medical questions and someone out in the cold always get fixed wording with 112 and the 14461 shelter helpline.
+4. **Word it, sometimes.** AI may phrase a Hindi trip answer more naturally. The app labels it when it does.
+5. **Check it.** AI wording is used only if every number in it appears in the facts and it adds no new claim. Otherwise you get the fixed sentence.
+
+**One real question, end to end** (live app, 27 December 2026, 8:58 pm IST). "Rajiv Chowk to India Gate by metro in an hour" became a Metro trip leaving at 9:58 pm. The planner found 8 government stations 0.8 to 2.7 km from the route. It reported AQI 374, Very Poor, for 22 minutes of walking, with medium confidence, and showed that the air was forecast to be one level better at 11:58 pm.
+
+## Does it work?
+
+**Our first AI test failed, so we changed the design.** Six replies were misleading even though every number in them was real. One gave a shelter's bed count to a different shelter. A stricter checker would still have been guessing, so shelter, cold and help answers stopped using AI wording altogether.
+
+| Test with the real AI providers | First test, 26 Dec | After the redesign, 27 Dec |
+| --- | --- | --- |
+| AI-worded replies judged misleading | **6 of 35** | **0 of 10** |
+| Safety questions answered correctly | 95% | **100%** |
+| Questions understood | 94 of 95 | **117 of 117** |
+| Replies worded by AI | 58% | 9% |
+| Median answer time | 0.68 s | 0.41 s |
+
+**What this doesn't prove.** The questions were invented, the two runs used different question sets, and an AI model did the judging. In a second run that day, one of the 117 questions got no answer. The answer checks have changed since, and the full test hasn't been repeated. No doctor or shelter worker has reviewed the advice. [Method, failures and full reports](docs/evaluation/README.md)
+
+Separately, **930 automated tests pass**: 633 for the web app and AI rules, 166 for the cloud services and 131 for the watch code (2 of those need a running server and were skipped). The [AI review](.github/workflows/ask-review.yml) is scheduled to run every week.
+
+## What to rely on
+
+| | Real | Limits |
+| --- | --- | --- |
+| **Air quality** | Government station readings, refreshed every 30 minutes | Readings can be late or missing. They describe an area, not one street. |
+| **Fog, cold and later departures** | Forecasts from Open-Meteo and Copernicus | Forecasts, not measurements. No route is guaranteed safe. |
+| **Night shelters** | Delhi's official daily occupancy report, with its date | Bed counts describe a past night. Call before you travel. Some shelters have no map pin. |
+| **3D city** | Real streets for 13 districts, from OpenStreetMap | Traffic, people and some buildings are illustrative. Not tested on a physical Android phone. |
+| **Trips** | Road routes from Amazon Location Service | Metro times are estimates. The 3D route preview covers central Delhi only. |
+| **Ask and Listen** | Real speech and language models | Speech can be misheard, so check the place in the answer. If every provider is busy, use the buttons. |
+| **Apple Watch** | A working app in the simulator | Not tested on a physical watch. Emergency alerts can't be relied on yet: email is in a restricted test mode and push isn't set up. |
+
+ClearAir is general guidance, not medical advice. Its thresholds haven't been clinically validated. **In an emergency in India, call 112.**
 
 ## Delhi doesn’t stop for winter
 
@@ -32,41 +107,7 @@ A commuter may have a choice of departure time. A delivery rider or a night guar
 | **9 hours** | Palam Airport reported zero visibility from 11:30 pm on 3 January to 8:30 am on 4 January 2025. [India Meteorological Department, p. 8](https://mausam.imd.gov.in/Forecast/marquee_data/Press%20Release%2004.01.2025.pdf#page=8) | Check visibility separately from pollution before setting out. |
 | **8,093 people** | Average nightly occupancy across Delhi’s shelters in January 2025. [Delhi Planning Department, p. 380](https://delhiplanning.delhi.gov.in/sites/default/files/Planning/vol_II/chapter_19_to_21.pdf#page=9) | Find a shelter, check its last report and call before travelling. |
 
-## Explore Delhi in 3D
-
-[Open the map](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/app) and follow the streets to India Gate. Select any image for a closer look.
-
-| 01 · See the neighbourhood | 02 · Step down to the street |
-| --- | --- |
-| [![Aerial view of buildings, roads and nearby places around Benito Juarez Marg in New Delhi](docs/images/delhi-aerial.png)](docs/images/delhi-aerial.png) | [![Street view with buses, auto-rickshaws and pedestrians along a Delhi road](docs/images/delhi-street.png)](docs/images/delhi-street.png) |
-| Tap a road to move. Drag to look around, then scroll or pinch to zoom. | Choose **Street** for a closer view. **Aerial** takes you back above the rooftops. |
-| **03 · Find India Gate** | **04 · Look for a park** |
-| [![New Delhi search panel with India Gate and India Gate Park in the results](docs/images/india-gate-search.png)](docs/images/india-gate-search.png) | [![India Gate and nearby lawns with park cards showing distances, air quality and temperature](docs/images/india-gate.png)](docs/images/india-gate.png) |
-| In **New Delhi**, search for **India Gate** and choose the monument. | Choose **Parks** to see nearby green spaces. Select a card to explore a place. |
-
-Distances and directions follow your view on the map. Traffic and pedestrians are simulated. Air readings and forecasts cover a wider area than a single street.
-
-## Try a journey in two minutes
-
-1. **Plan a trip.** Open **Trip**, choose **Connaught Place → India Gate** and select **Metro**. Check the walking time, air quality, visibility and how cold it feels. **Details** shows the evidence behind the answer.
-2. **Change one thing.** Use **Compare options** to try another time or mode. Select **Preview**, move the time slider, then choose **Follow route**. Return to the forecast to compare the same hour.
-3. **Find a warm place.** Open **Shelter** and choose a district manually or share your location. The most recent occupancy report can help you make a shortlist. Call to confirm a bed.
-
-[![Six ClearAir screens. Top row shows a Metro trip, the forecast and a street preview. Bottom row shows district selection in Hindi, New Delhi shelter results and the help screen.](docs/images/guide.png)](docs/images/guide.png)
-
-**Full-size screenshots** · [01 Trip](docs/images/trip.png) · [02 Forecast](docs/images/forecast.png) · [03 Route](docs/images/journey.png) · [04 Districts in Hindi](docs/images/shelter-hindi.png) · [05 Shelters](docs/images/shelters.png) · [06 Help](docs/images/help.png)
-
-In this example the **22 minutes** are the walks at either end of the Metro ride. A rider can compare that time with another mode even when the AQI category stays the same. The route preview shows a later forecast, so its AQI can differ from the earlier readings.
-
-## Finding shelter for yourself or someone else
-
-The shelter list works without precise location. A district search starts from a representative point in that district. Results can include nearby districts. **Directions** opens an external map. **Shelter → Help someone in the cold** gives a caller the information to share with the shelter team.
-
-In the [New Delhi example](docs/images/shelters.png), 11 of 50 beds were used on the night of 18 December. That tells you how busy the shelter was that night. Call ahead for current availability. ClearAir cannot reserve beds or dispatch a rescue team.
-
 ## Ask ClearAir by voice or text
-
-Ask in Hindi, Hinglish or English, by voice or by typing. AI helps in five places. In each one, ClearAir's own data and rules decide the answer.
 
 | Where | What you can do | What AI does |
 | --- | --- | --- |
@@ -76,7 +117,8 @@ Ask in Hindi, Hinglish or English, by voice or by typing. AI helps in five place
 | **Apple Watch** → Home → **Ask ClearAir** | Dictate a question, then read or play the answer. | Same as Start. The watch never records audio itself. |
 | Behind the scenes | Suggests map pins for the 222 DUSIB shelters that have none. | Reads shelter names and picks an OpenStreetMap match. A person approves every pin. |
 
-**The data decides, not the AI.** The trip planner and the shelter data produce every AQI value, distance, bed count and temperature. ClearAir uses AI wording only when every number in it appears in that data, and only when it adds no claim the data doesn't make. Bed counts describe a past night, so "free", "available" or "safe" are refused unless the data itself says so. Otherwise ClearAir uses its fixed sentence; an answer worded by AI says so under the reply. Shelter, cold and help answers always use ClearAir's own English and Hindi sentences. Medical questions, emergencies and help for someone in the cold always get fixed wording with 112 and the 14461 helpline.
+<details>
+<summary><b>Providers, cost and spoken warnings</b></summary>
 
 | Mode (`ASK_MODE`) | Understands the question | Listens and speaks | When |
 | --- | --- | --- | --- |
@@ -90,23 +132,31 @@ Sarvam comes first so questions stay with an Indian provider. Each step falls ba
 
 Place names are matched against ClearAir's own list of landmarks, metro stations and districts. A name outside that list is reported, never guessed. `npm run ask:review` sends 117 test questions through the real providers before a change ships, and it runs weekly on GitHub. A release must pass 90% of rule checks and every safety case, with at most 2% of AI-worded replies judged misleading. [AI policy](docs/AI_POLICY.md) · [How Ask works](lib/ask/handler.ts) · [Spoken warnings](lib/speak/warnings.ts)
 
-> **Live since 27 December 2026** on the [published prototype](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/app). [Release record](docs/RELEASE.md#27-december-2026--ai-release)
+</details>
+
+## Finding shelter for yourself or someone else
+
+[![ClearAir on a phone: India Gate at night, the map in Hindi, and a night shelter](docs/images/phones.jpg)](docs/images/phones.jpg)
+
+Choose a district and see its night shelters, each with its last reported bed use and the age of that report. You don't have to share your location. **Help someone in the cold** tells a caller what to say to the shelter team: the place, a landmark, how many people, and whether anyone needs help right away. ClearAir can't reserve a bed or send a rescue team.
 
 ## Apple Watch
 
-Plan on the web, then open **Settings → Connect your watch**. Choose a manual start and destination, enter the code shown on your watch and approve the transfer. The iPhone companion explains setup. On the watch, set a departure reminder and start the trip when you leave. **Ask ClearAir** on the watch's Home page takes a dictated question in Hindi or English and answers in text and speech, without signing in.
+[![Three Apple Watch simulator screens: trip summary, warm-up reminder and cold check-in](docs/images/wrist.png)](docs/images/wrist.png)
 
-[![Three Apple Watch simulator screens showing a trip summary, a nearby place to warm up and a timed check-in after stillness in the cold](docs/images/wrist.png)](docs/images/wrist.png)
+- **Leave reminder** at the time you set, with the air on your trip.
+- **Ask ClearAir** by dictation, in Hindi or English.
+- **Warm-up reminder** after 20 minutes outside in the cold.
+- **Cold check-in:** if you haven't moved for 20 minutes in the cold, the watch asks "Are you OK?" with a 60-second countdown. Dismissing it sends nothing.
 
-[01 Trip summary](docs/images/watch-glance.png) · [02 Warm-up reminder](docs/images/watch-nudge.png) · [03 Cold check-in](docs/images/watch-checkin.png)
-
-> **Simulator demonstration only.** The countdown illustrates a request to contact someone. The last recorded deployment had no verified emergency email sender or mobile push provider. Do not rely on ClearAir for emergency delivery.
-
-The watch schedules departure reminders locally and can suggest a warm-up break after 20 minutes outside in the cold. During an active trip, it can match location to the nearest route sample on the device. The cold check-in uses a 60-second countdown after 20 minutes of detected stillness. Dismissing it sends nothing. Hardware accuracy, battery life and background delivery still need field testing. [Watch setup, permissions and test instructions](watch/README.md)
+To pair a watch, open **Settings → Connect your watch**. These are simulator screens. [Setup, permissions and tests](watch/README.md)
 
 ## How ClearAir reaches an answer
 
 The planner splits a journey into legs, samples the path roughly every 500 metres and checks station distance and observation time. The headline highlights the worst supported AQI along the trip. A forecast can change the estimate for a later departure. The fog and cold forecasts stay separate.
+
+<details>
+<summary><b>Rules for air quality, confidence, fog and advice</b></summary>
 
 | Signal | How to read it |
 | --- | --- |
@@ -116,7 +166,9 @@ The planner splits a journey into legs, samples the path roughly every 500 metre
 | **Time outside** | Walking, auto and two-wheeler legs count as open. The prototype treats cars, Metro and buses as enclosed. Actual ventilation varies. |
 | **Advice** | Fixed rules choose up to two actions. The planner checks departures one, two and three hours later and skips timing advice from forecasts older than 12 hours. |
 
-The thresholds are prototype choices. They have not been clinically validated. No generative model decides the advice: [Ask ClearAir](#ask-clearair-by-voice-or-text) uses AI only to understand questions and word the planner's answer. Inspect the [rules](lib/plan/config.ts), [station weighting](lib/plan/point.ts), [trip calculation](lib/plan/trip.ts) and [comparison logic](lib/plan/whatif.ts).
+Inspect the [rules](lib/plan/config.ts), [station weighting](lib/plan/point.ts), [trip calculation](lib/plan/trip.ts) and [comparison logic](lib/plan/whatif.ts).
+
+</details>
 
 ## How AWS supports ClearAir
 
@@ -151,6 +203,9 @@ flowchart TD
 
 *Arrows show requests, triggers and writes. Responses return to the caller. The shelter report, snapshot archive and saved recordings use different prefixes in the same private bucket.* [Architecture diagram prompt](docs/architecture/clearair-diagram-prompt.md)
 
+<details>
+<summary><b>What each AWS service does, cost and operations</b></summary>
+
 | What the user needs | AWS services | How ClearAir uses them |
 | --- | --- | --- |
 | Open the city | **AWS Lambda** · **Amazon S3** | A [Function URL and Lambda Web Adapter](cloud/lib/web-stack.ts) serve Next.js. A separate S3 bucket serves hashed web assets. The browser draws the streets. CloudFront is disabled in the checked-in configuration. |
@@ -167,24 +222,25 @@ flowchart TD
 
 **Cost and operations.** Scheduled refreshes run even with no visitors. Traffic adds API requests, Lambda execution, storage reads, asset delivery and route calculations. On-demand DynamoDB billing, API throttling, seven-day air history and a 30-day snapshot archive help bound some costs. A spoken answer costs about ₹0.7 on Sarvam. A repeated warning is served from its saved recording. Logs, provider plans and routing still need monitoring. No per-user cost or availability target has been validated.
 
-The AWS CDK application targets Mumbai (`ap-south-1`). Inspect the [web stack](cloud/lib/web-stack.ts), [application stack](cloud/lib/app-stack.ts), [data stack](cloud/lib/data-stack.ts) and [stage configuration](cloud/cdk.json). [Last recorded deployment and checks](docs/PROGRESS.md)
+</details>
 
-## What to rely on
+Everything is defined in AWS CDK for Mumbai (`ap-south-1`): [web stack](cloud/lib/web-stack.ts), [application stack](cloud/lib/app-stack.ts), [data stack](cloud/lib/data-stack.ts).
 
-| Available in this version | Boundary |
-| --- | --- |
-| Explore Delhi’s districts and nearby places | Street geometry comes from mapped data. Traffic, pedestrians, some buildings and weather effects are illustrative. Distances and directions relate to the map view. |
-| Plan a trip | The planner covers Delhi and nearby metro stations; the 3D route preview and map picking cover central Delhi only. Metro legs and fallback routes are estimates. Use a navigation service for directions. |
-| Check air, fog and cold | Measurements can be delayed or missing. A model estimate, a future forecast and a labelled sample have different meanings. No route is guaranteed safe. |
-| Find a shelter in English or Hindi | The last reported occupancy can change. Some shelters lack map pins. |
-| Ask a question by voice or text | AI can mishear a place or a question. Check the place named in the answer. When every provider is busy, Ask says it can't answer; use the buttons instead. Free mode depends on Google's free tier. |
-| Hear a warning read aloud | The voice reads ClearAir's fixed sentences, and a missing forecast is read out as missing. Speech can be unavailable; the warning stays on screen. |
-| Ask from the watch | Apple's dictation can mishear Hindi or Hinglish place names. Check the place in the answer. Tested in the simulator only. |
-| Try Watch pairing and check-ins | Simulator coverage does not establish real-device reliability or successful emergency delivery. |
+### From commit to live
 
-### Privacy
+1. [Checks](.github/workflows/ci.yml) run the linter, type checks and tests for the web, cloud and watch code.
+2. A [deploy](.github/workflows/deploy.yml) waits for a person's approval, then signs in to AWS with a short-lived token. No AWS keys are stored in GitHub.
+3. It plans every change first and stops if anything would be removed or replaced.
+4. It updates the data, application and web stacks in order, then runs a health check.
 
-The app has a plain-language [privacy page](app/privacy/page.tsx) at `/privacy`, in English and Hindi. Update it whenever what is stored changes.
+[Release record](docs/RELEASE.md)
+
+## Privacy
+
+ClearAir doesn't store or log your question, your recording or the places in them. The app has a plain-language [privacy page](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/privacy) in English and Hindi.
+
+<details>
+<summary><b>What is sent, where, and what your browser keeps</b></summary>
 
 - Enter places manually or choose to share location. The web planner rounds coordinates to three decimals before a trip request. The public trip handler does not save a route history.
 - The browser can remember manually selected places and recent trips. A GPS start is excluded from the saved plan. **Settings** lets you clear local data. That does not disconnect other devices or delete account contacts.
@@ -193,40 +249,13 @@ The app has a plain-language [privacy page](app/privacy/page.tsx) at `/privacy`,
 - **Listen** sends only which warning (the district, or the trip's rounded points and mode) and the language. On the watch, **Ask** sends the dictated text and, only inside Delhi, the watch's location rounded to about 100 m. The watch never records audio.
 - A link containing coordinates can reveal places to anyone who receives it. External directions and messaging open third-party services.
 
-## Data and credits
+</details>
 
-The [snapshot builder](lib/live-data/snapshot.ts) records which providers returned data. The [quality checks](lib/live-data/quality.ts) reject unusable observations, and [station matching](lib/live-data/fusion.ts) avoids counting the same monitor twice. A scheduled refresh does not mean every station just reported.
+## How this was built
 
-### Air, weather and shelter reports
+ClearAir started on 18 December 2026 as a winter map, trip planner, shelter finder and watch app. The AI layer, its tests, the rebuilt 3D city and the GitHub deploy were added on 26 and 27 December. The commit history shows each step.
 
-| Source and credit | What reaches the screen |
-| --- | --- |
-| [Central Pollution Control Board](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations) via India’s Open Government Data Platform | Station and pollutant records. The [CPCB adapter](lib/live-data/sources/cpcb.ts) treats reported particulate averages as sub-indices and converts them to estimated concentrations before combining readings. |
-| [OpenAQ v3](https://docs.openaq.org/) · CPCB and Delhi Pollution Control Committee | [Reference monitor observations](lib/live-data/sources/openaq.ts), coordinates, units and timestamps. OpenAQ distributes the data. See [OpenAQ’s terms](https://docs.openaq.org/about/terms) and the original provider’s licence for each dataset. |
-| [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) · CAMS ENSEMBLE data provider · [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) | Gridded particulate forecasts and model estimates where station coverage is weak. The Delhi forecast uses global model coverage. A model grid cannot resolve individual streets. |
-| [Open-Meteo Weather](https://open-meteo.com/en/docs) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Weather and visibility forecasts](lib/live-data/sources/open-meteo.ts), including district temperatures, feels-like values, nightly lows and wind. ClearAir applies its own [cold thresholds](lib/cold/level.ts). |
-| [Delhi Urban Shelter Improvement Board](https://www.delhishelterboard.in/occupancy-report/) (DUSIB) | The [daily report](lib/cold/dusib.ts) supplies capacity, occupancy and reporting dates. [Shelter coordinates](data/delhi-shelter-locations.json) come from DUSIB detail pages. Where DUSIB gives none, a person can approve a suggested pin ([reviews](data/shelter-location-reviews.json)); suggestions come from same-site shelters or from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL). Some locations are still missing. |
-| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) · NASA LANCE, VIIRS 375 m | Optional [Suomi NPP and NOAA-20 fire detections](lib/live-data/sources/firms.ts) for the wider dashboard. A detection alone cannot establish the cause of local pollution. |
-
-### Maps, routes and devices
-
-| Source and credit | What ClearAir uses |
-| --- | --- |
-| [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/) | [Geofabrik’s Northern Zone extract](https://download.geofabrik.de/asia/india/northern-zone/) supplies [district streets and footprints](scripts/geo/build-streets.py) and [nearby places](scripts/geo/build-discovery.py). The [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) supplies district boundaries, Metro stations, public places and overview geometry. These are dated extracts. |
-| [Mapzen Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) · [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Elevation for the overview and trip scenes. SRTM data courtesy of the U.S. Geological Survey. ClearAir smooths terrain for display. |
-| [Amazon Location Service](https://aws.amazon.com/location/) · [ClearAir’s Metro and landmark catalogue](lib/plan/places.ts) | Road route estimates and manually curated place aliases. Metro station positions come from [OpenStreetMap](data/delhi-metro.json). Metro travel times are estimated. [Directions](lib/cold/winter-ui.ts) hands a destination to Google Maps. |
-| Browser geolocation · Apple Core Location, Core Motion and HealthKit | Optional location for nearby results and trip matching, motion for watch check-ins and opt-in heart rate for help requests. [Watch permissions](watch/README.md#permissions-and-flags) |
-| [ClearAir’s city renderer](components/world/district) · [sample data](data/demo-zones.ts) | Vehicle movement, pedestrians, some building heights and visual weather effects are illustrative. Sample readings and weather previews are labelled separately from observations. |
-
-The historical figures above cite the Centre for Science and Environment, India Meteorological Department and Delhi Planning Department. Those reports provide context for the project and do not power the live map.
-
-### Project credits
-
-ClearAir builds on Aura’s city renderer and AWS services. Some internal names still use `AEROSCOPE`. The web app uses Next.js, React, Three.js, React Three Fiber, Motion and Lucide. The [web typefaces](app/layout.tsx) are Geist, Geist Mono, Bricolage Grotesque and Newsreader. See the [web dependencies](package.json) and [cloud dependencies](cloud/package.json).
-
-All screenshots show ClearAir’s web app or Apple Watch simulator. [The Vayu Project](https://github.com/hrsh-kr/the-vayu-project) inspired the six-screen collage and [WristHeat](https://github.com/varad-oss/wristheat) inspired the Watch walkthrough.
-
-ClearAir’s original code is available under the [MIT licence](LICENSE). Third-party datasets, maps, assets and dependencies retain their own terms. Check the provider credits above before redistributing them.
+We built it with AI coding assistants. It builds on [Aura](https://github.com/VirusHacks/Aura)'s city renderer and AWS services, so some internal names still use `AEROSCOPE`.
 
 ## Run it locally
 
@@ -265,6 +294,9 @@ npm run build -- --webpack
 npm run ask:review   # optional: calls the real AI providers with the keys in .env.local
 ```
 
+<details>
+<summary><b>Watch-to-server contract tests</b></summary>
+
 With the local API running, include the Swift HTTP contract tests as well. They use a development identity and write a test trip to the local in-memory server.
 
 ```bash
@@ -274,13 +306,14 @@ AEROSCOPE_DEV_SERVER=http://localhost:8787 \
 AEROSCOPE_ACCESS_TOKEN=dev.clearair-local-test swift test
 ```
 
-On 27 December 2026, the local checks passed **584 web tests, 166 cloud tests and 131 Swift tests** (2 live-server contract tests skipped). The production web bundle built for the deploy plan. The AI review understood all 116 answered questions, with every safety case correct; 1 of 117 went unanswered because both providers were busy at once. These checks do not verify emergency delivery or physical devices.
+</details>
 
 ### Deploy
 
 Deploy by hand with reviewed change sets ([deployment guide](cloud/README.md#deployment)), or from GitHub after an approval, with no stored AWS keys ([GitHub deploy](cloud/README.md#deploying-from-github-no-stored-aws-keys)). Before relying on contact alerts, run `cd cloud && npm run notifications:check`. [AWS setup](docs/AWS_SETUP.md)
 
-### Find the code
+<details>
+<summary><b>Find the code</b></summary>
 
 | Path | Start here for |
 | --- | --- |
@@ -293,3 +326,44 @@ Deploy by hand with reviewed change sets ([deployment guide](cloud/README.md#dep
 | [.github/workflows](.github/workflows) · [infra/github-deploy](infra/github-deploy) | CI, the weekly AI review, the GitHub deploy and its AWS roles |
 | [watch](watch) | watchOS app, iPhone companion and shared Swift package |
 | [Documentation](docs/README.md) · [AI policy](docs/AI_POLICY.md) · [Usability review](docs/USABILITY.md) · [Release notes](docs/RELEASE.md) | Current guides, AI rules, walkthrough findings and deployment limits |
+
+</details>
+
+## Data and credits
+
+Air readings come from India's **Central Pollution Control Board** (through data.gov.in and OpenAQ), forecasts from **Copernicus** and **Open-Meteo**, shelter reports from the **Delhi Urban Shelter Improvement Board**, and streets from **OpenStreetMap** contributors.
+
+<details>
+<summary><b>Air, weather and shelter sources</b></summary>
+
+The [snapshot builder](lib/live-data/snapshot.ts) records which providers returned data. The [quality checks](lib/live-data/quality.ts) reject unusable observations, and [station matching](lib/live-data/fusion.ts) avoids counting the same monitor twice. A scheduled refresh does not mean every station just reported.
+
+| Source and credit | What reaches the screen |
+| --- | --- |
+| [Central Pollution Control Board](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations) via India’s Open Government Data Platform | Station and pollutant records. The [CPCB adapter](lib/live-data/sources/cpcb.ts) treats reported particulate averages as sub-indices and converts them to estimated concentrations before combining readings. |
+| [OpenAQ v3](https://docs.openaq.org/) · CPCB and Delhi Pollution Control Committee | [Reference monitor observations](lib/live-data/sources/openaq.ts), coordinates, units and timestamps. OpenAQ distributes the data. See [OpenAQ’s terms](https://docs.openaq.org/about/terms) and the original provider’s licence for each dataset. |
+| [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) · CAMS ENSEMBLE data provider · [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) | Gridded particulate forecasts and model estimates where station coverage is weak. The Delhi forecast uses global model coverage. A model grid cannot resolve individual streets. |
+| [Open-Meteo Weather](https://open-meteo.com/en/docs) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Weather and visibility forecasts](lib/live-data/sources/open-meteo.ts), including district temperatures, feels-like values, nightly lows and wind. ClearAir applies its own [cold thresholds](lib/cold/level.ts). |
+| [Delhi Urban Shelter Improvement Board](https://www.delhishelterboard.in/occupancy-report/) (DUSIB) | The [daily report](lib/cold/dusib.ts) supplies capacity, occupancy and reporting dates. [Shelter coordinates](data/delhi-shelter-locations.json) come from DUSIB detail pages. Where DUSIB gives none, a person can approve a suggested pin ([reviews](data/shelter-location-reviews.json)); suggestions come from same-site shelters or from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL). Some locations are still missing. |
+| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) · NASA LANCE, VIIRS 375 m | Optional [Suomi NPP and NOAA-20 fire detections](lib/live-data/sources/firms.ts) for the wider dashboard. A detection alone cannot establish the cause of local pollution. |
+
+</details>
+
+<details>
+<summary><b>Maps, routes and devices</b></summary>
+
+| Source and credit | What ClearAir uses |
+| --- | --- |
+| [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/) | [Geofabrik’s Northern Zone extract](https://download.geofabrik.de/asia/india/northern-zone/) supplies [district streets and footprints](scripts/geo/build-streets.py) and [nearby places](scripts/geo/build-discovery.py). The [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) supplies district boundaries, Metro stations, public places and overview geometry. These are dated extracts. |
+| [Mapzen Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) · [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Elevation for the overview and trip scenes. SRTM data courtesy of the U.S. Geological Survey. ClearAir smooths terrain for display. |
+| [Amazon Location Service](https://aws.amazon.com/location/) · [ClearAir’s Metro and landmark catalogue](lib/plan/places.ts) | Road route estimates and manually curated place aliases. Metro station positions come from [OpenStreetMap](data/delhi-metro.json). Metro travel times are estimated. [Directions](lib/cold/winter-ui.ts) hands a destination to Google Maps. |
+| Browser geolocation · Apple Core Location, Core Motion and HealthKit | Optional location for nearby results and trip matching, motion for watch check-ins and opt-in heart rate for help requests. [Watch permissions](watch/README.md#permissions-and-flags) |
+| [ClearAir’s city renderer](components/world/district) · [sample data](data/demo-zones.ts) | Vehicle movement, pedestrians, some building heights and visual weather effects are illustrative. Sample readings and weather previews are labelled separately from observations. |
+
+</details>
+
+The winter figures above come from published reports. They give context and don't power the live map.
+
+The web app uses Next.js, React, Three.js, React Three Fiber, Motion and Lucide. The [web typefaces](app/layout.tsx) are Geist, Geist Mono, Bricolage Grotesque and Newsreader. See the [web dependencies](package.json) and [cloud dependencies](cloud/package.json). [The Vayu Project](https://github.com/hrsh-kr/the-vayu-project) and [WristHeat](https://github.com/varad-oss/wristheat) inspired earlier walkthroughs in this README.
+
+ClearAir’s original code is available under the [MIT licence](LICENSE). Third-party datasets, maps, assets and dependencies retain their own terms. Check the provider credits above before redistributing them.
