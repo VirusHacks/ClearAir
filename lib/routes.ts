@@ -5,6 +5,6 @@
  */
 export const ROUTES = {
   home: "/",
-  /** The live 3D map (formerly /simulation, which redirects here). */
-  map: "/map",
+  /** The live 3D map: the app's Map tab. /map and /simulation redirect here. */
+  map: "/app?task=map",
 } as const;

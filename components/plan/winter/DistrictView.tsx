@@ -1,5 +1,6 @@
 "use client";
 
+import { placeTitle } from "@/lib/plan/place-names";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, Minimize2 } from "lucide-react";
 import { DISTRICTS, districtAt } from "@/lib/cold/districts";
@@ -396,7 +397,7 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
         <MapSheet
           snap={sheetSnap}
           setSnap={setSheetSnap}
-          title={title}
+          title={placeTitle(title, lang)}
           districtLabel={districtLabel}
           onOpenDistricts={root ? () => root.openDistricts(id) : undefined}
           view={view}

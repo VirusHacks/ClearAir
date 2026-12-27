@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ChevronDown,
   ChevronRight,
@@ -14,7 +15,8 @@ import {
   WifiOff,
   Wind,
 } from "lucide-react";
-import { HISTORY, HOME, PLACES, SHARE, MAP_TEXT, MODE_NAMES, PHONE, TRIP, WATCH, delhiTime, leaveLabel } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
+import { inPilot } from "@/lib/plan/places";
 import { AnswerCard } from "./AnswerCard";
 import { Shortcuts, type Controls } from "./TripControls";
 import { TripEditor } from "./TripEditor";
@@ -34,6 +36,7 @@ function Places({ p, nav }: Controls) {
 
 /** No complete trip yet: both ends, mode and time, then one check. */
 function TripEntry({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
+  const { HOME, TRIP } = usePlanCopy();
   return (
     <section className="ca-trip-entry">
       <h1>{HOME.plan}</h1>
@@ -51,6 +54,7 @@ function TripEntry({ p, nav, unavailable }: Controls & { unavailable: boolean })
 
 /** A complete trip: the answer first, then one decision tool and the secondary actions. */
 export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
+  const { MAP_TEXT, HOME, MODE_NAMES, leaveLabel, TRIP, delhiTime, PHONE, PLACES, SHARE } = usePlanCopy();
   const { answer, trip, status } = p;
   const complete = !!trip.from && !!trip.to;
   const offline = status === "offline";
@@ -131,7 +135,8 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
                   {TRIP.compare}
                 </button>
                 <div className="ca-actions mt-2">
-                  {!unavailable && (
+                  {/* The 3D streets cover central Delhi only; other trips keep every other tool. */}
+                  {!unavailable && inPilot(trip.from!) && inPilot(trip.to!) && (
                     <button id="ca-preview" className="ca-chip" onClick={() => nav.go({ tab: "home", view: "compare" })}>
                       <MapIcon size={16} />
                       {HOME.preview}
@@ -162,6 +167,7 @@ export function Home({ p, nav, unavailable }: Controls & { unavailable: boolean 
 }
 
 export function Me({ nav, removed }: { nav: Controls["nav"]; removed: boolean }) {
+  const { HOME, WATCH, HISTORY } = usePlanCopy();
   const w = useWinter();
   const t = winterCopy(w.lang);
   // Grouped by task: the watch, who it alerts, how ClearAir reads, and what this browser keeps.
@@ -210,6 +216,11 @@ export function Me({ nav, removed }: { nav: Controls["nav"]; removed: boolean })
             {HOME.removed}
           </p>
         )}
+        <Link className="ca-row mt-2" href="/privacy" prefetch={false}>
+          <ShieldCheck size={18} />
+          {w.lang === "hi" ? "निजता: ClearAir क्या रखता है" : "Privacy: what ClearAir keeps"}
+          <ChevronRight className="ml-auto" size={17} />
+        </Link>
       </section>
     </>
   );

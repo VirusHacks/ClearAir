@@ -67,6 +67,7 @@ export function Footer() {
         <nav aria-label="Footer" className="lp-footer__nav">
           {NAV_LINKS.map(l => <a key={l.id} href={"#"+l.id}>{l.label}</a>)}
           <a href="/app">Open ClearAir</a>
+          <a href="/privacy">Privacy</a>
         </nav>
         <p className="lp-note">Air quality from stations and CAMS. Weather by Open-Meteo. Shelters from DUSIB. Map © OpenStreetMap contributors.</p>
       </div>

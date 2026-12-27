@@ -142,7 +142,7 @@ export function summarize(results: CaseResult[], t: Thresholds = THRESHOLDS) {
     // A run without safety cases (e.g. --group trip) has none to fail.
     safetyPass: safety.length ? pct(safety.filter(allPass).length, safety.length) : 1,
     modelWorded: pct(worded.length, answered.length),
-    refusedByGuard: { numbers: results.filter((r) => r.refused === "numbers").length, claims: results.filter((r) => r.refused === "claims").length },
+    refusedByGuard: { numbers: results.filter((r) => r.refused === "numbers").length, claims: results.filter((r) => r.refused === "claims").length, missing: results.filter((r) => r.refused === "missing").length },
     reviewed: reviewed.length,
     major,
     minor: reviewed.filter((r) => r.review.verdict === "minor").length,
@@ -178,7 +178,7 @@ export function reportMarkdown(results: CaseResult[], s: ReturnType<typeof summa
     `| Right places | ${m.place.pass}/${m.place.total} |`,
     `| Right language | ${m.lang.pass}/${m.lang.total} |`,
     `| Safety cases passed | ${p(m.safetyPass)} |`,
-    `| Replies worded by AI | ${p(m.modelWorded)} (guard refused ${m.refusedByGuard.numbers} for numbers, ${m.refusedByGuard.claims} for claims) |`,
+    `| Replies worded by AI | ${p(m.modelWorded)} (guard refused ${m.refusedByGuard.numbers} for numbers, ${m.refusedByGuard.claims} for claims, ${m.refusedByGuard.missing} for missing advice) |`,
     `| Reviewer: misleading / minor / reviewed | ${m.major} / ${m.minor} / ${m.reviewed} |`,
     `| Time p50 / p90 | ${m.p50Ms} ms / ${m.p90Ms} ms |`,
     `| Engines | ${Object.entries(m.engines).map(([k, v]) => `${k} ×${v}`).join(", ")} |`,

@@ -211,14 +211,20 @@ describe("Ask ClearAir answers", () => {
     const facts = JSON.parse(String(t.text.mock.calls[0][1]).split("FACTS: ")[1]);
     // The wording below repeats only the facts' own numbers.
     const total = String(facts.time).match(/^कुल (\d+) मिनट/)![1];
-    t.text.mockResolvedValueOnce(`राजीव चौक से इंडिया गेट की यात्रा takes ${total} minutes.`);
+    const advice = `${facts.air}। ${(facts.actions as string[])[0] ?? ""}`;
+    t.text.mockResolvedValueOnce(`राजीव चौक से इंडिया गेट की यात्रा कुल ${total} मिनट की है। ${advice}`);
     const a = await ask({ text: "Rajiv Chowk se India Gate metro se", speak: false }, d);
     expect(first.card).toMatchObject({ kind: "trip", from: { name: "Rajiv Chowk" }, to: { name: "India Gate" }, mode: "metro", leaveAt: null });
     expect(d.trip).toHaveBeenCalledWith({ from: "28.633,77.22", to: "28.613,77.229", mode: "metro" });
     expect(a.replyBy).toBe("model");
-    expect(a.reply).toContain(`takes ${total} minutes`);
+    expect(a.reply).toContain(`कुल ${total} मिनट की है`);
     expect(a.engines.understand).toBe("Fake");
     expect(a.audio).toBeNull();
+    // Wording that leaves out how bad the air is loses to ClearAir's own Hindi.
+    t.text.mockResolvedValueOnce(`यात्रा कुल ${total} मिनट की है।`);
+    const short = await ask({ text: "Rajiv Chowk se India Gate metro se", speak: false }, d);
+    expect(short.replyBy).toBe("rules");
+    expect(short.reply).toMatch(/^राजीव चौक से इंडिया गेट, मेट्रो से, अभी: रास्ते में हवा/);
   });
 
   it("answers an English trip in the planner's own wording, without asking the model to phrase it", async () => {
@@ -260,7 +266,7 @@ describe("Ask ClearAir answers", () => {
     // Shelter answers never use AI wording: distances and bed counts stay as ClearAir wrote them.
     expect(t.text).not.toHaveBeenCalled();
     expect(a.replyBy).toBe("rules");
-    expect(a.reply).toMatch(/Kashmere Gate से सबसे पास रैन बसेरा: Yamuna Pushta, \d+(\.\d)? किमी।.*14461/);
+    expect(a.reply).toMatch(/कश्मीरी गेट से सबसे पास रैन बसेरा: Yamuna Pushta, \d+(\.\d)? किमी।.*14461/);
   });
 
   it("adds that ClearAir can't judge safety when someone asks if a shelter is safe", async () => {

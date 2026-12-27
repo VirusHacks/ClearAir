@@ -170,15 +170,17 @@ The AWS CDK application targets Mumbai (`ap-south-1`). Inspect the [web stack](c
 | Available in this version | Boundary |
 | --- | --- |
 | Explore Delhi’s districts and nearby places | Street geometry comes from mapped data. Traffic, pedestrians, some buildings and weather effects are illustrative. Distances and directions relate to the map view. |
-| Plan a central Delhi trip | The planner covers a smaller area than the city map. Metro legs and fallback routes are estimates. Use a navigation service for directions. |
+| Plan a trip | The planner covers Delhi and nearby metro stations; the 3D route preview and map picking cover central Delhi only. Metro legs and fallback routes are estimates. Use a navigation service for directions. |
 | Check air, fog and cold | Measurements can be delayed or missing. A model estimate, a future forecast and a labelled sample have different meanings. No route is guaranteed safe. |
-| Find a shelter in English or Hindi | The last reported occupancy can change. Some shelters lack map pins. The wider trip planner still has English-only screens. |
+| Find a shelter in English or Hindi | The last reported occupancy can change. Some shelters lack map pins. |
 | Ask a question by voice or text | AI can mishear a place or a question. Check the place named in the answer. When every provider is busy, Ask says it can't answer; use the buttons instead. Free mode depends on Google's free tier. |
 | Hear a warning read aloud | The voice reads ClearAir's fixed sentences, and a missing forecast is read out as missing. Speech can be unavailable; the warning stays on screen. |
 | Ask from the watch | Apple's dictation can mishear Hindi or Hinglish place names. Check the place in the answer. Tested in the simulator only. |
 | Try Watch pairing and check-ins | Simulator coverage does not establish real-device reliability or successful emergency delivery. |
 
 ### Privacy
+
+The app has a plain-language [privacy page](app/privacy/page.tsx) at `/privacy`, in English and Hindi. Update it whenever what is stored changes.
 
 - Enter places manually or choose to share location. The web planner rounds coordinates to three decimals before a trip request. The public trip handler does not save a route history.
 - The browser can remember manually selected places and recent trips. A GPS start is excluded from the saved plan. **Settings** lets you clear local data. That does not disconnect other devices or delete account contacts.

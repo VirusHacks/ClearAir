@@ -2,17 +2,20 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { delhiToGeo } from "@/lib/cities/delhi-bounds";
-import { HOME, PHONE, PLACES } from "@/lib/plan/copy";
+import { planCopy } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
+import type { Lang } from "@/lib/cold/copy";
 import { entryTab } from "@/lib/cold/entry";
 import { useWinter } from "@/store/winter";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
 import { needsRefresh, roundPoint, tripFromParams, usePlanStore, type Place, type TripInput } from "@/store/plan-store";
 import type { GeoPoint } from "@/types/api";
 
-import { inPilot, pinName, same } from "@/lib/plan/places";
+import { inDelhi, inPilot, pinName, same } from "@/lib/plan/places";
 
 export const placeKeys = ["office","school","home"] as const;
-export function placeLabel(id:Place,labels:Partial<Record<Place,string>>){
+export function placeLabel(id:Place,labels:Partial<Record<Place,string>>,lang:Lang){
+  const {PHONE,PLACES}=planCopy(lang);
   return labels[id] ?? (id==="school"?PHONE.school:id==="office"?PHONE.office:id==="home"?PLACES.home:PLACES.custom);
 }
 export type End = "from" | "to";
@@ -24,7 +27,9 @@ export function updateTrip(patch: Partial<TripInput>) {
 }
 
 export function usePlanner() {
+  const { PHONE, HOME } = usePlanCopy();
   const state = usePlanStore();
+  const lang = useWinter((s) => s.lang);
   const [initialTab, setInitialTab] = useState<ReturnType<typeof entryTab>>();
   const {trip,places,labels,savePlace,load,clearPlan}=state;
   const [outside,setOutside]=useState(false);
@@ -57,7 +62,7 @@ export function usePlanner() {
       ({ coords }) => {
         if (id !== locationRequest.current) return;
         const from = roundPoint({ lat: coords.latitude, lon: coords.longitude });
-        if (!inPilot(from)) return failed(HOME.outside);
+        if (!inDelhi(from)) return failed(HOME.outside);
         setLocating(false);
         done(from);
       },
@@ -156,10 +161,10 @@ export function usePlanner() {
   const savedIds=Object.keys(places) as Place[];
   function name(point:GeoPoint){
     const id=savedIds.find(id=>same(places[id],point) && id!=="school");
-    return id?placeLabel(id,labels):pinName(point);
+    return id?placeLabel(id,labels,lang):pinName(point,lang);
   }
   const from=trip.gps && trip.from? PHONE.gps : trip.from ? name(trip.from):PHONE.from;
-  const to=trip.purpose==="school"?placeLabel("school",labels):trip.to?name(trip.to):PHONE.to;
+  const to=trip.purpose==="school"?placeLabel("school",labels,lang):trip.to?name(trip.to):PHONE.to;
   return {...state, initialTab, outside,setOutside,savedIds,save,choose,locate,cancelLocation,locating,notice,now,remove,from,to};
 }
 

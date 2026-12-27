@@ -6,7 +6,7 @@
  */
 import { COLD_TEXT, DISTRICT_HI, type Lang } from "../cold/copy";
 import type { ColdNow } from "../cold/handler";
-import { MODE_HI } from "../ask/facts";
+import { coldText, MODE_HI } from "../ask/facts";
 import { clock, MODE_NAMES } from "../plan/copy";
 import type { TripAnswer } from "../plan/types";
 
@@ -45,18 +45,19 @@ export function coldWarning(cold: ColdNow | null, district: { id: string; name: 
   return join([`${name}: ${level}`, low, feels, cold.layers ? COLD_TEXT.layers(lang) : null, helpline], lang);
 }
 
-/**
- * The trip answer's headline, first action and fog line. The trip card is in
- * English; in Hindi the frame is Hindi and the planner's own sentences stay as
- * written (the same fixed reply Ask gives when no AI wording is used).
- */
+/** The trip answer's headline, first action, fog and cold, each in one language only. */
 export function tripWarning(a: TripAnswer, lang: Lang): string {
-  const g = a.glance ?? { title: a.headline, actions: a.actions.map((x) => x.text), fog: a.fog.text };
+  const g = lang === "hi" && a.hi
+    ? { title: a.hi.school?.text ?? a.hi.headline, actions: a.hi.school ? [] : a.hi.actions, fog: a.hi.fog }
+    : a.glance ?? { title: a.headline, actions: a.actions.map((x) => x.text), fog: a.fog.text };
   const now = a.trip.leaveAdjusted || Date.parse(a.trip.leaveAt) - Date.parse(a.generatedAt) < 3 * 60_000;
-  const when = now ? (lang === "hi" ? "अभी" : "leaving now") : lang === "hi" ? `${clock(new Date(a.trip.leaveAt))} बजे` : `leaving at ${clock(new Date(a.trip.leaveAt))}`;
+  const at = clock(new Date(a.trip.leaveAt), lang);
+  // A Hindi forecast headline already says its hour.
+  const said = !now && lang === "hi" && g.title.includes(at);
+  const when = now ? (lang === "hi" ? "अभी" : "leaving now") : lang === "hi" ? at : `leaving at ${at}`;
   const walk = a.trip.mode === "walk";
   const frame = lang === "hi"
-    ? `${MODE_HI[a.trip.mode]}${walk ? "" : " से"} आपकी यात्रा, ${when}: ${g.title}`
+    ? `${MODE_HI[a.trip.mode]}${walk ? "" : " से"} आपकी यात्रा${said ? "" : `, ${when}`}: ${g.title}`
     : `Your trip ${walk ? "on foot" : `by ${MODE_NAMES[a.trip.mode].toLowerCase()}`}, ${when}: ${g.title}`;
-  return join([frame, g.actions[0], g.fog, a.cold?.text], lang);
+  return join([frame, g.actions[0], g.fog, a.cold && coldText(a.cold, lang)], lang);
 }

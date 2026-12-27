@@ -2,9 +2,10 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
-import { PHONE } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
 
 export function Sheet({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+  const { PHONE, lang } = usePlanCopy();
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = ref.current!;
@@ -14,6 +15,7 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
   return (
     <dialog
       ref={ref}
+      lang={lang}
       aria-labelledby="sheet-title"
       onCancel={(e) => {
         e.preventDefault();

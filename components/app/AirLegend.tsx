@@ -2,10 +2,11 @@
 
 import { CloudFog } from "lucide-react";
 import { FOG_COLOR, SMOG_COLOR, SMOG_SPECK_COLOR, UNKNOWN_COLOR, aqiColor } from "@/lib/design/tokens";
-import { MAP_TEXT, fogValue, forecastSource, readingAge, routeWorst, smogValue, viewBasis } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import { airView, usePlanStore } from "@/store/plan-store";
 
 export function AirLegend() {
+  const { MAP_TEXT, forecastSource, readingAge, viewBasis, routeWorst, smogValue, fogValue } = usePlanCopy();
   const answer = usePlanStore((s) => s.answer);
   const slider = usePlanStore((s) => s.slider);
   const view = airView(answer, slider);

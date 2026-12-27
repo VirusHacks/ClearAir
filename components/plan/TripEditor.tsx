@@ -14,7 +14,8 @@ import {
   TrainFront,
   X,
 } from "lucide-react";
-import { HOME, reasons, TRIP, MODE_NAMES, PHONE, PLACES as P, leaveLabel, nextDeparture, SOURCE_TEXT } from "@/lib/plan/copy";
+import { nextDeparture, SOURCE_TEXT } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import { TRIP_MODES } from "@/lib/plan/config";
 import { pinName, publicPlaces, same, searchPlaces, swapTrip } from "@/lib/plan/places";
 import { usePlanStore, type Place } from "@/store/plan-store";
@@ -38,6 +39,7 @@ export function PlaceSearch({
   select: (item: Choice) => void;
   focus?: boolean;
 }) {
+  const { PLACES: P, placeTitle, lang } = usePlanCopy();
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
@@ -47,7 +49,7 @@ export function PlaceSearch({
     if (focus) input.current?.focus();
   }, [focus]);
   const saved: Choice[] = p.savedIds
-    .map((saved) => ({ saved, name: placeLabel(saved, p.labels), kind: "saved" as const, point: p.places[saved]! }))
+    .map((saved) => ({ saved, name: placeLabel(saved, p.labels, lang), kind: "saved" as const, point: p.places[saved]! }))
     .filter((item) => !term || item.name.toLowerCase().includes(term));
   const recent: Choice[] = term
     ? []
@@ -130,7 +132,7 @@ export function PlaceSearch({
           const Icon = icons[item.kind];
           const hint =
             item.kind === "saved"
-              ? pinName(item.point)
+              ? pinName(item.point, lang)
               : item.kind === "recent"
                 ? P.recent + " · " + P[publicPlaces.get(item.id!)!.kind]
                 : P[item.kind];
@@ -143,7 +145,7 @@ export function PlaceSearch({
               onClick={() => choose(item)}
             >
               <Icon size={18} />
-              <span>{item.name}</span>
+              <span>{item.kind === "saved" ? item.name : placeTitle(item.name)}</span>
               <span className="ca-note">{hint}</span>
             </button>
           );
@@ -155,6 +157,8 @@ export function PlaceSearch({
 }
 
 export function TripEditor({ p, nav, unavailable, inline = false }: { unavailable: boolean; inline?: boolean } & Controls) {
+  const { PHONE, PLACES: P, HOME, MODE_NAMES, leaveLabel, TRIP, lang } = usePlanCopy();
+  const { samePlace } = usePlanCopy().reasons;
   const { panel, pick, saving, tab } = nav.screen;
   const [draft, setDraft] = useState(p.trip);
   const [end, setEnd] = useState<End>(panel === "to" || pick === "to" || (inline && p.trip.from) ? "to" : "from");
@@ -227,9 +231,9 @@ export function TripEditor({ p, nav, unavailable, inline = false }: { unavailabl
     if (side === "from" && draft.gps && draft.from) return PHONE.gps;
     const point = draft[side];
     if (!point) return side === "from" ? P.chooseFrom : P.chooseTo;
-    if (side === "to" && draft.purpose === "school") return placeLabel("school", p.labels);
+    if (side === "to" && draft.purpose === "school") return placeLabel("school", p.labels, lang);
     const id = p.savedIds.find((id) => id !== "school" && same(point, p.places[id]));
-    return id ? placeLabel(id, p.labels) : pinName(point);
+    return id ? placeLabel(id, p.labels, lang) : pinName(point, lang);
   }
   const duplicate = same(draft.from, draft.to);
   function edit(side: End) {
@@ -296,7 +300,7 @@ export function TripEditor({ p, nav, unavailable, inline = false }: { unavailabl
       )}
       {duplicate && (
         <p role="alert" className="ca-note">
-          {reasons.samePlace}
+          {samePlace}
         </p>
       )}
       {(!review || duplicate) && (
@@ -366,7 +370,7 @@ export function TripEditor({ p, nav, unavailable, inline = false }: { unavailabl
   if (inline) return form;
   return (
     <Sheet
-      title={saving ? P.save + " " + placeLabel(saving, p.labels) : p.trip.from && p.trip.to ? HOME.edit : HOME.plan}
+      title={saving ? P.save + " " + placeLabel(saving, p.labels, lang) : p.trip.from && p.trip.to ? HOME.edit : HOME.plan}
       close={nav.back}
     >
       {form}

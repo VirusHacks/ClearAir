@@ -10,14 +10,15 @@ import type { GeoPoint } from "../../types/api";
 import type { LiveSnapshot } from "../../types/live";
 import { chooseActions, findLeaveLater, metroBothEnds, type LeaveLater } from "./actions";
 import { ENCLOSED_MIN_AQI, FORECAST_FROM_MIN, FORECAST_MAX_AGE_H, LEAVE_LATER_HOURS, MASK_MIN_AQI, OPEN_MODES, SCHOOL_HOURS_IST, type TripMode } from "./config";
-import { NO_RELIABLE_READING, SCHOOL_NOTE, SOURCE_TEXT, actionText, evidenceText, fogText, headline, reasons as R, schoolHeading, schoolText } from "./copy";
+import type { Lang } from "../cold/copy";
+import { SOURCE_TEXT, actionText, evidenceText, fogText, headline, planCopy, schoolHeading, schoolText } from "./copy";
 import { fogLevelFor, fogOnTrip } from "./fog";
 import { forecastFactor, pointAir, scaleAir } from "./point";
 import { buildLegs } from "./route";
 import { schoolActivity, schoolHours } from "./school";
 import { openMinutes, sampleLegs, summarize, type TimedPoint } from "./trip-air";
 import { tripCold } from "../cold/trip";
-import { ADVICE_LEVELS, type TimelineHour, type AqiSummary, type MetroStation, type PointAir, type RoutedPath, type SchoolAnswer, type TripAnswer, type UsedStation } from "./types";
+import { ADVICE_LEVELS, type TimelineHour, type AqiSummary, type MetroStation, type PointAir, type RoutedPath, type SchoolAnswer, type TripAnswer, type TripText, type UsedStation } from "./types";
 
 export interface PlanInput {
   from: GeoPoint;
@@ -109,7 +110,7 @@ function timeline(points: readonly TimedPoint[], base: readonly PointAir[], inpu
   });
 }
 
-function school(input: PlanInput, fresh: boolean): SchoolAnswer {
+function school(input: PlanInput, fresh: boolean): Omit<SchoolAnswer, "text" | "note"> {
   const base = pointAir(input.to, input.snapshot, input.now);
   const hours = schoolHours(input.now);
   let worst: number | null = base.aqi === null ? null : 0;
@@ -121,7 +122,7 @@ function school(input: PlanInput, fresh: boolean): SchoolAnswer {
     worst = v === null ? null : Math.max(worst, v);
   }
   const activity = worst === null ? null : schoolActivity(worst);
-  return { activity, text: schoolHeading(schoolText(activity), input.now.toISOString()), aqi: worst, hoursIst: { ...SCHOOL_HOURS_IST }, note: SCHOOL_NOTE };
+  return { activity, aqi: worst, hoursIst: { ...SCHOOL_HOURS_IST } };
 }
 
 export function planTrip(input: PlanInput): TripAnswer {
@@ -163,39 +164,53 @@ export function planTrip(input: PlanInput): TripAnswer {
   const stations = usedStations(base);
   const oldest = stations.length ? Math.max(...stations.map((s) => s.ageMin)) : null;
 
-  // Reasons.
-  const reasons: string[] = [];
-  if (leaveAdjusted) reasons.push(R.leaveAdjusted);
-  if (distanceKm(from, to) === 0) reasons.push(R.samePlace);
-  if (mode === "metro" && !metroRide) reasons.push(R.metroWalkOnly);
-  if (!snapshot) reasons.push(R.dataUnavailable);
-  if (advice) {
-    const worst = summary(trip.worst!);
-    reasons.push(R.air(worst, summary(trip.average!), totalMinutes, trip.evidence, forecastFor), R.open(open, totalMinutes));
-    const has = (k: string) => planned.some((a) => a.kind === k);
-    if (has("mask")) reasons.push(R.maskGiven);
-    else if (Math.round(open) < 1) reasons.push(R.maskEnclosed);
-    else if (worst.aqi < MASK_MIN_AQI) reasons.push(R.maskBelowPoor);
-    if (worst.aqi >= ENCLOSED_MIN_AQI) {
-      if (has("enclosed")) reasons.push(R.enclosedGiven);
-      else if (!OPEN_MODES.includes(mode)) reasons.push(R.enclosedAlready);
-      else if (!metroEnds) reasons.push(R.enclosedNoStations);
+  // Every sentence, in English and Hindi, from the same values.
+  const schoolDay = input.purpose === "school" ? school(input, fresh) : null;
+  const reasonsIn = (lang: Lang): string[] => {
+    const R = planCopy(lang).reasons;
+    const reasons: string[] = [];
+    if (leaveAdjusted) reasons.push(R.leaveAdjusted);
+    if (distanceKm(from, to) === 0) reasons.push(R.samePlace);
+    if (mode === "metro" && !metroRide) reasons.push(R.metroWalkOnly);
+    if (!snapshot) reasons.push(R.dataUnavailable);
+    if (advice) {
+      const worst = summary(trip.worst!);
+      reasons.push(R.air(worst, summary(trip.average!), totalMinutes, trip.evidence, forecastFor), R.open(open, totalMinutes));
+      const has = (k: string) => planned.some((a) => a.kind === k);
+      if (has("mask")) reasons.push(R.maskGiven);
+      else if (Math.round(open) < 1) reasons.push(R.maskEnclosed);
+      else if (worst.aqi < MASK_MIN_AQI) reasons.push(R.maskBelowPoor);
+      if (worst.aqi >= ENCLOSED_MIN_AQI) {
+        if (has("enclosed")) reasons.push(R.enclosedGiven);
+        else if (!OPEN_MODES.includes(mode)) reasons.push(R.enclosedAlready);
+        else if (!metroEnds) reasons.push(R.enclosedNoStations);
+      }
+      if (!fresh) reasons.push(R.leaveLaterOldForecast);
+      else if (leaveLater) reasons.push(R.leaveLaterGiven(leaveLater.hoursLater, leaveLater.aqi, getAqiCategory(leaveLater.aqi)));
+      else reasons.push(R.leaveLaterNone);
+    } else if (snapshot) {
+      reasons.push(R.noAdvice(trip.evidence));
     }
-    if (!fresh) reasons.push(R.leaveLaterOldForecast);
-    else if (leaveLater) reasons.push(R.leaveLaterGiven(leaveLater.hoursLater, leaveLater.aqi, getAqiCategory(leaveLater.aqi)));
-    else reasons.push(R.leaveLaterNone);
-  } else if (snapshot) {
-    reasons.push(R.noAdvice(trip.evidence));
-  }
-  if (trip.estimate) reasons.push(R.estimate(trip.estimate.aqi, getAqiCategory(trip.estimate.aqi), trip.estimate.basis));
-  reasons.push(R.fog(fogResult), R.fogSeparate, R.route(route));
+    if (trip.estimate) reasons.push(R.estimate(trip.estimate.aqi, getAqiCategory(trip.estimate.aqi), trip.estimate.basis));
+    reasons.push(R.fog(fogResult), R.fogSeparate, R.route(route));
+    return reasons;
+  };
+  const worst = trip.worst === null ? null : summary(trip.worst);
+  const textIn = (lang: Lang): TripText => ({
+    headline: headline(worst, forecastFor, lang),
+    actions: planned.map((a) => actionText(a, { metroRide }, lang)),
+    fog: fogText(fogResult, lang),
+    evidence: evidenceText(trip.evidence, stations.length, oldest, !snapshot, lang),
+    reasons: reasonsIn(lang),
+    school: schoolDay && { text: schoolHeading(schoolText(schoolDay.activity, lang), now.toISOString(), lang), note: planCopy(lang).SCHOOL_NOTE },
+  });
+  const text = textIn("en");
 
   // Sources.
   const sources = (snapshot?.sources ?? []).filter((s) => s.ok).map((s) => ({ label: s.label, attribution: s.attribution }));
   sources.push({ label: SOURCE_TEXT.metro, attribution: SOURCE_TEXT.osm });
   if (route === "amazon-location") sources.push({ label: SOURCE_TEXT.route, attribution: SOURCE_TEXT.routeAttribution });
 
-  const worst = trip.worst === null ? null : summary(trip.worst);
   return {
     version: 1,
     generatedAt: now.toISOString(),
@@ -218,7 +233,7 @@ export function planTrip(input: PlanInput): TripAnswer {
         ...(l.toStation ? { toStation: l.toStation } : {}),
       })),
     },
-    headline: worst ? headline(worst, forecastFor) : NO_RELIABLE_READING,
+    headline: text.headline,
     air: {
       basis: forecastFor ? "forecast" : "now",
       forecastIssuedAt: snapshot?.generatedAt ?? null,
@@ -227,13 +242,14 @@ export function planTrip(input: PlanInput): TripAnswer {
       average: trip.average === null ? null : summary(trip.average),
       estimate: trip.estimate ? { ...summary(trip.estimate.aqi), basis: trip.estimate.basis } : null,
     },
-    actions: planned.map((a) => ({ kind: a.kind, text: actionText(a, { metroRide }) })),
-    fog: { ...fogResult, text: fogText(fogResult) },
-    evidence: { level: trip.evidence, text: evidenceText(trip.evidence, stations.length, oldest, !snapshot), stationCount: stations.length, oldestReadingMin: oldest },
-    school: input.purpose === "school" ? school(input, fresh) : null,
+    actions: planned.map((a, i) => ({ kind: a.kind, text: text.actions[i] })),
+    fog: { ...fogResult, text: text.fog },
+    evidence: { level: trip.evidence, text: text.evidence, stationCount: stations.length, oldestReadingMin: oldest },
+    school: schoolDay && { ...schoolDay, ...text.school! },
     // A separate forecast: it never changes the air, the actions or the fog above.
     cold: tripCold(snapshot?.cold, from, to, leave, totalMinutes, open, now),
-    reasons,
+    reasons: text.reasons,
+    hi: textIn("hi"),
     samples: points.map((p, i) => ({ lat: round4(p.at.lat), lon: round4(p.at.lon), aqi: atLeave[i].aqi, pm25: atLeave[i].pm25, evidence: atLeave[i].evidence })),
     timeline: timeline(points, base, input, fresh),
     stations,

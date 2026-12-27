@@ -9,6 +9,7 @@ import { DISTRICTS } from "../cold/districts";
 import { DISTRICT_HI } from "../cold/copy";
 import { LANDMARKS, PLACE_ALIASES } from "../plan/catalogue";
 import { DELHI_METRO } from "../plan/metro";
+import { placeNameHi } from "../plan/place-names";
 import type { AskPlace, PlaceKind } from "./types";
 
 interface Entry {
@@ -47,7 +48,7 @@ function build(): Entry[] {
     const id = `${kind}:${normalizePlace(name)}`;
     if (seen.has(id)) return;
     seen.add(id);
-    const all = [name, ...keys, ...(EXTRA[name] ?? [])].map(normalizePlace).filter(Boolean);
+    const all = [name, ...(kind === "district" ? [] : [placeNameHi(name) ?? ""]), ...keys, ...(EXTRA[name] ?? [])].map(normalizePlace).filter(Boolean);
     out.push({ name, kind, point: roundPoint(point), keys: [...new Set(all)] });
   };
   for (const l of LANDMARKS) add(l.name, "landmark", l.point, PLACE_ALIASES[l.name] ?? []);

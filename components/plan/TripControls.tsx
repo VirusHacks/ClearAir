@@ -17,7 +17,8 @@ import {
   Plus,
   TrainFront,
 } from "lucide-react";
-import { COMPARE, SHARE, HOME, MODE_NAMES, PHONE, PLACES, WATCH, leaveLabel, nextDeparture } from "@/lib/plan/copy";
+import { nextDeparture } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import { TRIP_MODES } from "@/lib/plan/config";
 import type { Place } from "@/store/plan-store";
 import type { GeoPoint } from "@/types/api";
@@ -45,6 +46,7 @@ const modes = { metro: TrainFront, car: Car, walk: Footprints, bus: BusFront, au
 export type Controls = { p: PlannerState; nav: Navigation };
 
 export function Options({ p, nav, inSheet }: Controls & { inSheet?: boolean }) {
+  const { MODE_NAMES, leaveLabel } = usePlanCopy();
   const { trip } = p;
   const Mode = modes[trip.mode];
   return (
@@ -64,6 +66,7 @@ export function Options({ p, nav, inSheet }: Controls & { inSheet?: boolean }) {
 }
 
 export function Endpoints({ p, nav }: Controls) {
+  const { HOME } = usePlanCopy();
   return (
     <div className="ca-ends">
       {(["from", "to"] as const).map((end) => (
@@ -81,6 +84,7 @@ export function Endpoints({ p, nav }: Controls) {
 }
 
 export function Shortcuts({ p, nav }: Controls) {
+  const { PHONE, PLACES, lang } = usePlanCopy();
   function shortcut(place: Place) {
     const saved = p.places[place];
     if (saved) {
@@ -100,13 +104,13 @@ export function Shortcuts({ p, nav }: Controls) {
         {([...placeKeys,...p.savedIds.filter(id=>id.startsWith("custom-"))] as Place[]).map((place) => {
           const Icon = placeIcon(place);
           const saved = p.places[place];
-          const label = saved ? placeLabel(place,p.labels) : place==="home"?PLACES.saveHome:place === "office" ? PHONE.saveOffice : PHONE.saveSchool;
+          const label = saved ? placeLabel(place,p.labels, lang) : place==="home"?PLACES.saveHome:place === "office" ? PHONE.saveOffice : PHONE.saveSchool;
           return (
             <button id={`ca-${place}`} key={place} className="ca-shortcut" onClick={() => shortcut(place)}>
               <Icon size={19} />
               <span className="flex-1">
                 {label}
-                {saved && <span className="ca-note block">{pinName(saved)}</span>}
+                {saved && <span className="ca-note block">{pinName(saved, lang)}</span>}
               </span>
               {saved ? <ChevronRight size={15} /> : <Plus size={15} />}
             </button>
@@ -118,6 +122,7 @@ export function Shortcuts({ p, nav }: Controls) {
 }
 
 export function LocationButton({ p, nav }: Controls) {
+  const { PHONE } = usePlanCopy();
   return (
     <button
       id={nav.screen.panel ? "ca-locate-again" : "ca-locate"}
@@ -144,6 +149,7 @@ export function selectPoint({ p, nav }: Controls, end: End, point: GeoPoint, pla
 }
 
 export function TripSheet({ p, nav, unavailable, removed }: Controls & { unavailable: boolean; removed: () => void }) {
+  const { WATCH, PHONE, HOME, COMPARE, SHARE, MODE_NAMES } = usePlanCopy();
   const { panel, pick } = nav.screen;
   const lang = useWinter((s) => s.lang);
   if(nav.screen.inlinePick) return null;

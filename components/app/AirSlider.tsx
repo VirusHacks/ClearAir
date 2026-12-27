@@ -1,10 +1,12 @@
 "use client";
 
 import { Clock3, Sun } from "lucide-react";
-import { MAP_TEXT, isTomorrow, sliderValue } from "@/lib/plan/copy";
+import { isTomorrow } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import { usePlanStore } from "@/store/plan-store";
 
 export function AirSlider() {
+  const { sliderValue, MAP_TEXT } = usePlanCopy();
   const answer = usePlanStore((s) => s.answer);
   const slider = usePlanStore((s) => s.slider);
   const setSlider = usePlanStore((s) => s.setSlider);

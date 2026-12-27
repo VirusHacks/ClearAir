@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { Copy, Send, ShieldCheck } from "lucide-react";
-import { PHONE, SHARE } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import { shareText } from "@/lib/plan/share";
 import type { Controls } from "./TripControls";
 
 /** Shows exactly what would be shared. Nothing leaves the device until Share or Copy. */
 export function SharePreview({ p, nav }: Controls) {
+  const { SHARE, PHONE, lang } = usePlanCopy();
   const [status, setStatus] = useState<"" | "copied" | "failed">("");
   if (!p.answer) return null;
   const saved = Object.values(p.places).filter((point) => !!point);
-  const text = shareText(p.answer, { from: p.trip.from, to: p.trip.to, gps: p.trip.gps, leaveAt: p.trip.leaveAt, saved });
+  const text = shareText(p.answer, { from: p.trip.from, to: p.trip.to, gps: p.trip.gps, leaveAt: p.trip.leaveAt, saved }, lang);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   async function copy() {
     try {

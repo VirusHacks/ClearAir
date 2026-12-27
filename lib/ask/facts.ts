@@ -3,9 +3,10 @@
  * English or Hindi built from the same facts. The fixed reply is what the
  * person hears whenever the model is unavailable or its wording fails a check.
  */
-import { winterCopy, type Lang } from "../cold/copy";
+import { COLD_TEXT, winterCopy, type Lang } from "../cold/copy";
 import type { WinterAnswer } from "../cold/handler";
 import { clock, glanceText, MODE_NAMES } from "../plan/copy";
+import { placeTitle } from "../plan/place-names";
 import type { TripMode } from "../plan/config";
 import type { TripAnswer } from "../plan/types";
 import { ASK_SHELTERS_IN_REPLY } from "./config";
@@ -23,7 +24,7 @@ function sentence(text: string | null | undefined, lang: AskLang): string {
 }
 const join = (parts: string[], lang: AskLang) => parts.map((p) => sentence(p, lang)).filter(Boolean).join(" ");
 
-const placeName = (p: AskPlace, lang: AskLang) => (p.kind === "you" ? (lang === "hi" ? "आपकी जगह" : "your location") : p.name);
+const placeName = (p: AskPlace, lang: AskLang) => (p.kind === "you" ? (lang === "hi" ? "आपकी जगह" : "your location") : p.kind === "landmark" || p.kind === "metro" ? placeTitle(p.name, lang) : p.name);
 /** DUSIB names can end in "." or ","; a sentence adds its own punctuation. */
 const shelterName = (name: string) => name.replace(/[\s.,;]+$/, "");
 const round = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : null);
@@ -31,14 +32,17 @@ const celsius = (n: number | null | undefined) => (round(n) === null ? null : `$
 
 // ------------------------------------------------------------------ Trip
 
+/** The trip's cold line in either language. */
+export const coldText = (cold: NonNullable<TripAnswer["cold"]>, lang: AskLang) => (cold.layers ? COLD_TEXT.layers(lang) : COLD_TEXT.level(cold.level, lang));
+
 export function tripFacts(a: TripAnswer, from: AskPlace, to: AskPlace, lang: AskLang): Facts {
-  const g = a.glance ?? glanceText(a);
+  const g = lang === "hi" && a.hi ? { title: a.hi.headline, actions: a.hi.actions.slice(0, 2), fog: a.hi.fog } : a.glance ?? glanceText(a);
   const leaveMin = (Date.parse(a.trip.leaveAt) - Date.parse(a.generatedAt)) / 60_000;
   return {
     from: placeName(from, lang),
-    to: to.name,
-    mode: MODE_NAMES[a.trip.mode],
-    leave: a.trip.leaveAdjusted || leaveMin < 3 ? "now" : clock(new Date(a.trip.leaveAt)),
+    to: placeName(to, lang),
+    mode: lang === "hi" ? MODE_HI[a.trip.mode] : MODE_NAMES[a.trip.mode],
+    leave: a.trip.leaveAdjusted || leaveMin < 3 ? "now" : clock(new Date(a.trip.leaveAt), lang),
     air: g.title,
     actions: g.actions,
     fog: g.fog || null,
@@ -46,7 +50,7 @@ export function tripFacts(a: TripAnswer, from: AskPlace, to: AskPlace, lang: Ask
     time: lang === "hi"
       ? `कुल ${Math.round(a.trip.minutes)} मिनट, जिनमें ${Math.round(a.trip.openMinutes)} मिनट खुले में`
       : `${Math.round(a.trip.minutes)} min door to door, ${Math.round(a.trip.openMinutes)} min of it in the open air`,
-    cold: a.cold?.text ?? null,
+    cold: a.cold ? coldText(a.cold, lang) : null,
     // The evidence line ("Based on 7 stations…") stays on the trip card: read aloud,
     // monitoring stations were mistaken for metro stops.
     ...(a.test ? { test_data: a.test.label } : {}),
@@ -56,8 +60,9 @@ export function tripFacts(a: TripAnswer, from: AskPlace, to: AskPlace, lang: Ask
 export function tripReply(f: Facts, mode: TripMode, lang: AskLang): string {
   const actions = (f.actions as string[]).slice(0, 1);
   if (lang === "hi") {
-    const when = f.leave === "now" ? "अभी" : String(f.leave);
-    return join([`${f.from} से ${f.to}, ${MODE_HI[mode]}, ${when}: ${f.air}`, ...actions, String(f.fog ?? "")], lang);
+    // A forecast headline already says its hour; say it once.
+    const when = f.leave === "now" ? ", अभी" : String(f.air).includes(String(f.leave)) ? "" : `, ${f.leave}`;
+    return join([`${f.from} से ${f.to}, ${MODE_HI[mode]}${mode === "walk" ? "" : " से"}${when}: ${f.air}`, ...actions, String(f.fog ?? "")], lang);
   }
   const when = f.leave === "now" ? "leaving now" : `leaving at ${f.leave}`;
   return join([`${f.from} to ${f.to} by ${String(f.mode).toLowerCase()}, ${when}: ${f.air}`, ...actions, String(f.fog ?? "")], lang);

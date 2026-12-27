@@ -1,3 +1,4 @@
+import { placeTitle } from "@/lib/plan/place-names";
 import { useEffect, useMemo, useState } from "react";
 import { BedDouble, Bell, Eye, Thermometer, Hospital, Landmark, List, Navigation2, TrainFront, Trees, X, MapPinCheck } from "lucide-react";
 import type { CityPin } from "@/lib/cold/city-places";
@@ -11,6 +12,7 @@ import { districtAt } from "@/lib/cold/districts";
 import { forecastAge } from "@/lib/cold/winter-ui";
 import { layersAdvice } from "@/lib/cold/level";
 import { pointAir } from "@/lib/plan/point";
+import { aqiName } from "@/lib/plan/copy";
 import { MASK_MIN_AQI } from "@/lib/plan/config";
 import { getAqiCategory, getAqiColor } from "@/lib/aqi";
 import { usePlanStore } from "@/store/plan-store";
@@ -53,9 +55,9 @@ export function Conditions({ view, forecasts, snapshot, lang, test }: Props) {
     aqi !== null && aqi >= MASK_MIN_AQI ? (hi ? "मास्क रखें" : "Pack a mask") : "",
   ].filter(Boolean).join(" · ");
   const visibility = cityVisibility(snapshot,new Date(now));
-  const message = cues || (aqi === null ? (hi ? "स्थानीय AQI उपलब्ध नहीं" : "Local AQI unavailable") : (hi ? "वायु गुणवत्ता" : "Air quality") + " · " + getAqiCategory(aqi));
+  const message = cues || (aqi === null ? (hi ? "स्थानीय AQI उपलब्ध नहीं" : "Local AQI unavailable") : (hi ? "वायु गुणवत्ता" : "Air quality") + " · " + aqiName(getAqiCategory(aqi), lang));
   return <div className="ca-conditions ca-surface">
-    <small><Bell size={14} />{test && test+" · "}AQI {aqi ?? "–"}{aqi !== null && aqi >= MASK_MIN_AQI && " · "+getAqiCategory(aqi)}{feels !== null && " · "+(hi ? "महसूस " : "Feels like ")+Math.round(feels)+"°C"}</small>
+    <small><Bell size={14} />{test && test+" · "}AQI {aqi ?? "–"}{aqi !== null && aqi >= MASK_MIN_AQI && " · "+aqiName(getAqiCategory(aqi), lang)}{feels !== null && " · "+(hi ? "महसूस " : "Feels like ")+Math.round(feels)+"°C"}</small>
     <div role="status"><strong key={message}>{message}</strong></div>
     {visibility !== null && <small className="ca-visibility"><Eye size={14}/>{hi ? "शहर में दृश्यता" : "City visibility"} {distanceLabel(visibility)}</small>}
   </div>;
@@ -77,7 +79,7 @@ export function PlaceReading({spot, snapshot, now, lang, detail = false}: {
         {aqi !== null && (
           <>
             <i style={{background: getAqiColor(aqi)}} aria-hidden/>
-            AQI {aqi}{detail && " · "+getAqiCategory(aqi)}
+            AQI {aqi}{detail && " · "+aqiName(getAqiCategory(aqi), lang)}
           </>
         )}
         {temp !== null && <><Thermometer size={13} aria-hidden/>{Math.round(temp)}°C</>}
@@ -123,7 +125,7 @@ export function Journey({ view, pins, goal, visit, inspect, clear, lang, test, s
       <span><PlaceIcon spot={spot} />{list && placeLabel(spot,lang)+" · "}{label}
         {here ? <MapPinCheck size={14}/> : <Navigation2 size={13} style={{transform:"rotate("+(bearing-view.heading)+"deg)"}}/>}
       </span>
-      <strong>{spot.name}</strong>
+      <strong>{placeTitle(spot.name, lang)}</strong>
       <PlaceReading spot={spot} snapshot={snapshot} now={now} lang={lang}/>
     </button>;
   }
@@ -143,7 +145,7 @@ export function Journey({ view, pins, goal, visit, inspect, clear, lang, test, s
       {[left,right].map((r,i) => r && <button key={r.spot.id} className={"ca-edge ca-surface "+(i ? "is-right":"is-left")+(r === mobileHint ? " is-nearest" : "")}
         onClick={() => visit(r.spot)} title={r.spot.name}>
         <span><Navigation2 size={14} style={{transform:"rotate("+(r.bearing-view.heading)+"deg)"}}/>{direction(r)}</span>
-        <strong>{r.spot.name}</strong>
+        <strong>{placeTitle(r.spot.name, lang)}</strong>
       </button>)}
     </div>
     {tabs}

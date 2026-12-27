@@ -16,10 +16,23 @@ const nextConfig: NextConfig = {
   logging: {
     incomingRequests: { ignore: [/^\/(?:api\/trip|app)\/?(?:\?|$)/, /^\/\?/, /^\/api\/winter(?:\/\w+)?\/?(?:\?|$)/] },
   },
-  // The 3D map moved from /simulation to /map; keep old links and bookmarks working.
+  poweredByHeader: false,
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        // Trips use the location; Ask ClearAir uses the microphone. Nothing else is needed.
+        { key: "Permissions-Policy", value: "geolocation=(self), microphone=(self), camera=(), payment=()" },
+      ],
+    }];
+  },
+  // The older full-screen maps are gone; their links open the app's Map tab.
   async redirects() {
     return [
-      { source: "/simulation", destination: "/map", permanent: true },
+      ...["/simulation", "/map", "/map/mumbai"].map(source => ({ source, destination: "/app?task=map", permanent: false })),
       ...["from", "to", "fixture"].map(key => ({
         source: "/", has: [{ type: "query" as const, key }], destination: "/app", permanent: false,
       })),

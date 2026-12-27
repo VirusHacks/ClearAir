@@ -3,26 +3,15 @@ import { useStore } from "zustand";
 import { ArrowRight, Check, CircleHelp, CircleSlash, Clock3, CloudFog, LoaderCircle, RefreshCw, Sparkles, TrainFront } from "lucide-react";
 import { createWhatIf } from "@/store/whatif";
 import { AqiValue } from "@/components/ui/Aqi";
-import {
-  COMPARE as C,
-  MAP_TEXT,
-  MODE_NAMES,
-  PHONE,
-  TRUST,
-  WHATIF as W,
-  fogValue,
-  forecastSource,
-  leaveLabel,
-  nextDeparture,
-  readingAge,
-  whatIfVerdictText,
-} from "@/lib/plan/copy";
+import { nextDeparture } from "@/lib/plan/copy";
+import { usePlanCopy, type PlanCopy } from "@/components/plan/usePlanCopy";
 import { comparable, verdict, type WhatIfAxis, type WhatIfOption } from "@/lib/plan/whatif";
 import type { TripAnswer } from "@/lib/plan/types";
 import type { TripInput } from "@/store/plan-store";
 import type { Controls } from "./TripControls";
 
 function Details({ answer: a, trip, current }: { answer: TripAnswer; trip: TripInput; current?: boolean }) {
+  const { forecastSource, PHONE, COMPARE: C, MODE_NAMES, leaveLabel, MAP_TEXT, aqiName, readingAge, TRUST, answerText } = usePlanCopy();
   const worst = a.air.worst;
   const source = (name: string, issued: string | null) => forecastSource(a.test ? PHONE.test : name, issued, a.generatedAt);
   const age = a.evidence.oldestReadingMin;
@@ -38,7 +27,7 @@ function Details({ answer: a, trip, current }: { answer: TripAnswer; trip: TripI
         <div><dt>{C.open}</dt><dd>{C.minutes(a.trip.openMinutes)}</dd></div>
         <div>
           <dt>{C.air} · {a.air.basis === "forecast" ? PHONE.forecast : MAP_TEXT.now}</dt>
-          <dd>{worst ? <>{worst.category} <AqiValue aqi={worst.aqi} /></> : PHONE.unknown}</dd>
+          <dd>{worst ? <>{aqiName(worst.category)} <AqiValue aqi={worst.aqi} /></> : PHONE.unknown}</dd>
           {worst && (
             <small>
               {a.air.basis === "forecast"
@@ -55,7 +44,7 @@ function Details({ answer: a, trip, current }: { answer: TripAnswer; trip: TripI
         <div>
           <dt>{C.evidence}</dt>
           <dd><span className={`ca-trust ca-${a.evidence.level}`}>{TRUST[a.evidence.level]}</span></dd>
-          <small>{a.evidence.text}</small>
+          <small>{answerText(a).evidence}</small>
         </div>
         <div><dt>{C.routing}</dt><small>{a.trip.route === "amazon-location" ? PHONE.routeService : PHONE.estimate} · {C.checked(a.generatedAt)}</small></div>
       </dl>
@@ -63,19 +52,21 @@ function Details({ answer: a, trip, current }: { answer: TripAnswer; trip: TripI
   );
 }
 
-function label(axis: WhatIfAxis, o: WhatIfOption, now: string) {
-  return axis === "mode" ? MODE_NAMES[o.mode] : leaveLabel(o.leaveAt, now);
+function label(axis: WhatIfAxis, o: WhatIfOption, now: string, copy: PlanCopy) {
+  return axis === "mode" ? copy.MODE_NAMES[o.mode] : copy.leaveLabel(o.leaveAt, now);
 }
 
 function OptionRow({ axis, option: o, index, now, selected, best, onSelect }: {
   axis: WhatIfAxis; option: WhatIfOption; index: number; now: string; selected: boolean; best: boolean; onSelect: () => void;
 }) {
+  const { WHATIF: W, aqiName, PHONE, MAP_TEXT, TRUST, COMPARE: C, fogValue } = usePlanCopy();
+  const copy = usePlanCopy();
   const a = o.answer;
   const reliable = comparable(a);
   return (
     <button role="radio" aria-checked={selected} className="ca-option" onClick={onSelect} disabled={o.status !== "ready"}>
       <span className="ca-option-head">
-        <strong>{label(axis, o, now)}</strong>
+        <strong>{label(axis, o, now, copy)}</strong>
         {index === 0 && <span className="ca-tag">{W.current}</span>}
         {best && <span className="ca-tag ca-best"><Sparkles size={12} />{W.suggested}</span>}
         {selected && <Check size={17} className="ml-auto" />}
@@ -88,14 +79,14 @@ function OptionRow({ axis, option: o, index, now, selected, best, onSelect }: {
         <>
           <span className="ca-option-air">
             {reliable ? (
-              <>{a.air.worst!.category} <AqiValue aqi={a.air.worst!.aqi} /> <span className="ca-note">{a.air.basis === "forecast" ? PHONE.forecast : MAP_TEXT.now}</span></>
+              <>{aqiName(a.air.worst!.category)} <AqiValue aqi={a.air.worst!.aqi} /> <span className="ca-note">{a.air.basis === "forecast" ? PHONE.forecast : MAP_TEXT.now}</span></>
             ) : (
               <span className="ca-unknown">{W.unreliable}</span>
             )}
             <span className={`ca-trust ca-${a.evidence.level} ml-auto`}>{TRUST[a.evidence.level]}</span>
           </span>
           <span className="ca-option-meta">
-            <b>{a.trip.openMinutes} min</b> {W.outdoors} · {a.trip.minutes} min {W.total}
+            <b>{C.minutes(a.trip.openMinutes)}</b> {W.outdoors} · {C.minutes(a.trip.minutes)} {W.total}
           </span>
           <span className="ca-option-meta"><CloudFog size={14} />{a.fog.minVisibilityM == null ? W.noVisibility : fogValue(a.fog.minVisibilityM)}</span>
         </>
@@ -105,6 +96,8 @@ function OptionRow({ axis, option: o, index, now, selected, best, onSelect }: {
 }
 
 export function CompareTrips({ p, nav }: Controls) {
+  const { COMPARE: C, PHONE, WHATIF: W, whatIfVerdictText } = usePlanCopy();
+  const copy = usePlanCopy();
   const [store] = useState(createWhatIf);
   const w = useStore(store, (s) => s);
   const [axis, setAxis] = useState<WhatIfAxis>("mode");
@@ -125,7 +118,7 @@ export function CompareTrips({ p, nav }: Controls) {
   const now = p.answer.generatedAt;
   const chosen = w.selected != null && w.selected > 0 ? w.options[w.selected] : null;
   const saved = suggested.length ? p.answer.trip.openMinutes - (w.options[suggested[0]].answer?.trip.openMinutes ?? 0) : 0;
-  const names = suggested.map((i) => label(axis, w.options[i], now)).join(C.or);
+  const names = suggested.map((i) => label(axis, w.options[i], now, copy)).join(C.or);
   const VerdictIcon = v.kind === "better" ? Sparkles : v.kind === "unreliable" ? CircleHelp : v.kind === "pending" ? LoaderCircle : CircleSlash;
   const retry = w.options.some((o) => o.status === "error");
   return (

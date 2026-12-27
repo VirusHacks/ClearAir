@@ -1,5 +1,6 @@
 "use client";
 
+import { placeTitle } from "@/lib/plan/place-names";
 import type { RefObject } from "react";
 import { BedDouble } from "lucide-react";
 import type { CityPin } from "@/lib/cold/city-places";
@@ -41,7 +42,7 @@ export function SceneMarkers({
           >
             <BedDouble size={16} aria-hidden />
             <span>
-              <strong>{spot.name}</strong>
+              <strong>{placeTitle(spot.name, lang)}</strong>
               <small>
                 {spot.shelter.lastNight
                   ? t.city.bedsShort(spot.shelter.lastNight.used, spot.shelter.capacity)
@@ -50,9 +51,9 @@ export function SceneMarkers({
             </span>
           </button>
         ) : (
-          <button key={spot.id} type="button" className="ca-shelter-tag ca-place-tag" aria-label={spot.name} onClick={() => onSelect(spot)} hidden>
+          <button key={spot.id} type="button" className="ca-shelter-tag ca-place-tag" aria-label={placeTitle(spot.name, lang)} onClick={() => onSelect(spot)} hidden>
             <PlaceIcon spot={spot} />
-            <strong>{spot.name}</strong>
+            <strong>{placeTitle(spot.name, lang)}</strong>
           </button>
         ),
       )}

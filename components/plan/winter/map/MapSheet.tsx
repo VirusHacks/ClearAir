@@ -1,5 +1,6 @@
 "use client";
 
+import { placeTitle } from "@/lib/plan/place-names";
 import { useEffect, useMemo, useRef } from "react";
 import { BedDouble, ChevronDown, MapPinCheck, Navigation2, X } from "lucide-react";
 import type { CityPin } from "@/lib/cold/city-places";
@@ -206,7 +207,7 @@ export function MapSheet({
             <Navigation2 size={13} aria-hidden style={{ transform: `rotate(${bearing - view.heading}deg)` }} />
           )}
         </span>
-        <strong>{spot.name}</strong>
+        <strong>{placeTitle(spot.name, lang)}</strong>
         <PlaceReading spot={spot} snapshot={snapshot} now={now} lang={lang} />
       </button>
     );
@@ -314,7 +315,7 @@ export function MapSheet({
                 style={{ transform: `rotate(${targetRow.bearing - view.heading}deg)` }}
               />
               <span className="flex-1">
-                <strong>{targetRow.spot.name}</strong> · {direction(targetRow)}
+                <strong>{placeTitle(targetRow.spot.name, lang)}</strong> · {direction(targetRow)}
               </span>
               <button
                 type="button"
