@@ -89,6 +89,10 @@ if [[ -n "$ASK_MISSING" && "$ASK_MISSING" != "None" ]]; then
   echo "!! Questions will be answered only by the providers whose keys exist. See cloud/README.md to add them."
 fi
 
+# Read-only: who would actually receive alarms, contact alerts and pushes after this deploy.
+echo "== Notification channels"
+bash scripts/notifications-check.sh || echo "!! A safety notification channel is not ready (see above). Deploying anyway; fix it before relying on 'Send help'."
+
 echo "== Synthesizing (local only; no AWS calls)"
 rm -rf cdk.out
 # ASK_MODE=demo deploys Ask ClearAir with Claude on Bedrock first (for the demo video); unset means standard (Sarvam first).

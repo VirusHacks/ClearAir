@@ -49,6 +49,10 @@ Both event paths use retries and dead-letter queues so a temporary downstream fa
 
 CloudWatch receives Lambda logs, API metrics, custom application metrics and alarms. The stack also keeps separate dead-letter queues for realtime and notification failures.
 
+### Notification readiness
+
+`npm run notifications:check` (read-only, also run by `deploy:plan`) reports, for each channel, whether a person would actually be reached: the alarm email and whether its SNS subscription is confirmed; the SES sender for emergency-contact alerts, whether it is verified, and whether the account is out of the SES sandbox (in the sandbox, SES delivers only to verified addresses); and the push platform applications. It exits 1 when contact alerts aren't ready. Personal addresses stay in the git-ignored `cloud/.deploy.env` (`AEROSCOPE_ALARM_EMAIL`, `CLEARAIR_ALERT_FROM_EMAIL`).
+
 ### Push notifications
 
 Push is optional. Without a platform application, devices register as `push-not-configured` and the apps show alerts while they are open.
