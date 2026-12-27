@@ -80,6 +80,10 @@ export function districtRenderer(
   renderer.shadowMap.needsUpdate = true;
 
   const look = createLook(renderer, scene, initialQuality, Boolean(options.still), Boolean(focus.monument));
+  const onModelReady = () => {
+    renderer.shadowMap.needsUpdate = true;
+    invalidate();
+  };
   const built = buildDistrict(
     pack,
     focus,
@@ -87,6 +91,8 @@ export function districtRenderer(
     options.shelters,
     markers.filter((m) => m.park).map((m) => m.point),
     look.materials,
+    initialQuality,
+    onModelReady,
   );
   let city = built.group;
   scene.add(city);
@@ -100,6 +106,8 @@ export function districtRenderer(
     night,
     mobile,
     materials: look.materials,
+    quality: initialQuality,
+    onModelReady,
     maxMovers: profile.maxMovers,
     maxWalkers: profile.maxWalkers,
     maxMist: profile.maxMist,
@@ -308,6 +316,8 @@ export function districtRenderer(
       shelters,
       labels.filter((m) => m.park).map((m) => m.point),
       look.materials,
+      qualityMonitor.current,
+      onModelReady,
     );
     const currentProfile = QUALITY_PROFILES[qualityMonitor.current];
     const people = winterLife({
@@ -318,6 +328,8 @@ export function districtRenderer(
       night,
       mobile,
       materials: look.materials,
+      quality: qualityMonitor.current,
+      onModelReady,
       maxMovers: currentProfile.maxMovers,
       maxWalkers: currentProfile.maxWalkers,
       maxMist: currentProfile.maxMist,
