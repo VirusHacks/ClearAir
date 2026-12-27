@@ -69,12 +69,20 @@ export function PlaceReading({spot, snapshot, now, lang, detail = false}: {
   const hi = lang === "hi";
   const station = air.stations[0];
   const visibility = detail ? cityVisibility(snapshot,now) : null;
+  const hasReading = aqi !== null || temp !== null;
+  if (!hasReading && !detail) return null;
   return <>
-    <span className="ca-reading">
-      <i style={{background: aqi === null ? "var(--ink-2)" : getAqiColor(aqi)}}/>
-      AQI {aqi ?? "–"}{detail && aqi !== null && " · "+getAqiCategory(aqi)}
-      {temp !== null && <><Thermometer size={13}/>{Math.round(temp)}°C</>}
-    </span>
+    {hasReading && (
+      <span className="ca-reading">
+        {aqi !== null && (
+          <>
+            <i style={{background: getAqiColor(aqi)}} aria-hidden/>
+            AQI {aqi}{detail && " · "+getAqiCategory(aqi)}
+          </>
+        )}
+        {temp !== null && <><Thermometer size={13} aria-hidden/>{Math.round(temp)}°C</>}
+      </span>
+    )}
     {detail && <div className="ca-reading-source">
       {(feels !== null || low !== null) && <p>{[
         feels !== null && (hi ? "महसूस " : "Feels like ") + Math.round(feels) + "°C",

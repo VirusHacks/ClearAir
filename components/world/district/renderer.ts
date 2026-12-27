@@ -204,8 +204,8 @@ export function districtRenderer(
         v.z > 1 ||
         v.z < 0 ||
         x < half || x > width - half ||
-        y < 160 || y > height - Math.min(220, height * 0.32) ||
-        (!keep && accepted.some((p) => Math.abs(x - p.x) < half + p.half + 6 && Math.abs(y - p.y) < 58));
+        y < 140 || y > height - Math.min(240, height * 0.34) ||
+        (!keep && (accepted.length >= 3 || accepted.some((p) => Math.abs(x - p.x) < half + p.half + 6 && Math.abs(y - p.y) < 58)));
       if (marker.hidden) continue;
       accepted.push({ x, y, half });
       marker.style.left = (v.x + 1) * 50 + "%";
