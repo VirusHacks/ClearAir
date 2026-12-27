@@ -118,11 +118,13 @@ for STACK in "${STACKS[@]}"; do
       continue
     fi
     if [[ "$PACKAGING" == "zip" ]]; then
-      ZIP="$(mktemp -t clearair).zip"
+      # mktemp needs XXXXXX in the template on Linux (GitHub runners); -t alone is macOS-only.
+      TMPBASE="$(mktemp "${TMPDIR:-/tmp}/clearair.XXXXXX")"
+      ZIP="$TMPBASE.zip"
       # Preserve the web adapter's /tmp/cache symlink, just like the local bundle.
       (cd "cdk.out/$SRC" && zip -qry -X "$ZIP" .)
       aws_ s3 cp "$ZIP" "s3://$BUCKET/$KEY" --only-show-errors
-      rm -f "$ZIP"
+      rm -f "$ZIP" "$TMPBASE"
     else
       aws_ s3 cp "cdk.out/$SRC" "s3://$BUCKET/$KEY" --only-show-errors
     fi
