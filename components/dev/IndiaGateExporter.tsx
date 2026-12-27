@@ -26,7 +26,7 @@ function flattenInstances(source: T.Group): T.Group {
         geo.applyMatrix4(mat4);
         // Strip unused attributes so mergeGeometries always succeeds cleanly
         for (const attr of Object.keys(geo.attributes)) {
-          if (attr !== "position" && attr !== "normal" && attr !== "uv") geo.deleteAttribute(attr);
+          if (attr !== "position" && attr !== "normal" && attr !== "uv" && attr !== "color") geo.deleteAttribute(attr);
         }
         if (child.instanceColor) {
           child.getColorAt(i, color);
@@ -36,11 +36,13 @@ function flattenInstances(source: T.Group): T.Group {
           color.setRGB(1, 1, 1);
         }
         const n = geo.getAttribute("position").count;
+        // Keep shading baked into the model, multiplied by the instance tint as the shader does
+        const baked = geo.getAttribute("color");
         const cols = new Float32Array(n * 3);
         for (let k = 0; k < n; k++) {
-          cols[k * 3] = color.r;
-          cols[k * 3 + 1] = color.g;
-          cols[k * 3 + 2] = color.b;
+          cols[k * 3] = color.r * (baked?.getX(k) ?? 1);
+          cols[k * 3 + 1] = color.g * (baked?.getY(k) ?? 1);
+          cols[k * 3 + 2] = color.b * (baked?.getZ(k) ?? 1);
         }
         geo.setAttribute("color", new T.Float32BufferAttribute(cols, 3));
         pieces.push(geo);
@@ -48,7 +50,7 @@ function flattenInstances(source: T.Group): T.Group {
       const merged = pieces.length ? mergeGeometries(pieces, false) : null;
       for (const g of pieces) g.dispose();
       if (merged) {
-        const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.05 });
+        const mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.9, metalness: 0.05 });
         const mesh = new T.Mesh(merged, mat);
         mesh.name = child.name || "instanced_merged";
         out.add(mesh);
@@ -79,8 +81,9 @@ export function IndiaGateExporter() {
     const pack = await loadStreetPack("new-delhi");
     const focus = gateFocus(pack)!;
     const built = buildDistrict(pack, focus, false, [], [], undefined, "high");
-    // Wait briefly so Blender tree GLBs mount before flattening
-    await new Promise((r) => setTimeout(r, 900));
+    // Tree models only mount once the group is in a scene; wait for them before flattening
+    new T.Scene().add(built.group);
+    await new Promise((r) => setTimeout(r, 1500));
     setStatus("Flattening instanced meshes...");
     const flattened = flattenInstances(built.group);
     setStatus("Serializing binary .glb...");

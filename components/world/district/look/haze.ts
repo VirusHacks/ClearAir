@@ -12,8 +12,9 @@ const STREET_MIN_EXTINCTION_M = 60; // spec floor: street view never closes in b
 const AERIAL_LAYER_M = 30; // winter smog pools low: roofs and treetops stand out of it
 const STREET_LAYER_M = 48;
 const WORLD_EDGE_M = [285, 392] as const; // the mapped ground ends at 400 m; dissolve it first
+// LOOK: low winter afternoon sun from the south-south-west (+x east, +z south)
 export const SUN_DIRECTION = {
-  day: new T.Vector3(128, 68, -78).normalize(),
+  day: new T.Vector3(-62, 74, 128).normalize(),
   night: new T.Vector3(-130, 70, -78).normalize(),
 };
 

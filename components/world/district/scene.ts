@@ -386,7 +386,7 @@ export function buildDistrict(
   };
 
   const lamps: [number, number][] = [];
-  const monument = focus.monument ? indiaGate(blocks, night, materials) : null;
+  const monument = focus.monument ? indiaGate(night, materials) : null;
   if (focus.monument) {
     lots.blockPolygon(rectangle(0, 0, 300, 300, 0));
     const random = seedRandom(SEED);

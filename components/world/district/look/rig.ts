@@ -1,4 +1,5 @@
 import * as T from "three";
+import { SUN_DIRECTION } from "./haze";
 import { PALETTE } from "./palette";
 import { QUALITY_PROFILES } from "./quality";
 import type { Conditions, Quality } from "./types";
@@ -10,6 +11,7 @@ const DAY_SUN_INTENSITY = 3.3;
 const NIGHT_MOON_INTENSITY = 0.7;
 const DAY_HEMI_INTENSITY = 0.95;
 const NIGHT_HEMI_INTENSITY = 1.7;
+const SUN_DISTANCE_M = 190;
 const MONUMENT_WASH_INTENSITY = 3400;
 
 /**
@@ -46,7 +48,7 @@ export function createLightRig(renderer: T.WebGLRenderer, scene: T.Scene, qualit
 
   // LOOK: low winter sun / cold winter moon directional light + shadow frustum
   const sun = new T.DirectionalLight(PALETTE.lights.daySun, DAY_SUN_INTENSITY);
-  sun.position.set(128, 68, -78);
+  sun.position.copy(SUN_DIRECTION.day).multiplyScalar(SUN_DISTANCE_M);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(sun.shadow.camera, { left: -155, right: 155, top: 155, bottom: -155, near: 0.1, far: 470 });
@@ -87,7 +89,7 @@ export function createLightRig(renderer: T.WebGLRenderer, scene: T.Scene, qualit
     sun.color.set(c.night ? PALETTE.lights.nightMoon : PALETTE.lights.daySun);
     sun.intensity = (c.night ? NIGHT_MOON_INTENSITY : DAY_SUN_INTENSITY) * sunMute * cloudy;
     sun.shadow.intensity = Math.max(0.3, 1 - smog * 0.4 - fog * 0.45);
-    sun.position.set(c.night ? -130 : 128, c.night ? 70 : 68, -78);
+    sun.position.copy(c.night ? SUN_DIRECTION.night : SUN_DIRECTION.day).multiplyScalar(SUN_DISTANCE_M);
 
     hemi.color.set(c.night ? PALETTE.lights.nightSkyFill : PALETTE.lights.daySkyFill);
     hemi.groundColor.set(c.night ? PALETTE.lights.nightGroundFill : PALETTE.lights.dayGroundFill);

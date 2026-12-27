@@ -33,59 +33,60 @@ def parse_args():
     return out
 
 
-# LOOK: four India Gate preview lighting, sky, and mist presets (day/night x low/high smog)
+# LOOK: four India Gate preview presets (day/night x low/high smog). `horizon` is also
+# the haze colour, so distance and sky meet without a line.
 PRESETS = {
     "day-low": {
-        "night": False,
-        "sky_color": (0.64, 0.77, 0.87, 1.0),
-        "world_strength": 0.95,
-        "sun_color": (1.0, 0.92, 0.8),
-        "sun_energy": 3.4,
-        "sun_rot": (math.radians(52), math.radians(14), math.radians(-38)),
-        "mist_start": 95.0,
-        "mist_depth": 420.0,
-        "haze_color": (0.76, 0.81, 0.85),
-        "haze_strength": 0.22,
-        "wash_energy": 0.0,
+        "zenith": (0.10, 0.27, 0.56),
+        "horizon": (0.55, 0.70, 0.82),
+        "sky_light": 0.75,
+        "sun_color": (1.0, 0.84, 0.64),
+        "sun_energy": 4.6,
+        "sun_from": (-80, -120, 74),
+        "mist_start": 90.0,
+        "mist_depth": 520.0,
+        "haze": 0.72,
+        "wash": 0.0,
+        "exposure": 0.35,
     },
     "day-high": {
-        "night": False,
-        "sky_color": (0.67, 0.63, 0.57, 1.0),
-        "world_strength": 0.85,
-        "sun_color": (0.95, 0.85, 0.72),
-        "sun_energy": 1.9,
-        "sun_rot": (math.radians(55), math.radians(14), math.radians(-38)),
-        "mist_start": 42.0,
-        "mist_depth": 185.0,
-        "haze_color": (0.69, 0.64, 0.56),
-        "haze_strength": 0.78,
-        "wash_energy": 0.0,
+        "zenith": (0.36, 0.33, 0.29),
+        "horizon": (0.50, 0.43, 0.35),
+        "sky_light": 1.0,
+        "sun_color": (1.0, 0.74, 0.48),
+        "sun_energy": 2.3,
+        "sun_from": (-80, -120, 66),
+        "mist_start": 48.0,
+        "mist_depth": 190.0,
+        "haze": 0.97,
+        "wash": 0.0,
+        "exposure": 0.35,
     },
     "night-low": {
-        "night": True,
-        "sky_color": (0.04, 0.08, 0.16, 1.0),
-        "world_strength": 0.45,
-        "sun_color": (0.62, 0.75, 1.0),
-        "sun_energy": 0.75,
-        "sun_rot": (math.radians(48), math.radians(-18), math.radians(140)),
+        "zenith": (0.006, 0.012, 0.035),
+        "horizon": (0.045, 0.05, 0.075),
+        "sky_light": 1.3,
+        "sun_color": (0.62, 0.72, 1.0),
+        "sun_energy": 0.16,
+        "sun_from": (-60, 90, 80),
         "mist_start": 90.0,
-        "mist_depth": 380.0,
-        "haze_color": (0.09, 0.14, 0.24),
-        "haze_strength": 0.3,
-        "wash_energy": 45000.0,
+        "mist_depth": 480.0,
+        "haze": 0.75,
+        "wash": 70000.0,
+        "exposure": 0.5,
     },
     "night-high": {
-        "night": True,
-        "sky_color": (0.11, 0.13, 0.16, 1.0),
-        "world_strength": 0.48,
-        "sun_color": (0.65, 0.72, 0.85),
-        "sun_energy": 0.55,
-        "sun_rot": (math.radians(48), math.radians(-18), math.radians(140)),
-        "mist_start": 40.0,
-        "mist_depth": 175.0,
-        "haze_color": (0.16, 0.18, 0.21),
-        "haze_strength": 0.78,
-        "wash_energy": 36000.0,
+        "zenith": (0.030, 0.023, 0.018),
+        "horizon": (0.105, 0.070, 0.044),
+        "sky_light": 1.1,
+        "sun_color": (0.75, 0.72, 0.75),
+        "sun_energy": 0.08,
+        "sun_from": (-60, 90, 80),
+        "mist_start": 45.0,
+        "mist_depth": 190.0,
+        "haze": 0.95,
+        "wash": 60000.0,
+        "exposure": 0.5,
     },
 }
 
@@ -98,7 +99,7 @@ def setup_scene(glb_path: str):
     # Use Cycles CPU (deterministic headless rendering on macOS without requiring a window server)
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 24
+    scene.cycles.samples = 48
     scene.cycles.use_denoising = True
     scene.render.resolution_x = 1200
     scene.render.resolution_y = 720
@@ -109,67 +110,96 @@ def setup_scene(glb_path: str):
 
     # Enable Mist pass for deterministic atmospheric smog/haze compositing
     bpy.context.view_layer.use_pass_mist = True
+    bpy.context.view_layer.use_pass_z = True
 
-    # LOOK: India Gate hero preview camera framing
+    # LOOK: eye-level hero framing. The arch sits high in frame because the Start card
+    # puts its caption and button over the lower third.
     cam_data = bpy.data.cameras.new("PreviewCamera")
-    cam_data.lens = 38.0
+    cam_data.lens = 33.0
     cam_data.clip_start = 0.5
     cam_data.clip_end = 1500.0
     cam_obj = bpy.data.objects.new("PreviewCamera", cam_data)
     scene.collection.objects.link(cam_obj)
     scene.camera = cam_obj
-    # glTF Y-up -> Blender Z-up: Three (-82, 52, 48) maps to Blender (-82, -48, 52)
-    cam_pos = Vector((-84.0, -50.0, 50.0))
-    target = Vector((0.0, 0.0, 14.0))
+    cam_pos = Vector((-90.0, -14.0, 6.5))
     cam_obj.location = cam_pos
-    cam_obj.rotation_euler = (target - cam_pos).to_track_quat("-Z", "Y").to_euler()
+    cam_obj.rotation_euler = (Vector((0.0, 0.0, 14.5)) - cam_pos).to_track_quat("-Z", "Y").to_euler()
 
-    # Directional Sun/Moon
     sun_data = bpy.data.lights.new("Sun", type="SUN")
+    sun_data.angle = math.radians(1.2)
     sun_obj = bpy.data.objects.new("Sun", sun_data)
     scene.collection.objects.link(sun_obj)
 
-    # Warm floodlight washing India Gate at night
-    wash_data = bpy.data.lights.new("MonumentWash", type="POINT")
-    wash_data.color = (1.0, 0.72, 0.42)
-    wash_data.shadow_soft_size = 6.0
-    wash_obj = bpy.data.objects.new("MonumentWash", wash_data)
-    wash_obj.location = (-24.0, -6.0, 14.0)
-    scene.collection.objects.link(wash_obj)
+    # Ground floodlights, two per front, aimed up at the arch
+    washes = []
+    for side in (-1, 1):
+        data = bpy.data.lights.new("Wash", type="SPOT")
+        data.color = (1.0, 0.62, 0.30)
+        data.spot_size = math.radians(70)
+        data.spot_blend = 0.9
+        data.shadow_soft_size = 1.5
+        lamp = bpy.data.objects.new("Wash", data)
+        lamp.location = (-42.0, side * 20.0, 1.0)
+        lamp.rotation_euler = (Vector((0.0, side * 3.0, 22.0)) - lamp.location).to_track_quat("-Z", "Y").to_euler()
+        scene.collection.objects.link(lamp)
+        washes.append(data)
 
-    # World sky
+    # Vertical sky gradient. The camera sees it as is; `sky_light` scales it as a light source.
     world = bpy.data.worlds.new("PreviewWorld")
     world.use_nodes = True
     scene.world = world
+    nt = world.node_tree
+    nt.nodes.clear()
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.02
+    ramp.color_ramp.elements[1].position = 0.62
+    path = nt.nodes.new("ShaderNodeLightPath")
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "FLOAT"
+    mix.inputs["B"].default_value = 1.0
+    bg = nt.nodes.new("ShaderNodeBackground")
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    nt.links.new(coord.outputs["Generated"], sep.inputs[0])
+    nt.links.new(sep.outputs["Z"], ramp.inputs[0])
+    nt.links.new(ramp.outputs[0], bg.inputs["Color"])
+    nt.links.new(path.outputs["Is Camera Ray"], mix.inputs["Factor"])
+    nt.links.new(mix.outputs[0], bg.inputs["Strength"])
+    nt.links.new(bg.outputs[0], out.inputs[0])
 
-    return scene, sun_obj, wash_obj, world
+    return scene, sun_obj, washes, world, ramp, mix
 
 
 def setup_compositor(scene, haze_color, haze_strength):
+    """Blend distance into the haze colour, leaving the sky (infinite depth) alone."""
     tree = getattr(scene, "compositing_node_group", None)
     if tree is None:
         tree = bpy.data.node_groups.new("PreviewCompositor", "CompositorNodeTree")
         scene.compositing_node_group = tree
+        tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     tree.nodes.clear()
-
     rl = tree.nodes.new("CompositorNodeRLayers")
+    solid = tree.nodes.new("ShaderNodeMath")
+    solid.operation = "LESS_THAN"
+    solid.inputs[1].default_value = 5000.0
+    strength = tree.nodes.new("ShaderNodeMath")
+    strength.operation = "MULTIPLY"
+    strength.inputs[1].default_value = haze_strength
+    factor = tree.nodes.new("ShaderNodeMath")
+    factor.operation = "MULTIPLY"
     mix = tree.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
-    mix.blend_type = "MIX"
-    mix.inputs["B"].default_value = (haze_color[0], haze_color[1], haze_color[2], 1.0)
-
-    math_node = tree.nodes.new("ShaderNodeMath")
-    math_node.operation = "MULTIPLY"
-    math_node.inputs[1].default_value = haze_strength
-
+    colours = [s for s in mix.inputs if s.type == "RGBA"]
+    colours[1].default_value = (*haze_color, 1.0)
     out = tree.nodes.new("NodeGroupOutput")
-    if not any(s.name == "Image" for s in tree.interface.items_tree):
-        tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
-
-    tree.links.new(rl.outputs["Mist"], math_node.inputs[0])
-    tree.links.new(math_node.outputs["Value"], mix.inputs["Factor"])
-    tree.links.new(rl.outputs["Image"], mix.inputs["A"])
-    tree.links.new(mix.outputs["Result"], out.inputs["Image"])
+    tree.links.new(rl.outputs["Mist"], strength.inputs[0])
+    tree.links.new(rl.outputs["Depth"], solid.inputs[0])
+    tree.links.new(strength.outputs[0], factor.inputs[0])
+    tree.links.new(solid.outputs[0], factor.inputs[1])
+    tree.links.new(factor.outputs[0], mix.inputs[0])
+    tree.links.new(rl.outputs["Image"], colours[0])
+    tree.links.new([s for s in mix.outputs if s.type == "RGBA"][0], out.inputs["Image"])
 
 
 def main():
@@ -178,26 +208,24 @@ def main():
     if not os.path.exists(args["glb"]):
         raise FileNotFoundError(f"Exported scene GLB not found: {args['glb']}")
 
-    scene, sun_obj, wash_obj, world = setup_scene(args["glb"])
-    bg = world.node_tree.nodes.get("Background")
-
+    scene, sun, washes, world, ramp, sky_mix = setup_scene(args["glb"])
     for name, cfg in PRESETS.items():
-        if bg:
-            bg.inputs["Color"].default_value = cfg["sky_color"]
-            bg.inputs["Strength"].default_value = cfg["world_strength"]
-        sun_obj.data.color = cfg["sun_color"]
-        sun_obj.data.energy = cfg["sun_energy"]
-        sun_obj.rotation_euler = cfg["sun_rot"]
-        wash_obj.data.energy = cfg["wash_energy"]
+        ramp.color_ramp.elements[0].color = (*cfg["horizon"], 1.0)
+        ramp.color_ramp.elements[1].color = (*cfg["zenith"], 1.0)
+        sky_mix.inputs["A"].default_value = cfg["sky_light"]
+        sun.data.color = cfg["sun_color"]
+        sun.data.energy = cfg["sun_energy"]
+        sun.rotation_euler = Vector(cfg["sun_from"]).to_track_quat("Z", "Y").to_euler()
+        for lamp in washes:
+            lamp.energy = cfg["wash"]
         world.mist_settings.start = cfg["mist_start"]
         world.mist_settings.depth = cfg["mist_depth"]
-        world.mist_settings.falloff = "QUADRATIC"
-
-        setup_compositor(scene, cfg["haze_color"], cfg["haze_strength"])
-        out_png = os.path.join(args["out"], f"india-gate-{name}.png")
-        scene.render.filepath = out_png
+        world.mist_settings.falloff = "LINEAR"
+        scene.view_settings.exposure = cfg["exposure"]
+        setup_compositor(scene, cfg["horizon"], cfg["haze"])
+        scene.render.filepath = os.path.join(args["out"], f"india-gate-{name}.png")
         bpy.ops.render.render(write_still=True)
-        print(f"rendered {out_png}")
+        print(f"rendered {scene.render.filepath}")
 
 
 if __name__ == "__main__":

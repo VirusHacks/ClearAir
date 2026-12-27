@@ -104,12 +104,13 @@ export const PALETTE = {
 
   // LOOK: India Gate sandstone palette
   indiaGate: {
-    stone: "#d6a477",
-    sand: "#e6be8d",
-    red: "#a56347",
-    cream: "#eed0a4",
+    stone: "#d3b48c",
+    sand: "#dcc19b",
+    red: "#a2664b",
+    cream: "#e4cfae",
+    shade: "#a98a67",
     nightEmissive: "#6b3819",
-    lettering: "#73442b",
+    lettering: "#5a3d29",
   },
 
   // LOOK: winter Delhi foliage (trunks and dusty muted winter crowns)

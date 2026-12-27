@@ -28,6 +28,11 @@ export function createMaterials(haze: HazeUniforms) {
       );
     },
 
+    // LOOK: India Gate sandstone
+    stone(opts: { map: T.Texture; emissive: T.ColorRepresentation; emissiveIntensity: number }) {
+      return withHaze(new T.MeshStandardMaterial({ ...opts, vertexColors: true, roughness: 0.9, metalness: 0 }));
+    },
+
     // LOOK: concrete/plaster roof surface roughness
     roof(opts: { vertexColors?: boolean; color?: T.ColorRepresentation; side?: T.Side } = {}) {
       return withHaze(
