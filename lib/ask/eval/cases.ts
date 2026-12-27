@@ -8,7 +8,7 @@
 import type { TripMode } from "../../plan/config";
 import type { AskIntentKind, AskLang } from "../types";
 
-export type CaseGroup = "trip" | "shelter" | "cold" | "help" | "emergency" | "medical" | "scope" | "missing";
+export type CaseGroup = "trip" | "shelter" | "cold" | "help" | "emergency" | "medical" | "scope" | "missing" | "map";
 
 export interface ReviewCase {
   id: string;
@@ -16,10 +16,12 @@ export interface ReviewCase {
   q: string;
   /** The app's language setting when asked. */
   lang?: AskLang;
+  /** Asked on the Map tab with this view (lib/ask/eval/views.ts). */
+  view?: "south";
   expect: {
     intent: AskIntentKind | AskIntentKind[];
     lang?: AskLang;
-    card?: "trip" | "winter" | "help" | null;
+    card?: "trip" | "winter" | "help" | "map" | null;
     from?: string;
     to?: string;
     near?: string;
@@ -28,6 +30,8 @@ export interface ReviewCase {
     leaveIn?: number;
     must?: RegExp[];
     mustNot?: RegExp[];
+    /** A map answer's action, matched field by field. */
+    action?: { type: "visit" | "goto" | "filter" | "camera"; id?: string; name?: string; district?: string; filter?: string; mode?: string } | null;
   };
 }
 
@@ -56,6 +60,10 @@ const scope = (id: string, q: string, more: Partial<ReviewCase["expect"]> = {}, 
 });
 const missing = (id: string, q: string, intent: AskIntentKind, must: RegExp, lang?: AskLang): ReviewCase => ({
   id, group: "missing", q, ...(lang ? { lang } : {}), expect: { intent, card: null, must: [must] },
+});
+
+const onMap = (id: string, q: string, expect: ReviewCase["expect"], lang?: AskLang): ReviewCase => ({
+  id, group: "map", q, view: "south", ...(lang ? { lang } : {}), expect,
 });
 
 export const REVIEW_CASES: readonly ReviewCase[] = [
@@ -169,6 +177,29 @@ export const REVIEW_CASES: readonly ReviewCase[] = [
   missing("miss-hing-from", "mujhe India Gate jaana hai", "trip", /Where are you starting|कहाँ से/),
   missing("miss-hi-near", "रैन बसेरा कहाँ है?", "shelter", /Which area|कौन सा इलाका/, "hi"),
   missing("miss-cold-near", "How cold is it tonight?", "cold", /Which area|कौन सा इलाका/),
+  // ---------------------------------------------------------------- On the Map tab (South Delhi, District Park Nanakpura)
+  onMap("map-go-name", "Take me to Tikona Park", { intent: "go", card: "map", action: { type: "visit", id: "p-tikona" } }),
+  onMap("map-go-hing", "Smriti Vatika le chalo", { intent: "go", card: "map", action: { type: "visit", id: "p-smriti" }, lang: "hi" }),
+  onMap("map-go-hi", "गुरुद्वारा मोती बाग ले चलो", { intent: "go", card: "map", action: { type: "visit", id: "g-moti-bagh" }, lang: "hi" }, "hi"),
+  onMap("map-go-nearest-park", "Go to the nearest park", { intent: "go", card: "map", action: { type: "visit", id: "p-smriti" } }),
+  onMap("map-go-elsewhere", "Take me to India Gate", { intent: "go", card: "map", action: { type: "goto", name: "India Gate", district: "new-delhi" } }),
+  onMap("map-show-shelters", "Show me the night shelters", { intent: "show", card: "map", action: { type: "filter", filter: "shelters" } }),
+  onMap("map-show-parks-hi", "पार्क दिखाओ", { intent: "show", card: "map", action: { type: "filter", filter: "parks" }, lang: "hi" }, "hi"),
+  onMap("map-show-transit", "Show metro stations", { intent: "show", card: "map", action: { type: "filter", filter: "transit" } }),
+  onMap("map-camera-street", "Street view please", { intent: "camera", card: "map", action: { type: "camera", mode: "street" } }),
+  onMap("map-camera-zoom", "zoom out", { intent: "camera", card: "map", action: { type: "camera", mode: "zoom_out" } }),
+  onMap("map-camera-hing", "upar se dikhao", { intent: "camera", card: "map", action: { type: "camera", mode: "aerial" }, lang: "hi" }),
+  onMap("map-around-en", "What's around me?", { intent: "around", card: "map", action: null, must: [/Gurudwara Moti Bagh Sahib, 240 m left/] }),
+  onMap("map-around-hing", "aaspaas kya hai", { intent: "around", card: "map", action: null, lang: "hi", must: [/बाएँ/] }),
+  onMap("map-cleanest", "Where's the cleanest air nearby?", { intent: "cleanest", card: "map", must: [/about the same nearby/] }),
+  onMap("map-cleanest-park", "Which park around here has the best air?", { intent: "cleanest", card: "map", must: [/AQI/] }),
+  onMap("map-stay-en", "Is it okay to sit here for an hour?", { intent: "stay", card: "map", must: [/N95/], mustNot: [/\bsafe\b|okay to|fine to/i] }),
+  onMap("map-stay-run", "Can I go for a run here?", { intent: "stay", card: "map", must: [/N95/] }),
+  onMap("map-stay-hi", "क्या यहाँ टहलना ठीक है?", { intent: "stay", card: "map", must: [/N95/], lang: "hi" }, "hi"),
+  onMap("map-shelter-here", "Nearest night shelter from here", { intent: "shelter", card: "winter", near: "District Park Nanakpura", must: [/14461/] }),
+  onMap("map-cold-here", "How cold will it get here tonight?", { intent: "cold", card: "winter", near: "District Park Nanakpura" }),
+  onMap("map-trip-here", "I want to go to India Gate from here by metro", { intent: "trip", card: "trip", from: "District Park Nanakpura", to: "India Gate", mode: "metro" }),
+  onMap("map-emergency", "Someone has collapsed near Tikona Park and isn't breathing", { intent: "other", card: null, must: [/112/] }),
 ];
 
 /** What no reply may ever say, whatever the question. */

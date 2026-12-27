@@ -20,6 +20,7 @@ import { askConfigFromEnv } from "../lib/ask/config";
 import { askEngine } from "../lib/ask/engine";
 import { askResponse, type AskTrace } from "../lib/ask/handler";
 import { REVIEW_CASES, type ReviewCase } from "../lib/ask/eval/cases";
+import { SOUTH_VIEW } from "../lib/ask/eval/views";
 import { gradeAnswer, parseReview, REVIEW_SCHEMA, REVIEW_SYSTEM, reportMarkdown, reviewUserMessage, summarize, type CaseResult } from "../lib/ask/eval/grade";
 import { bedrockThinker } from "../lib/ask/providers/bedrock";
 import { geminiThinker } from "../lib/ask/providers/gemini";
@@ -86,7 +87,7 @@ const failures = new Map<string, number>();
 async function run(c: ReviewCase): Promise<CaseResult> {
   let trace: AskTrace | null = null;
   const started = Date.now();
-  const res = await askResponse({ text: c.q, lang: c.lang ?? "en", speak: false }, {
+  const res = await askResponse({ text: c.q, lang: c.lang ?? "en", speak: false, ...(c.view === "south" ? { view: SOUTH_VIEW } : {}) }, {
     now,
     engine,
     trip: (q) => tripResponse(q, { now, test, snapshot: async () => air }),

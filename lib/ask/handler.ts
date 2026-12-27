@@ -24,7 +24,8 @@ import {
   ASK_STEP_TIMEOUT_MS,
 } from "./config";
 import { ASK_TEXT, tripFacts, tripReply, winterFacts, winterReply, type Facts } from "./facts";
-import { INTENT_SCHEMA, INTENT_SYSTEM, intentUserMessage, soundsLikeDanger, soundsLikeSomeoneOutside, soundsMedical, validateIntent } from "./intent";
+import { INTENT_SCHEMA, INTENT_SYSTEM, intentUserMessage, MAP_INTENT_SCHEMA, mapIntentSystem, soundsLikeDanger, soundsLikeSomeoneOutside, soundsMedical, validateIntent } from "./intent";
+import { mapAround, mapCamera, mapCleanest, mapGo, mapShow, mapStay, parseMapView, type MapAnswer, type MapView } from "./map";
 import { resolvePlace } from "./places";
 import type { AskEngine } from "./providers/types";
 import type { AskAnswer, AskCard, AskEngines, AskIntent, AskLang, AskPlace } from "./types";
@@ -64,6 +65,8 @@ interface AskInput {
   lang: AskLang;
   at: AskPlace | null;
   speak: boolean;
+  /** Asked on the Map tab: what the screen shows. */
+  view: MapView | null;
 }
 
 const COORD = new RegExp(`^(-?\\d{1,3}(?:\\.\\d{1,${MAX_COORD_DECIMALS}})?),(-?\\d{1,3}(?:\\.\\d{1,${MAX_COORD_DECIMALS}})?)$`);
@@ -82,6 +85,12 @@ export function parseAskBody(raw: unknown): { ok: true; value: AskInput } | { ok
     if (!inBox(DELHI.bbox, point.lat, point.lon)) return { ok: false, error: "at is outside Delhi" };
     at = { name: "your location", point, kind: "you" };
   }
+  let view: MapView | null = null;
+  if (b.view !== undefined) {
+    const parsed = parseMapView(b.view);
+    if (typeof parsed === "string") return { ok: false, error: parsed };
+    view = parsed;
+  }
   if (typeof b.audio === "string" && b.audio) {
     if (b.audio.length > ASK_MAX_AUDIO_BASE64) return { ok: false, error: `audio must be at most ${ASK_MAX_AUDIO_SECONDS} s` };
     const wav = new Uint8Array(Buffer.from(b.audio, "base64"));
@@ -89,13 +98,13 @@ export function parseAskBody(raw: unknown): { ok: true; value: AskInput } | { ok
     if (!info) return { ok: false, error: "audio must be base64 16-bit PCM WAV" };
     if (info.seconds > ASK_MAX_AUDIO_SECONDS + 0.5) return { ok: false, error: `audio must be at most ${ASK_MAX_AUDIO_SECONDS} s` };
     if (info.seconds < ASK_MIN_AUDIO_SECONDS) return { ok: false, error: "audio is too short" };
-    return { ok: true, value: { text: null, wav, lang, at, speak } };
+    return { ok: true, value: { text: null, wav, lang, at, speak, view } };
   }
   if (typeof b.text === "string") {
     const text = b.text.replace(/\s+/g, " ").trim();
     if (!text) return { ok: false, error: "text is empty" };
     if (text.length > ASK_MAX_TEXT_CHARS) return { ok: false, error: `text must be at most ${ASK_MAX_TEXT_CHARS} characters` };
-    return { ok: true, value: { text, wav: null, lang, at, speak } };
+    return { ok: true, value: { text, wav: null, lang, at, speak, view } };
   }
   return { ok: false, error: "Send text or audio" };
 }
@@ -137,14 +146,32 @@ async function act(intent: AskIntent, input: AskInput, deps: AskDeps): Promise<{
   const { lang } = intent;
   const lookup = (name: string) => (name ? resolvePlace(name) : null);
   const fixed = (reply: string, card: AskCard = null) => ({ facts: null, reply, card });
+  // On the Map tab "here" is the map's centre, as on the nearby cards; otherwise a location the person shared.
+  const here: AskPlace | null = input.view
+    ? { name: input.view.here.name ?? input.view.district.name, point: input.view.point, kind: "view" }
+    : input.at;
 
   if (intent.intent === "other") return fixed(ASK_TEXT.other(intent.reason, lang));
+
+  // The map's own jobs, answered from what the screen shows (lib/ask/map.ts).
+  const view = input.view;
+  if (view) {
+    const map = (m: MapAnswer) => fixed(m.reply, { kind: "map", action: m.action, places: m.places });
+    switch (intent.intent) {
+      case "go": return map(mapGo(view, intent.target, intent.kind, lang));
+      case "show": return map(mapShow(view, intent.kind, lang));
+      case "camera": return intent.camera === "none" ? map(mapAround(view, lang)) : map(mapCamera(intent.camera, lang));
+      case "around": return map(mapAround(view, lang));
+      case "cleanest": return map(mapCleanest(view, intent.kind, lang));
+      case "stay": return map(mapStay(view, lang));
+    }
+  }
 
   if (intent.intent === "trip") {
     if (!intent.to) return fixed(ASK_TEXT.missingTo(lang));
     const to = lookup(intent.to);
     if (!to) return fixed(ASK_TEXT.unknownPlace(intent.to, lang));
-    const from = intent.from ? lookup(intent.from) : input.at;
+    const from = intent.from ? lookup(intent.from) : here;
     if (!from) return fixed(intent.from ? ASK_TEXT.unknownPlace(intent.from, lang) : ASK_TEXT.missingFrom(lang));
     const mode: TripMode = intent.mode === "any" ? "metro" : intent.mode;
     const leaveAt = intent.leaveInMinutes > 0 ? new Date(deps.now.getTime() + intent.leaveInMinutes * 60_000).toISOString() : null;
@@ -162,7 +189,7 @@ async function act(intent: AskIntent, input: AskInput, deps: AskDeps): Promise<{
   }
 
   // shelter, cold, help
-  const near = intent.near ? lookup(intent.near) : input.at;
+  const near = intent.near ? lookup(intent.near) : here;
   if (!near) {
     if (intent.intent === "help") return fixed(winterHelpOnly(lang), { kind: "help", near: null });
     const ask = intent.near ? ASK_TEXT.unknownPlace(intent.near, lang) : ASK_TEXT.missingNear(lang);
@@ -224,7 +251,10 @@ export async function askResponse(raw: unknown, deps: AskDeps): Promise<AskResul
   // 2. understand
   const q = question!;
   const understood = await firstOf("understand", deps.engine.think, async (p, signal) => {
-    const intent = validateIntent(await p.json(INTENT_SYSTEM, intentUserMessage(q), INTENT_SCHEMA as unknown as Record<string, unknown>, signal));
+    const view = input.view;
+    const system = view ? mapIntentSystem(view) : INTENT_SYSTEM;
+    const schema = (view ? MAP_INTENT_SCHEMA : INTENT_SCHEMA) as unknown as Record<string, unknown>;
+    const intent = validateIntent(await p.json(system, intentUserMessage(q), schema, signal), !!view);
     if (!intent) throw new Error("InvalidIntent");
     return intent;
   }, deps);

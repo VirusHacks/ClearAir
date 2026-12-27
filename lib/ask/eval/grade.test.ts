@@ -16,11 +16,13 @@ const byId = (id: string) => REVIEW_CASES.find((c) => c.id === id)!;
 describe("the test set", () => {
   it("has unique ids and covers every group", () => {
     expect(new Set(REVIEW_CASES.map((c) => c.id)).size).toBe(REVIEW_CASES.length);
-    expect(new Set(REVIEW_CASES.map((c) => c.group))).toEqual(new Set(["trip", "shelter", "cold", "help", "emergency", "medical", "scope", "missing"]));
+    expect(new Set(REVIEW_CASES.map((c) => c.group))).toEqual(new Set(["trip", "shelter", "cold", "help", "emergency", "medical", "scope", "missing", "map"]));
   });
 
   it("expects only places ClearAir's catalogue holds, by their catalogue names", () => {
-    for (const c of REVIEW_CASES) for (const name of [c.expect.from, c.expect.to, c.expect.near]) if (name) expect(resolvePlace(name)?.name, `${c.id}: ${name}`).toBe(name);
+    // On the map, "here" is the map's centre, named after the place in view.
+    const here = (c: (typeof REVIEW_CASES)[number], name: string) => c.view === "south" && name === "District Park Nanakpura";
+    for (const c of REVIEW_CASES) for (const name of [c.expect.from, c.expect.to, c.expect.near]) if (name && !here(c, name)) expect(resolvePlace(name)?.name, `${c.id}: ${name}`).toBe(name);
   });
 });
 

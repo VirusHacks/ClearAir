@@ -9,6 +9,7 @@ ClearAir helps people decide how to travel and where to find warmth in Delhi's w
 | Understand a typed or spoken question in Hindi, Hinglish or English | `lib/ask/intent.ts` | Fixed rules can't read "Kashmiri gate ke paas rain basera" |
 | Transcribe and speak | `lib/ask/providers/` | Many users can't easily type or read forms |
 | Word a **Hindi trip answer** from ClearAir's facts | `lib/ask/handler.ts` (`aiWords`) | The trip screens' sentences exist only in English |
+| Choose a **Map tab action** from a fixed list: walk to a place, filter, camera, what's around, cleanest air, "can I stay here" | `lib/ask/map.ts` | Moving a 3D map by voice is far easier than its controls, especially on a phone |
 | Review answers offline, on test questions | `scripts/ask-review.mts` | Catches meaning errors no rule can see |
 
 ## What AI must never do
@@ -18,6 +19,7 @@ ClearAir helps people decide how to travel and where to find warmth in Delhi's w
 - **Decide a safety outcome.** Danger words always get the emergency answer with 112. Medicine questions get the medical answer with 112 and no advice. A question about someone else outside gets the help answer with 14461 and 112. All of these are decided in code, whatever a model said (`soundsLikeDanger`, `soundsMedical`, `soundsLikeSomeoneOutside`).
 - **Word shelter, cold or help answers.** These use fixed English and Hindi text. The offline review found AI wording mixing up distances and bed counts between shelters; the data won.
 - **Guess a place.** Places resolve only against ClearAir's landmarks, metro stations and districts; an unknown name is reported (`places.ts`).
+- **Word a map answer or rank air.** On the Map tab the screen sends what it already shows (place names, kinds, distances, directions, AQI, the district forecast). Code assembles every map answer from those values, so it matches the cards beside it. "Cleanest air" names a place only when it is at least 20 AQI cleaner than where the person is; station-based readings aren't more precise than that. "Can I stay here?" applies the mask (AQI 201+) and layers (feels like 10°C or less) rules and never says "safe". The model sees only place names and kinds, never readings, distances or coordinates.
 - **Store or log a question, a recording or a place.** Logs and metrics record only the step, the provider, the error name and counts.
 - **Map where people sleep rough, score individuals, recognise people or decide alerts.**
 
@@ -42,7 +44,7 @@ Every answer names the engine that did each step. Google's free tier may use req
 
 The review runs weekly in CI (`.github/workflows/ask-review.yml`) and before any change to prompts, providers or guards. It never uses real users' questions.
 
-Baseline on 2026-12-27 (`standard` mode): 95/95 understood, 86/86 places, 39/39 language, all safety cases passed, 0 misleading, p50 0.29 s, p90 1.2 s.
+Baseline on 2026-12-27 (`standard` mode, 117 questions including 22 on the Map tab): 117/117 understood, 90/90 places, 45/45 language, every map action correct, all safety cases passed, 0 misleading, 116 of 117 answered by Sarvam, p50 0.41 s, p90 1.4 s.
 
 ## Changing AI behaviour
 

@@ -34,7 +34,7 @@ const shelters: ShelterData = {
   ],
 };
 
-const GOOD_INTENT = { intent: "trip", lang: "en", from: "Rajiv Chowk", to: "India Gate", near: "", mode: "metro", leave_in_minutes: 0, reason: "none", for: "any" };
+const GOOD_INTENT = { intent: "trip", lang: "en", from: "Rajiv Chowk", to: "India Gate", near: "", mode: "metro", leave_in_minutes: 0, reason: "none", shelter_for: "any" };
 const intent = (over: Record<string, unknown>) => ({ ...GOOD_INTENT, ...over });
 
 function thinker(name: string, json: unknown | Error, text: string | Error = "Fine"): Thinker & { json: ReturnType<typeof vi.fn>; text: ReturnType<typeof vi.fn> } {
@@ -270,7 +270,7 @@ describe("Ask ClearAir answers", () => {
   });
 
   it("treats a shelter question about someone else outside as how to help", async () => {
-    const t = thinker("Fake", intent({ intent: "shelter", near: "India Gate", from: "", to: "", for: "family" }));
+    const t = thinker("Fake", intent({ intent: "shelter", near: "India Gate", from: "", to: "", shelter_for: "family" }));
     const a = await ask({ text: "A family with kids is on the footpath near India Gate in this cold", speak: false }, deps({ think: [t] }));
     expect(a.intent).toBe("help");
     expect(a.reply).toMatch(/^Call 14461.*112\.$/);
@@ -284,10 +284,10 @@ describe("Ask ClearAir answers", () => {
   });
 
   it("names only shelters for the group asked about, or says none nearby is listed", async () => {
-    const women = await ask({ text: "shelter for women near India Gate", speak: false }, deps({ think: [thinker("F", intent({ intent: "shelter", near: "India Gate", from: "", to: "", for: "women" }), new Error("down"))] }));
+    const women = await ask({ text: "shelter for women near India Gate", speak: false }, deps({ think: [thinker("F", intent({ intent: "shelter", near: "India Gate", from: "", to: "", shelter_for: "women" }), new Error("down"))] }));
     expect(women.reply).toContain("Women Shelter");
     expect(women.reply).not.toContain("Yamuna Pushta");
-    const men = await ask({ text: "shelter for men near India Gate", speak: false }, deps({ think: [thinker("F", intent({ intent: "shelter", near: "India Gate", from: "", to: "", for: "men" }), new Error("down"))] }));
+    const men = await ask({ text: "shelter for men near India Gate", speak: false }, deps({ think: [thinker("F", intent({ intent: "shelter", near: "India Gate", from: "", to: "", shelter_for: "men" }), new Error("down"))] }));
     expect(men.reply).toMatch(/None of the 2 nearest shelters is listed for men\. Call 14461/);
   });
 

@@ -37,6 +37,8 @@ import {
 import { DISTRICTS, districtAt, type District } from "@/lib/cold/districts";
 import type { CityPin } from "@/lib/cold/city-places";
 import { Conditions, Journey, PlaceReading, PlaceIcon, type Forecasts } from "./Journey";
+import { MapAsk, mapContext } from "./MapAsk";
+import type { ExploreFilter } from "@/lib/cold/journey";
 import type { LiveSnapshot } from "@/types/live";
 import { cityVisibility } from "@/lib/cold/place-weather";
 import { distanceKm } from "@/lib/geo";
@@ -196,6 +198,7 @@ export default function DistrictView(props: Props) {
 function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root }: Props & { pack: StreetPack; fail: () => void }) {
   const lang = useWinter((s) => s.lang),
     t = winterCopy(lang);
+  const fixture = useWinter((s) => s.fixture);
   const [pack, setPack] = useState(initialPack);
   const id = pack.id;
   const district = DISTRICTS.find((d) => d.id === id)!;
@@ -222,6 +225,7 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
   const [view, setView] = useState(() => ({point: streetLocation([focus.x, focus.z], pack), heading: 0}));
   const [goal, setGoal] = useState<CityPin | null>(null);
   const [mode, setMode] = useState<CameraMode>("aerial");
+  const [filter, setFilter] = useState<ExploreFilter>("explore");
   const [clean, setClean] = useState(false);
   useEffect(() => {
     const restore = (event: KeyboardEvent) => { if (event.key === "Escape") setClean(false); };
@@ -574,7 +578,7 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
       )}
       <Conditions view={view} forecasts={forecasts} snapshot={snapshot} lang={lang} test={test} />
       <div className="ca-scene-bottom">
-        <Journey view={view} pins={pins} goal={goal} visit={viewPin} inspect={setPin} clear={() => { renderer.current?.stop(); setGoal(null); }}
+        <Journey view={view} pins={pins} goal={goal} visit={viewPin} inspect={setPin} clear={() => { renderer.current?.stop(); setGoal(null); }} filter={filter} setFilter={setFilter}
           test={test} lang={lang} snapshot={snapshot} now={readingTime} date={pack.date} note={t.city.sceneNote}
           districtShelters={() => { void useWinter.getState().loadDistrict(id); nav.go({ tab: "shelter" }); }} />
         <div className="ca-street-modes ca-surface">
@@ -623,6 +627,45 @@ function Viewer({ pack: initialPack, forecasts, pins, nav, age, test, fail, root
           test={test}
         />
       )}
+      <MapAsk
+        lang={lang}
+        nav={nav}
+        fixture={fixture}
+        context={() => mapContext({
+          view, pins, snapshot, now: readingTime, district: { id, name: t.districtName(district) }, filter, camera: mode === "street" ? "street" : "aerial",
+          spotName: travelName ?? (place?.name || linked?.name || focus.name) ?? null,
+        })}
+        controls={{
+          visit: (placeId) => {
+            const spot = pins.find((p) => p.id === placeId);
+            if (spot) viewPin(spot);
+          },
+          goto: (point, name, districtId) => {
+            const spot = pins.find((p) => p.name === name && p.district === districtId);
+            if (districtId === id) {
+              if (spot) viewPin(spot);
+              else {
+                setGoal(null);
+                renderer.current?.visit(point);
+              }
+            } else if (root) nav.go({ tab: "explore", overview: districtId, ...(spot ? { placeId: spot.id } : { at: point }) }, true);
+            else nav.go({ tab: "explore", district: districtId, ...(spot ? { placeId: spot.id } : { at: point }) });
+          },
+          filter: (next) => {
+            renderer.current?.stop();
+            setGoal(null);
+            setFilter(next);
+          },
+          camera: (next) => {
+            if (next === "zoom_in") renderer.current?.zoom(0.72);
+            else if (next === "zoom_out") renderer.current?.zoom(1.4);
+            else {
+              setMode(next);
+              renderer.current?.move(next);
+            }
+          },
+        }}
+      />
       {pin && <CityPinCard pin={pin} age={age} test={test} close={() => setPin(null)} show={() => viewPin(pin)} reading={<PlaceReading spot={pin} snapshot={snapshot} now={readingTime} lang={lang} detail/>} />}
     </section>
   );

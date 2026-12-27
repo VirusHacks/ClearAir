@@ -92,13 +92,14 @@ const filters = [
   ["transit","Transit","यातायात"], ["shelters","Shelters","आश्रय"],
 ] as const;
 
-export function Journey({ view, pins, goal, visit, inspect, clear, lang, test, snapshot, now, date, note, districtShelters }: Props & {
+export function Journey({ view, pins, goal, visit, inspect, clear, lang, test, snapshot, now, date, note, districtShelters, filter, setFilter }: Props & {
   pins: CityPin[]; goal: CityPin | null; visit: (spot: CityPin) => void;
   inspect: (spot: CityPin) => void; clear: () => void; now: Date; date: string; note: string; districtShelters: () => void;
+  /** Owned by the scene, so Ask ClearAir can change it too ("show parks"). */
+  filter: ExploreFilter; setFilter: (filter: ExploreFilter) => void;
 }) {
   const hi = lang === "hi";
   const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState<ExploreFilter>("explore");
   const rows = useMemo(() => nearby(view.point, pins), [view.point, pins]);
   const target = goal && rows.find(r => r.spot.id === goal.id);
   const choices = useMemo(() => discoveryRows(rows,filter), [rows,filter]);

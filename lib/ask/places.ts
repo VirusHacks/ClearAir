@@ -13,7 +13,7 @@ import type { AskPlace, PlaceKind } from "./types";
 
 interface Entry {
   name: string;
-  kind: Exclude<PlaceKind, "you">;
+  kind: Exclude<PlaceKind, "you" | "view">;
   point: AskPlace["point"];
   keys: string[];
 }
@@ -76,7 +76,8 @@ function distance(a: string, b: string, max: number): number {
   return prev[b.length];
 }
 
-function score(q: string, key: string): number {
+/** How well a normalised query matches a normalised name: 0 exact … 3 loose, 9 no match. */
+export function placeScore(q: string, key: string): number {
   if (key === q) return 0;
   // "Sarai Kale Khan" is the start of "Sarai Kale Khan - Nizamuddin" (strong), and merely starts with "Sarai" (weak).
   if (q.length >= 4 && key.startsWith(q)) return 1;
@@ -95,7 +96,7 @@ export function resolvePlace(name: string): AskPlace | null {
   if (q.length < 2 || NOT_A_PLACE.has(q)) return null;
   let best: { e: Entry; s: number } | null = null;
   for (const e of all()) {
-    const s = Math.min(...e.keys.map((k) => score(q, k)));
+    const s = Math.min(...e.keys.map((k) => placeScore(q, k)));
     if (s > 3) continue;
     if (
       !best ||

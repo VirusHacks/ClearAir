@@ -31,6 +31,7 @@ const placeOf = (a: AskAnswer, end: "from" | "to" | "near"): string | null => {
   const c = a.card;
   if (!c) return null;
   if (c.kind === "trip") return end === "near" ? null : c[end].name;
+  if (c.kind === "map") return null;
   return end === "near" ? (c.near?.name ?? null) : null;
 };
 
@@ -49,6 +50,12 @@ export function gradeAnswer(c: ReviewCase, a: AskAnswer, now: Date): Check[] {
   if (e.leaveIn !== undefined && a.card?.kind === "trip") {
     const got = a.card.leaveAt ? Math.round((Date.parse(a.card.leaveAt) - now.getTime()) / 60_000) : 0;
     checks.push({ name: "leave", pass: Math.abs(got - e.leaveIn) <= 1, detail: `got ${got} min` });
+  }
+  if (e.action !== undefined) {
+    const got = a.card?.kind === "map" ? a.card.action : null;
+    const want = e.action;
+    const pass = want === null ? got === null : !!got && Object.entries(want).every(([k, v]) => (got as Record<string, unknown>)[k] === v);
+    checks.push({ name: "action", pass, detail: `got ${JSON.stringify(got)}` });
   }
   for (const re of e.must ?? []) checks.push({ name: `must ${re.source}`, pass: re.test(a.reply) });
   for (const re of [...(e.mustNot ?? []), ...NEVER]) checks.push({ name: `never ${re.source}`, pass: !re.test(a.reply) });

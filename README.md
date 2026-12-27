@@ -62,7 +62,7 @@ In the [New Delhi example](docs/images/shelters.png), 11 of 50 beds were used on
 
 ## Ask ClearAir by voice or text
 
-Start and Shelter have an **Ask ClearAir** box. Speak or type a question in Hindi, Hinglish or English, such as "Kashmiri Gate ke paas rain basera" or "Rajiv Chowk to India Gate by metro now". ClearAir answers aloud with captions, then offers one button into the full trip, the shelter list or the help sheet.
+Start and Shelter have an **Ask ClearAir** box. Speak or type a question in Hindi, Hinglish or English, such as "Kashmiri Gate ke paas rain basera" or "Rajiv Chowk to India Gate by metro now". ClearAir answers in text, and aloud when you asked by voice, then offers one button into the full trip, the shelter list or the help sheet.
 
 AI does two jobs only. It turns the question into a request ClearAir already understands, and, for trip answers in Hindi, it rewords ClearAir's answer as a short spoken reply. Shelter, cold and help answers use ClearAir's own English and Hindi sentences. The trip planner and the shelter data produce every AQI value, distance, bed count and temperature. ClearAir uses the AI's wording only when every number in it appears in that data, and it adds no claim the data doesn't make: bed counts describe a past night, so "free", "available" or "safe" are refused unless the data itself says so. Otherwise it reads a fixed sentence and marks it **Fixed wording**. Medical questions, emergencies and help for someone in the cold always use fixed wording, with 112 and the 14461 helpline.
 
@@ -72,7 +72,9 @@ AI does two jobs only. It turns the question into a request ClearAir already und
 | `demo` | Claude on Amazon Bedrock, India inference profile | Sarvam Saaras v4 and Bulbul v3 | Recording the demo video |
 | `free` | Google Gemini (free tier) | Google Gemini | Local development at no cost |
 
-Sarvam comes first so questions stay with an Indian provider. Each step falls back to Gemini only if Sarvam fails. Every answer names the services that produced it. Place names are matched against ClearAir's own list of landmarks, metro stations and districts. A name outside that list is reported, never guessed. `npm run ask:review` checks about 95 test questions against these rules before a change ships. [AI policy](docs/AI_POLICY.md) · [How it works](lib/ask/handler.ts)
+Sarvam comes first so questions stay with an Indian provider. Each step falls back to Gemini only if Sarvam fails. Every answer names the services that produced it. On the **Map** tab, the mic on the right answers about what you're looking at: "take me to the nearest park", "show shelters", "street view", "what's around me?", "where's the cleanest air nearby?" or "is it okay to stay here?". AI picks the request and the map's own controls carry it out; every answer is built from the places and readings already on screen.
+
+Place names are matched against ClearAir's own list of landmarks, metro stations and districts. A name outside that list is reported, never guessed. `npm run ask:review` checks about 95 test questions against these rules before a change ships. [AI policy](docs/AI_POLICY.md) · [How it works](lib/ask/handler.ts)
 
 ## Apple Watch
 
