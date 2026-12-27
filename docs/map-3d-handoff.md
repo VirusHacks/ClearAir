@@ -1,5 +1,32 @@
 # Map 3D handoff
 
+## Visual finish (Opus 5.6)
+
+Done after the base, one commit per step. Where this section and the base notes below disagree, this section is current.
+
+1. **Light and air.** Haze starts at the look target and thickens with depth, pools low, drifts, and shares its colour with the sky (`look/haze.ts`, `look/sky.ts`). Smog softens shadows. `look/occlusion.ts` adds contact shading on `high`. The mist sprites and smog specks are removed, with their `maxMist` and `maxSpecks` settings.
+2. **Palette and ground.** Dusty colours, worn asphalt, paving joints, dry grass. Night lamps light the ground through an emissive map.
+3. **Facades and roofs.** Balconies, AC units, shop signs, washing, stains, tanks and stair heads. Shop names are generic words, not real businesses.
+4. **Models.** All 34 GLBs rebuilt with vertex colours. Detailed models are used only near the viewer (`Fleet.upgradeFromGlb`, `TREE_DETAIL_M`).
+5. **India Gate.** New jointed-stone model and four new Start images. The day sun is now in the south-west; the old one was in the north-east.
+6. **Layout.** Scene labels show a name only, India Gate's label sits above the arch, and the AQI category is translated in Hindi.
+
+| Measure | Result | Limit |
+|---|---|---|
+| Controls | 7 | 7 |
+| Phone coverage | 24.6-24.9% | 25% |
+| Draw calls, high / low | up to 115 / 70 | 150 / 90 |
+| Triangles, high / low | up to 534k / 242k | 600k / 250k |
+| Models | 1.21 MB (278 KB gzipped) | 1.5 MB |
+| Start images | 22-36 KB | 150 KB |
+| Far contrast, clean / poor / very poor | 32.5 / 12.1 / 4.1 | falls 10% or more each step |
+| Whiteness, smog / smog with fog | 0.56 / 0.82 | fog whiter |
+| Contrast kept at India Gate, smog / with fog | 82% / 57% | 45% |
+
+Screenshots are in `.look-shots/finish/`. The contrast strip in `shots.mts` moved to the right of India Gate, because its label now sits in the old strip; contrast figures from before and after that change do not compare.
+
+**Still weak:** leaves look like flat shapes when a tree is very close in street view; distant facades repeat; street view after dark is dim away from lamps; the far trees in the smoggy Start images have faint edge outlines; the test-data label stays in English in Hindi view. Not tested on a real Android phone.
+
 ## Branch and last commit
 - **Branch:** `feature/map-3d` (branched from `feature/ask-clearair` at `dbdcc71`)
 - **Last commit:** see `git log -n 6 --oneline` (B0 through B4 + handoff commit)
