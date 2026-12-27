@@ -84,7 +84,7 @@ export function updateHazeUniforms(u: HazeUniforms, c: Conditions) {
   u.uHazeSunDir.value.copy(c.night ? SUN_DIRECTION.night : SUN_DIRECTION.day);
   u.uHazeSunGlow.value
     .set(c.night ? A.moonGlow : A.sunGlow)
-    .multiplyScalar((c.night ? 0.05 : 0.25) * (1 - fog * 0.75) * (c.weather === "clear" ? 1 : 0.35));
+    .multiplyScalar((c.night ? 0.05 : 0.17) * (1 - fog * 0.75) * (c.weather === "clear" ? 1 : 0.35));
 }
 
 const tint = new T.Color();

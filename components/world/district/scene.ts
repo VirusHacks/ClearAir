@@ -37,13 +37,43 @@ type GroundDrawData = {
   rails: number[][];
   roads: { rank: number; p: number[]; w: number }[];
   monument: boolean;
-  night: boolean;
   buildingRings: number[][];
-  lamps: [number, number][];
   parkLoops: { ring: number[]; loop: number[] }[];
   parkShadows: { ring: number[]; x: number; z: number; r: number }[];
   farCrosswalks: { x: number; z: number; a: number; w: number; sign: number }[];
 };
+
+/** Tileable soft noise, used to break up flat paint with dust, wear and dry grass. */
+function mottleTile(seed: number, cells: number) {
+  const n = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = n;
+  const c = canvas.getContext("2d")!;
+  const img = c.createImageData(n, n);
+  const rand = seedRandom(seed);
+  const octaves = [cells, cells * 2, cells * 5].map((k) => ({ k, v: Array.from({ length: k * k }, rand) }));
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      let sum = 0;
+      octaves.forEach(({ k, v }, o) => {
+        const fx = (x / n) * k;
+        const fy = (y / n) * k;
+        const i = Math.floor(fx);
+        const j = Math.floor(fy);
+        const u = (fx - i) ** 2 * (3 - 2 * (fx - i));
+        const w = (fy - j) ** 2 * (3 - 2 * (fy - j));
+        const at = (a: number, b: number) => v[(b % k) * k + (a % k)];
+        sum += ((at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - w) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * w) * [0.5, 0.3, 0.2][o];
+      });
+      const d = (sum - 0.5) * 2.6;
+      const k = (y * n + x) * 4;
+      img.data[k] = img.data[k + 1] = d > 0 ? 255 : 0;
+      img.data[k + 2] = d > 0 ? 235 : 0;
+      img.data[k + 3] = Math.min(255, Math.abs(d) * 200);
+    }
+  c.putImageData(img, 0, 0);
+  return canvas;
+}
 
 /**
  * Shared ground canvas painter used for both the 800 m base texture and the
@@ -51,14 +81,11 @@ type GroundDrawData = {
  */
 function paintGroundCanvas(data: GroundDrawData, halfExtent: number, px: number, highDetail: boolean) {
   const G = PALETTE.ground;
-  const L = PALETTE.lamps;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = px;
   const c = canvas.getContext("2d")!;
-  c.scale(px / (halfExtent * 2), px / (halfExtent * 2));
-  c.translate(halfExtent, halfExtent);
-  c.fillStyle = G.base;
-  c.fillRect(-halfExtent, -halfExtent, halfExtent * 2, halfExtent * 2);
+  const toMetres = () => c.setTransform(px / (halfExtent * 2), 0, 0, px / (halfExtent * 2), px / 2, px / 2);
+  toMetres();
   c.lineJoin = c.lineCap = "round";
 
   const path = (p: number[]) => {
@@ -66,18 +93,55 @@ function paintGroundCanvas(data: GroundDrawData, halfExtent: number, px: number,
     c.moveTo(p[0], p[1]);
     for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
   };
-  const line = (p: number[], width: number, colour: string) => {
+  const line = (p: number[], width: number, colour: string, dash?: number[]) => {
     path(p);
     c.strokeStyle = colour;
     c.lineWidth = width;
+    if (dash) {
+      c.lineCap = "butt";
+      c.setLineDash(dash);
+    }
     c.stroke();
+    c.setLineDash([]);
+    c.lineCap = "round";
+  };
+  // `metres` is the size of one noise tile on the ground
+  const mottle = (tile: HTMLCanvasElement, metres: number, alpha: number) => {
+    const pattern = c.createPattern(tile, "repeat")!;
+    pattern.setTransform(new DOMMatrix().scale(metres / tile.width));
+    c.globalAlpha = alpha;
+    c.fillStyle = pattern;
+    c.fillRect(-halfExtent, -halfExtent, halfExtent * 2, halfExtent * 2);
+    c.globalAlpha = 1;
+  };
+  const broad = mottleTile(11, 5);
+  const fine = mottleTile(23, 16);
+  const grass = (outline: () => void, colour: string) => {
+    c.save();
+    outline();
+    c.fillStyle = colour;
+    c.fill();
+    c.clip();
+    // Dry winter patches, then blade-scale variation
+    const rand = seedRandom(77);
+    for (let i = 0; i < 260; i++) {
+      const x = (rand() - 0.5) * 2 * halfExtent;
+      const z = (rand() - 0.5) * 2 * halfExtent;
+      const r = (0.03 + rand() * 0.07) * halfExtent;
+      const g = c.createRadialGradient(x, z, 0, x, z, r);
+      const tone = G.grassPatch[Math.floor(rand() * G.grassPatch.length)];
+      g.addColorStop(0, tone + "88");
+      g.addColorStop(1, tone + "00");
+      c.fillStyle = g;
+      c.fillRect(x - r, z - r, r * 2, r * 2);
+    }
+    mottle(fine, 9, 0.22);
+    c.restore();
   };
 
-  for (const p of data.parks) {
-    path(p);
-    c.fillStyle = G.park;
-    c.fill();
-  }
+  c.fillStyle = G.base;
+  c.fillRect(-halfExtent, -halfExtent, halfExtent * 2, halfExtent * 2);
+  for (const p of data.parks) grass(() => path(p), G.park);
   for (const p of data.waters) {
     path(p);
     c.fillStyle = G.water;
@@ -85,43 +149,90 @@ function paintGroundCanvas(data: GroundDrawData, halfExtent: number, px: number,
   }
   for (const p of data.rails) {
     line(p, 5, G.railBed);
-    c.setLineDash([1, 1]);
-    line(p, 3, G.railTies);
-    c.setLineDash([]);
+    line(p, 3, G.railTies, [0.35, 0.65]);
   }
-  for (const { p, w } of data.roads) line(p, w + 4, G.pavement);
-  for (const { p, w } of data.roads) line(p, w + 0.85, G.kerb);
-  for (const { p, w } of data.roads) line(p, w, G.asphalt);
 
+  // Dirt gathers at the foot of walls
+  for (const ring of data.buildingRings) for (const w of [5, 3, 1.4]) line([...ring, ring[0], ring[1]], w, G.grime);
+
+  for (const { p, w } of data.roads) line(p, w + 4.4, G.grime);
+  for (const { p, w } of data.roads) line(p, w + 4, G.pavement);
+  if (highDetail) for (const { p, w } of data.roads) if (w >= 5) line(p, w + 4, G.pavementJoint, [0.07, 1.13]);
+  for (const { p, w } of data.roads) line(p, w + 0.7, G.kerb);
+  // Painted black and white kerb stones on the main roads
+  if (highDetail) for (const { p, w } of data.roads) if (w >= 9) line(p, w + 0.7, G.kerbDark, [1, 1]);
+  for (const { p, w } of data.roads) line(p, w, G.asphalt);
+  for (const { p, w } of data.roads) {
+    c.save();
+    // Dust along the gutters, bare tyre tracks in the lanes
+    c.globalAlpha = 0.5;
+    line(p, w, G.roadDust);
+    c.globalAlpha = 1;
+    line(p, w - 0.9, G.asphalt);
+    if (w >= 7)
+      for (const lane of [-0.24, 0.24])
+        for (const wheel of [-0.75, 0.75]) line(offsetLine(p, w * lane + wheel), 0.55, G.asphaltWorn);
+    c.restore();
+  }
   if (highDetail) {
-    // Crisp sub-kerb gutter edge and centreline wear strip visible at 10 cm/px
-    for (const { p, w } of data.roads) {
-      if (w >= 7) {
-        line(p, w - 0.55, G.asphaltDetail);
-        c.setLineDash([3.0, 3.0]);
-        line(p, 0.18, G.laneDash);
-        c.setLineDash([]);
+    const rand = seedRandom(311);
+    for (const { p, w } of data.roads)
+      for (let i = 2; i < p.length; i += 2) {
+        const dx = p[i] - p[i - 2];
+        const dz = p[i + 1] - p[i - 1];
+        const l = Math.hypot(dx, dz);
+        for (let s = rand() * 30; s < l; s += 14 + rand() * 40) {
+          c.save();
+          c.translate(p[i - 2] + (dx * s) / l, p[i - 1] + (dz * s) / l);
+          c.rotate(Math.atan2(dz, dx));
+          c.fillStyle = G.asphaltPatch;
+          c.fillRect(0, (rand() - 0.5) * (w - 2.5), 1.2 + rand() * 4, 0.7 + rand() * 1.1);
+          c.restore();
+        }
       }
-    }
   }
 
   if (data.monument) {
-    c.fillStyle = G.monumentLawn;
-    c.beginPath();
-    c.arc(0, 0, 146, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = G.monumentPath;
-    c.fillRect(-148, -18, 296, 36);
-    c.fillRect(-25, -142, 50, 284);
-    c.fillStyle = G.monumentPlaza;
-    c.fillRect(-42, -37, 84, 74);
-  }
-
-  for (const ring of data.buildingRings) {
-    path(ring);
-    c.strokeStyle = G.buildingOutline;
-    c.lineWidth = highDetail ? 1.2 : 1.8;
-    c.stroke();
+    const circle = (r: number) => () => {
+      c.beginPath();
+      c.arc(0, 0, r, 0, Math.PI * 2);
+    };
+    grass(circle(146), G.monumentLawn);
+    const paving = (x: number, z: number, w: number, d: number, tile: number) => {
+      // Trodden earth where lawn meets stone
+      c.fillStyle = G.grime;
+      for (const e of [2.2, 1.2, 0.5]) c.fillRect(x - e, z - e, w + 2 * e, d + 2 * e);
+      c.fillStyle = tile > 3 ? G.monumentPath : G.monumentPlaza;
+      c.fillRect(x, z, w, d);
+      c.fillStyle = G.monumentJoint;
+      for (let i = x; i <= x + w; i += tile) c.fillRect(i - 0.07, z, 0.14, d);
+      for (let j = z; j <= z + d; j += tile) c.fillRect(x, j - 0.07, w, 0.14);
+    };
+    c.save();
+    circle(146)();
+    c.clip();
+    paving(-148, -16, 296, 32, 4);
+    paving(-13, -142, 26, 284, 4);
+    c.restore();
+    // Round stone forecourt with paved rings
+    for (const [r, colour] of [[45.5, G.grime], [44, G.kerb], [43.4, G.monumentPlaza], [31, G.monumentPath], [29.6, G.monumentPlaza]] as const) {
+      circle(r)();
+      c.fillStyle = colour;
+      c.fill();
+    }
+    c.strokeStyle = G.monumentJoint;
+    c.lineWidth = 0.14;
+    for (let r = 4; r < 43; r += 3) {
+      circle(r)();
+      c.stroke();
+    }
+    for (let i = 0; i < 48; i++) {
+      const a = (i * Math.PI) / 24;
+      c.beginPath();
+      c.moveTo(16 * Math.cos(a), 16 * Math.sin(a));
+      c.lineTo(43 * Math.cos(a), 43 * Math.sin(a));
+      c.stroke();
+    }
   }
 
   for (const cw of data.farCrosswalks) {
@@ -134,16 +245,6 @@ function paintGroundCanvas(data: GroundDrawData, halfExtent: number, px: number,
     c.restore();
   }
 
-  if (data.night) {
-    for (const [px2, pz2] of data.lamps) {
-      const glow = c.createRadialGradient(px2, pz2, 0, px2, pz2, 9);
-      glow.addColorStop(0, L.sodiumPool);
-      glow.addColorStop(1, "rgba(255,196,110,0)");
-      c.fillStyle = glow;
-      c.fillRect(px2 - 9, pz2 - 9, 18, 18);
-    }
-  }
-
   for (const { ring, loop } of data.parkLoops) {
     c.save();
     path(ring);
@@ -152,16 +253,22 @@ function paintGroundCanvas(data: GroundDrawData, halfExtent: number, px: number,
     line(loop, 2.8, G.parkPath);
     c.restore();
   }
+  // Bare, shaded earth under park trees
   for (const { ring, x, z, r } of data.parkShadows) {
     c.save();
     path(ring);
     c.clip();
-    c.fillStyle = G.parkTreeShadow;
-    c.beginPath();
-    c.arc(x, z, r * 1.25, 0, 2 * Math.PI);
-    c.fill();
+    const g = c.createRadialGradient(x, z, 0, x, z, r * 1.5);
+    g.addColorStop(0, "rgba(70,58,40,0.42)");
+    g.addColorStop(1, "rgba(70,58,40,0)");
+    c.fillStyle = g;
+    c.fillRect(x - r * 1.5, z - r * 1.5, r * 3, r * 3);
     c.restore();
   }
+
+  mottle(broad, 120, 0.12);
+  mottle(fine, 26, 0.06);
+  if (highDetail) mottle(fine, 3.2, 0.07);
 
   if (highDetail) {
     // Feather outer 14 m of the 120 m detail patch smoothly to alpha=0 so there is no visible seam.
@@ -176,6 +283,32 @@ function paintGroundCanvas(data: GroundDrawData, halfExtent: number, px: number,
   }
 
   return canvas;
+}
+
+/** Sodium light on the ground at night, as an emissive map so it glows without bleaching the paving. */
+function paintLampLight(lamps: [number, number][], halfExtent: number, px: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = px;
+  const c = canvas.getContext("2d")!;
+  c.fillStyle = "#000";
+  c.fillRect(0, 0, px, px);
+  c.setTransform(px / (halfExtent * 2), 0, 0, px / (halfExtent * 2), px / 2, px / 2);
+  c.globalCompositeOperation = "lighter";
+  const tone = PALETTE.lamps.sodiumPool;
+  for (const [x, z] of lamps) {
+    const r = 13;
+    const g = c.createRadialGradient(x, z, 0, x, z, r);
+    // LOOK: soft falloff of one street lamp
+    g.addColorStop(0, `rgba(${tone},0.34)`);
+    g.addColorStop(0.25, `rgba(${tone},0.21)`);
+    g.addColorStop(0.6, `rgba(${tone},0.06)`);
+    g.addColorStop(1, `rgba(${tone},0)`);
+    c.fillStyle = g;
+    c.fillRect(x - r, z - r, r * 2, r * 2);
+  }
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
 }
 
 // Street texture in ground metres. Render the entire road surface pass before
@@ -252,6 +385,7 @@ export function buildDistrict(
     return best;
   };
 
+  const lamps: [number, number][] = [];
   const monument = focus.monument ? indiaGate(blocks, night, materials) : null;
   if (focus.monument) {
     lots.blockPolygon(rectangle(0, 0, 300, 300, 0));
@@ -262,6 +396,7 @@ export function buildDistrict(
           blocks.tree(i, sign * (32 + random() * 12), 3.2 + random() * 2.4, random);
           blocks.box(i, 1.8, sign * 19, 0.14, 3.6, 0.14, 0, G.monumentLampPost);
           blocks.box(i, 3.8, sign * 19, 0.48, 0.6, 0.48, 0, night ? G.monumentLampNight : G.monumentLampDay, true);
+          if (night) lamps.push([i, sign * 19]);
           blocks.box(i, 0.36, sign * 21, 9.8, 0.72, 1.6, 0, G.monumentHedge);
         }
       }
@@ -337,7 +472,6 @@ export function buildDistrict(
     buildingRings.push(ring);
   }
 
-  const lamps: [number, number][] = [];
   const farCrosswalks: GroundDrawData["farCrosswalks"] = [];
   for (const { p, w, rank } of roads) {
     for (let i = 2; i < p.length; i += 2) {
@@ -354,20 +488,27 @@ export function buildDistrict(
       const pos = (s: number, t: number): [number, number] => [ax + s * u - t * v, az + s * v + t * u];
       const seedVal = Math.abs(Math.imul(Math.round(ax + focus.x), 9281) + Math.round(az + focus.z));
       const rand = seedRandom(SEED + Math.imul(Math.round(ax + focus.x), 9281) + Math.round(az + focus.z));
-      if (w >= 7 && Math.hypot(ax, az) < 165) {
-        for (let dist = 4.5; dist < l - 3; dist += 6) {
-          const [xx, zz] = pos(dist, 0);
-          blocks.box(xx, 0.033, zz, 2.95, 0.045, 0.18, a, G.laneDash);
-        }
-        for (const k of [-1, 1]) {
-          const [xx, zz] = pos(l * 0.5, k * (w / 2 - 0.23));
-          blocks.box(xx, 0.018, zz, l, 0.028, 0.13, a, G.laneEdge);
-        }
-      }
       const junction = (s: number) => {
         const [x, z] = pos(s, 0);
         return (nodes.get(id(x, z)) ?? 0) >= 3;
       };
+      if (w >= 7 && Math.hypot(ax, az) < 165) {
+        for (let dist = 4.5; dist < l - 3; dist += 6) {
+          const [xx, zz] = pos(dist, 0);
+          blocks.box(xx, 0.02, zz, 2.6, 0.03, 0.14, a, G.laneDash);
+        }
+        // Edge lines and raised kerbs stop short of junctions
+        const from = junction(0) ? w / 2 + 4 : 0;
+        const to = l - (junction(l) ? w / 2 + 4 : 0);
+        if (to - from > 1)
+          for (const k of [-1, 1]) {
+            const [xx, zz] = pos((from + to) / 2, k * (w / 2 - 0.35));
+            blocks.box(xx, 0.018, zz, to - from, 0.028, 0.1, a, G.laneEdge);
+            if (Math.hypot(ax, az) > 120) continue;
+            const [kx, kz] = pos((from + to) / 2, k * (w / 2 + 0.17));
+            blocks.box(kx, 0.07, kz, to - from, 0.14, 0.3, a, G.kerb);
+          }
+      }
       if (w >= 7 && l > 22) {
         for (const sign of [-1, 1]) {
           const s = sign === 1 ? 0 : l;
@@ -376,7 +517,7 @@ export function buildDistrict(
           if (Math.hypot(x, z) < 150) {
             for (let k = -w / 2 + 0.55; k < w / 2 - 0.25; k += 0.95) {
               const [xx, zz] = pos(s + sign * 9, k);
-              blocks.box(xx, 0.065, zz, 2.7, 0.05, 0.5, a, G.crosswalk);
+              blocks.box(xx, 0.02, zz, 2.7, 0.03, 0.46, a, G.crosswalk);
             }
             continue;
           }
@@ -512,20 +653,21 @@ export function buildDistrict(
     rails,
     roads,
     monument: Boolean(focus.monument),
-    night,
     buildingRings,
-    lamps,
     parkLoops,
     parkShadows,
     farCrosswalks,
   };
+
+  const lampLight = night && lamps.length ? paintLampLight(lamps, R, 1024) : undefined;
+  const nearLight = night && lamps.length ? paintLampLight(lamps, DETAIL_R, 512) : undefined;
 
   // 800 m base ground canvas
   const baseCanvas = paintGroundCanvas(groundData, R, 2048, false);
   const tex = new T.CanvasTexture(baseCanvas);
   tex.colorSpace = T.SRGBColorSpace;
   tex.anisotropy = 8;
-  const floorMat = materials ? materials.ground({ map: tex }) : new T.MeshStandardMaterial({ map: tex, roughness: 0.96 });
+  const floorMat = materials ? materials.ground({ map: tex, emissiveMap: lampLight }) : new T.MeshStandardMaterial({ map: tex, roughness: 0.96 });
   const floor = new T.Mesh(new T.PlaneGeometry(2 * R, 2 * R), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -537,7 +679,7 @@ export function buildDistrict(
   detailTex.colorSpace = T.SRGBColorSpace;
   detailTex.anisotropy = 8;
   const detailMat = materials
-    ? materials.ground({ map: detailTex, transparent: true, depthWrite: false })
+    ? materials.ground({ map: detailTex, emissiveMap: nearLight, transparent: true, depthWrite: false })
     : new T.MeshStandardMaterial({ map: detailTex, transparent: true, depthWrite: false, roughness: 0.96 });
   detailMat.polygonOffset = true;
   detailMat.polygonOffsetFactor = -1;

@@ -5,12 +5,12 @@ import type { Conditions, Quality } from "./types";
 
 // LOOK: tone-mapping exposure and light intensities for day vs night
 const DAY_EXPOSURE = 0.9;
-const NIGHT_EXPOSURE = 1.12;
+const NIGHT_EXPOSURE = 1.5;
 const DAY_SUN_INTENSITY = 3.3;
 const NIGHT_MOON_INTENSITY = 0.7;
 const DAY_HEMI_INTENSITY = 0.95;
-const NIGHT_HEMI_INTENSITY = 1.25;
-const MONUMENT_WASH_INTENSITY = 5200;
+const NIGHT_HEMI_INTENSITY = 1.7;
+const MONUMENT_WASH_INTENSITY = 3400;
 
 /**
  * Builds a lightweight procedural sky/ground environment map with PMREM so

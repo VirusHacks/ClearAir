@@ -640,15 +640,15 @@ export function winterLife({
 
   // Headlight pools after dark
   const poolTex = softTexture([
-    [0, "rgba(255,226,160,0.85)"],
-    [0.45, "rgba(255,206,130,0.28)"],
-    [1, "rgba(255,200,120,0)"],
+    [0, "rgba(255,222,168,0.2)"],
+    [0.4, "rgba(255,210,150,0.08)"],
+    [1, "rgba(255,200,130,0)"],
   ]);
   disposables.push(poolTex);
   const pools =
     night && movers.length
       ? new T.InstancedMesh(
-          new T.PlaneGeometry(7, 11),
+          new T.PlaneGeometry(5, 10),
           materials
             ? materials.lamp({ map: poolTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, hazed: true })
             : new T.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }),
@@ -776,19 +776,26 @@ export function winterLife({
       spot.x + 3.8 * Math.cos(spot.angle) - (spot.front + 0.6) * Math.sin(spot.angle),
       spot.z + 3.8 * Math.sin(spot.angle) + (spot.front + 0.6) * Math.cos(spot.angle),
     ];
-    const beam = new T.Mesh(
-      new T.CylinderGeometry(1.6, 2.8, 80, 24, 1, true),
-      new T.MeshBasicMaterial({
-        color: S.beacon,
-        alphaMap: beamTex,
-        transparent: true,
-        opacity: 0.5,
-        blending: T.AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-        fog: false,
-      }),
-    );
+    const beamMat = new T.MeshBasicMaterial({
+      color: S.beacon,
+      alphaMap: beamTex,
+      transparent: true,
+      opacity: 0.5,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+      fog: false,
+    });
+    // Fade towards the silhouette so the beacon reads as light in the air, not a solid column
+    beamMat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying float vBeamFace;")
+        .replace("#include <project_vertex>", "#include <project_vertex>\nvBeamFace = abs(normalize(normalMatrix * normal).z);");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying float vBeamFace;")
+        .replace("#include <alphamap_fragment>", "#include <alphamap_fragment>\ndiffuseColor.a *= pow(vBeamFace, 3.0);");
+    };
+    const beam = new T.Mesh(new T.CylinderGeometry(3.4, 2.4, 80, 32, 1, true), beamMat);
     beam.position.set(spot.x, spot.top + 40, spot.z);
     beam.renderOrder = 4;
     group.add(beam);
@@ -927,7 +934,7 @@ export function winterLife({
       (puff.sprite.material as T.SpriteMaterial).opacity = Math.sin(t * Math.PI) * 0.5;
     }
     const pulse = 0.5 + 0.5 * Math.sin(time * 1.6);
-    for (const b of beams) (b.material as T.MeshBasicMaterial).opacity = (night ? 0.2 : 0.16) + 0.1 * pulse;
+    for (const b of beams) (b.material as T.MeshBasicMaterial).opacity = (night ? 0.42 : 0.3) + 0.12 * pulse;
     for (const r of rings) {
       const k = 1 + ((time * 0.35) % 1) * 0.5;
       r.scale.setScalar(k);

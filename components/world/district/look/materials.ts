@@ -42,10 +42,11 @@ export function createMaterials(haze: HazeUniforms) {
     },
 
     // LOOK: street and park ground plane roughness
-    ground(opts: { map?: T.Texture; color?: T.ColorRepresentation; transparent?: boolean; opacity?: number; depthWrite?: boolean } = {}) {
+    ground(opts: { map?: T.Texture; emissiveMap?: T.Texture; color?: T.ColorRepresentation; transparent?: boolean; opacity?: number; depthWrite?: boolean } = {}) {
       return withHaze(
         new T.MeshStandardMaterial({
           map: opts.map,
+          ...(opts.emissiveMap ? { emissive: 0xffffff, emissiveMap: opts.emissiveMap, emissiveIntensity: 0.9 } : {}),
           ...(opts.color !== undefined ? { color: opts.color } : {}),
           roughness: 0.96,
           metalness: 0.0,
