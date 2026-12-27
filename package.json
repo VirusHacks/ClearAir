@@ -9,9 +9,13 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ask:review": "tsx scripts/ask-review.mts",
+    "shelters:suggest": "tsx scripts/shelters/suggest.mts"
   },
   "dependencies": {
+    "@anthropic-ai/bedrock-sdk": "^1.4.2",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.1",
     "lucide-react": "^1.55.0",
@@ -32,6 +36,7 @@
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
     "tailwindcss": "^4",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.0.3"
   }

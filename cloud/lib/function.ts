@@ -66,6 +66,9 @@ export function makeFunction(scope: Construct, id: string, o: FunctionOptions): 
       minify: true,
       sourceMap: true,
       externalModules: [],
+      // Shared code in ../lib imports packages (the Anthropic SDKs for Ask) that walking up from
+      // ../lib would only find in the website's node_modules; cloud/node_modules has its own copies.
+      environment: { NODE_PATH: path.join(CLOUD_ROOT, "node_modules") },
       // ESM bundles still meet CommonJS dependencies inside the AWS SDK.
       banner: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);",
     },

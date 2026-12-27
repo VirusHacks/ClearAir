@@ -2,6 +2,7 @@
  * Stage configuration from CDK context (cdk.json → context.stages.<stage>, or
  * `-c stage=<name>`). Non-secret settings only: no account ids, keys or tokens.
  */
+import { askMode } from "../../lib/ask/config";
 import type { App } from "aws-cdk-lib";
 
 /**
@@ -53,6 +54,14 @@ export interface StageConfig {
    * site is served straight from the Lambda function URL (HTTPS, streaming).
    */
   webCdn: boolean;
+  /**
+   * Ask ClearAir: "standard" (default) puts Sarvam (India) first with Gemini as backup;
+   * "demo" puts Claude on Amazon Bedrock first, for recording the demo video; "free"
+   * uses Gemini only. Override per deploy with `ASK_MODE=demo npm run deploy:plan`.
+   */
+  askMode: "free" | "standard" | "demo";
+  /** Bedrock model or inference profile for demo mode (default: the India-only Claude Haiku profile in ap-south-*). */
+  askBedrockModel: string;
 }
 
 export function stageConfig(app: App): StageConfig {
@@ -90,5 +99,7 @@ export function stageConfig(app: App): StageConfig {
     logRetentionDays: raw.logRetentionDays ?? 14,
     locationRetentionDays: raw.locationRetentionDays ?? 30,
     webCdn: raw.webCdn ?? true,
+    askMode: askMode((app.node.tryGetContext("askMode") as string | undefined) ?? raw.askMode),
+    askBedrockModel: raw.askBedrockModel ?? (raw.region!.startsWith("ap-south-") ? "in.anthropic.claude-haiku-5-5" : "global.anthropic.claude-haiku-5-5"),
   };
 }

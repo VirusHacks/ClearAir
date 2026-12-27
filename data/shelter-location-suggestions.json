@@ -1,0 +1,3034 @@
+{
+ "about": "Suggested pins for DUSIB shelters without one, for review on /dev/shelters. Not used until approved. OpenStreetMap results: © OpenStreetMap contributors, ODbL.",
+ "generatedAt": "2026-12-27T04:58:02.467Z",
+ "report": "2026-12-26T18:31:16.000Z",
+ "suggestions": [
+  {
+   "nsid": 259,
+   "code": "259",
+   "name": "Nangloi Railway Station, Nangloi Phase-II (Open on 29-10-2026)",
+   "section": "porta-cabin",
+   "capacity": 100,
+   "method": "map-search",
+   "point": {
+    "lat": 28.682,
+    "lon": 77.065
+   },
+   "confidence": "high",
+   "reason": "The result is the Nangloi railway station, matching the shelter name.",
+   "evidence": {
+    "query": "Nangloi Railway Station, Nangloi",
+    "match": {
+     "name": "Nangloi, Rohtak Road, Nangloi Extension, Narela, Delhi, Outer North Delhi, Delhi, 110041, India",
+     "category": "railway:station",
+     "osm": "node/6465991444"
+    }
+   },
+   "district": "outer-north-delhi"
+  },
+  {
+   "nsid": 540,
+   "code": "540",
+   "name": "Jama Masjid Meena Bazar 1 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.651,
+    "lon": 77.233
+   },
+   "confidence": "high",
+   "reason": "Result 0 is the Jama Masjid place of worship, matching the shelter name exactly.",
+   "evidence": {
+    "query": "Jama Masjid, Meena Bazar",
+    "match": {
+     "name": "Jama Masjid, Meena Bazaar, Old Delhi, City & Sadar, Delhi, Old Delhi, Delhi, 110006, India",
+     "category": "amenity:place_of_worship",
+     "osm": "relation/3926057"
+    }
+   },
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 564,
+   "code": "564",
+   "name": "GTB Hospital-1 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.686,
+    "lon": 77.307
+   },
+   "confidence": "high",
+   "reason": "Result 0 is the exact same hospital named in the shelter name, GTB Hospital.",
+   "evidence": {
+    "query": "GTB Hospital, Delhi",
+    "match": {
+     "name": "Guru Teg Bahadur Hospital, GTB Hospital, Tahirpur Road, Shahdara, Dilshad Garden, Shahdara North, Delhi, North East Delhi, Delhi, 110095, India",
+     "category": "healthcare:hospital",
+     "osm": "way/479716409"
+    }
+   },
+   "district": "north-east-delhi"
+  },
+  {
+   "nsid": 576,
+   "code": "576",
+   "name": "Jama Masjid Meena Bazar 2 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.651,
+    "lon": 77.233
+   },
+   "confidence": "high",
+   "reason": "Result 0 is explicitly at Jama Masjid, Meena Bazaar, matching the shelter name.",
+   "evidence": {
+    "query": "Jama Masjid",
+    "match": {
+     "name": "Jama Masjid, Meena Bazaar, Old Delhi, City & Sadar, Delhi, Old Delhi, Delhi, 110006, India",
+     "category": "amenity:place_of_worship",
+     "osm": "relation/3926057"
+    }
+   },
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 584,
+   "code": "584",
+   "name": "AIIMS Metro Gate No.2 (3 Tents)",
+   "section": "tent",
+   "capacity": 30,
+   "method": "map-search",
+   "point": {
+    "lat": 28.567,
+    "lon": 77.208
+   },
+   "confidence": "high",
+   "reason": "The result is the exact same landmark, AIIMS Metro Gate No. 2, mentioned in the shelter name.",
+   "evidence": {
+    "query": "AIIMS Metro Gate No. 2",
+    "match": {
+     "name": "AIIMS Metro Gate No. 2, Aurobindo Marg, Kidwai Nagar, New Delhi, Delhi, 110023, India",
+     "category": "railway:subway_entrance",
+     "osm": "node/6173217286"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 588,
+   "code": "588",
+   "name": "GTB Hospital-2 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.686,
+    "lon": 77.307
+   },
+   "confidence": "high",
+   "reason": "Result 0 is the exact same hospital named in the shelter name, GTB Hospital.",
+   "evidence": {
+    "query": "GTB Hospital, Delhi",
+    "match": {
+     "name": "Guru Teg Bahadur Hospital, GTB Hospital, Tahirpur Road, Shahdara, Dilshad Garden, Shahdara North, Delhi, North East Delhi, Delhi, 110095, India",
+     "category": "healthcare:hospital",
+     "osm": "way/479716409"
+    }
+   },
+   "district": "north-east-delhi"
+  },
+  {
+   "nsid": 672,
+   "code": "672",
+   "name": "Kalkaji Mandir 1 (4 Tents)",
+   "section": "tent",
+   "capacity": 40,
+   "method": "map-search",
+   "point": {
+    "lat": 28.55,
+    "lon": 77.261
+   },
+   "confidence": "high",
+   "reason": "Result 0 is the place_of_worship Kalkaji Mandir on Outer Ring Road, matching the shelter name exactly.",
+   "evidence": {
+    "query": "Kalkaji Mandir",
+    "match": {
+     "name": "Kalkaji Mandir, Outer Ring Road, Govindpuri, Okhla, Central, Delhi, South East Delhi, Delhi, 110020, India",
+     "category": "amenity:place_of_worship",
+     "osm": "node/4234967390"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 685,
+   "code": "685",
+   "name": "Jama Masjid, Meena Bazar (Hanger) (6 Tents)",
+   "section": "tent",
+   "capacity": 60,
+   "method": "map-search",
+   "point": {
+    "lat": 28.651,
+    "lon": 77.233
+   },
+   "confidence": "high",
+   "reason": "Result 0 is the Jama Masjid place of worship at Meena Bazaar, matching the shelter's named landmark and location.",
+   "evidence": {
+    "query": "Jama Masjid",
+    "match": {
+     "name": "Jama Masjid, Meena Bazaar, Old Delhi, City & Sadar, Delhi, Old Delhi, Delhi, 110006, India",
+     "category": "amenity:place_of_worship",
+     "osm": "relation/3926057"
+    }
+   },
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 736,
+   "code": "736",
+   "name": "Kalkaji Mandir 3 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.55,
+    "lon": 77.261
+   },
+   "confidence": "high",
+   "reason": "Result 0 is the Kalkaji Mandir place of worship, matching the shelter name exactly.",
+   "evidence": {
+    "query": "Kalkaji Mandir",
+    "match": {
+     "name": "Kalkaji Mandir, Outer Ring Road, Govindpuri, Okhla, Central, Delhi, South East Delhi, Delhi, 110020, India",
+     "category": "amenity:place_of_worship",
+     "osm": "node/4234967390"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 774,
+   "code": "774",
+   "name": "GTB Hospital-3 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.686,
+    "lon": 77.307
+   },
+   "confidence": "high",
+   "reason": "Result 0 is the exact same hospital named in the shelter name, GTB Hospital.",
+   "evidence": {
+    "query": "GTB Hospital, Delhi",
+    "match": {
+     "name": "Guru Teg Bahadur Hospital, GTB Hospital, Tahirpur Road, Shahdara, Dilshad Garden, Shahdara North, Delhi, North East Delhi, Delhi, 110095, India",
+     "category": "healthcare:hospital",
+     "osm": "way/479716409"
+    }
+   },
+   "district": "north-east-delhi"
+  },
+  {
+   "nsid": 851,
+   "code": "851",
+   "name": "AIIMS Gate No. 4 - 5 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "point": {
+    "lat": 28.564,
+    "lon": 77.208
+   },
+   "confidence": "high",
+   "reason": "2 shelters on the same site (\"aiims gate 4\") already have DUSIB pins within 500 m of each other.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 575,
+      "name": "AIIMS Gate No.4 - 1 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     },
+     {
+      "nsid": 784,
+      "name": "AIIMS Gate No.4 - 2 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 852,
+   "code": "852",
+   "name": "AIIMS Gate No. 4 - 6 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "point": {
+    "lat": 28.564,
+    "lon": 77.208
+   },
+   "confidence": "high",
+   "reason": "2 shelters on the same site (\"aiims gate 4\") already have DUSIB pins within 500 m of each other.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 575,
+      "name": "AIIMS Gate No.4 - 1 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     },
+     {
+      "nsid": 784,
+      "name": "AIIMS Gate No.4 - 2 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 853,
+   "code": "853",
+   "name": "AIIMS Gate No. 4 - 7 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "point": {
+    "lat": 28.564,
+    "lon": 77.208
+   },
+   "confidence": "high",
+   "reason": "2 shelters on the same site (\"aiims gate 4\") already have DUSIB pins within 500 m of each other.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 575,
+      "name": "AIIMS Gate No.4 - 1 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     },
+     {
+      "nsid": 784,
+      "name": "AIIMS Gate No.4 - 2 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 854,
+   "code": "854",
+   "name": "AIIMS Gate No. 4 - 8 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "point": {
+    "lat": 28.564,
+    "lon": 77.208
+   },
+   "confidence": "high",
+   "reason": "2 shelters on the same site (\"aiims gate 4\") already have DUSIB pins within 500 m of each other.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 575,
+      "name": "AIIMS Gate No.4 - 1 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     },
+     {
+      "nsid": 784,
+      "name": "AIIMS Gate No.4 - 2 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 855,
+   "code": "855",
+   "name": "AIIMS Gate No. 4 - 9 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "point": {
+    "lat": 28.564,
+    "lon": 77.208
+   },
+   "confidence": "high",
+   "reason": "2 shelters on the same site (\"aiims gate 4\") already have DUSIB pins within 500 m of each other.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 575,
+      "name": "AIIMS Gate No.4 - 1 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     },
+     {
+      "nsid": 784,
+      "name": "AIIMS Gate No.4 - 2 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 856,
+   "code": "856",
+   "name": "AIIMS Gate No. 4 - 10 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "point": {
+    "lat": 28.564,
+    "lon": 77.208
+   },
+   "confidence": "high",
+   "reason": "2 shelters on the same site (\"aiims gate 4\") already have DUSIB pins within 500 m of each other.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 575,
+      "name": "AIIMS Gate No.4 - 1 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     },
+     {
+      "nsid": 784,
+      "name": "AIIMS Gate No.4 - 2 (2 Tents)",
+      "point": {
+       "lat": 28.564,
+       "lon": 77.208
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 861,
+   "code": "861",
+   "name": "Lady Hardinge - 9 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.636,
+    "lon": 77.212
+   },
+   "confidence": "high",
+   "reason": "The shelter name references Lady Hardinge Medical College, which is exactly the landmark listed in result 0.",
+   "evidence": {
+    "query": "Lady Hardinge Medical College",
+    "match": {
+     "name": "Lady Hardinge Medical College, C-604, Basant Road, Connaught Place, Karol Bagh, New Delhi, Delhi, 110001, India",
+     "category": "amenity:college",
+     "osm": "way/44263455"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 862,
+   "code": "862",
+   "name": "Lady Hardinge - 10 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.636,
+    "lon": 77.212
+   },
+   "confidence": "high",
+   "reason": "The shelter name references Lady Hardinge Medical College, which is exactly the landmark listed in result 0.",
+   "evidence": {
+    "query": "Lady Hardinge Medical College",
+    "match": {
+     "name": "Lady Hardinge Medical College, C-604, Basant Road, Connaught Place, Karol Bagh, New Delhi, Delhi, 110001, India",
+     "category": "amenity:college",
+     "osm": "way/44263455"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 84,
+   "code": "084",
+   "name": "Bangla Sahib for Male",
+   "section": "porta-cabin",
+   "capacity": 50,
+   "method": "map-search",
+   "point": {
+    "lat": 28.629,
+    "lon": 77.21
+   },
+   "confidence": "medium",
+   "reason": "The result is the exact same Gurudwara Bangla Sahib named in the shelter title.",
+   "evidence": {
+    "query": "Gurudwara Bangla Sahib",
+    "match": {
+     "name": "Gurudwara Bangla Sahib, Baba Kharak Singh Marg, Ashok Place, Connaught Place, New Delhi, Delhi, 110001, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5338584992"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 85,
+   "code": "085",
+   "name": "Bangla Sahib-1",
+   "section": "porta-cabin",
+   "capacity": 50,
+   "method": "map-search",
+   "point": {
+    "lat": 28.629,
+    "lon": 77.21
+   },
+   "confidence": "medium",
+   "reason": "The shelter name 'Bangla Sahib-1' directly matches the landmark Gurudwara Bangla Sahib in result 0.",
+   "evidence": {
+    "query": "Gurudwara Bangla Sahib",
+    "match": {
+     "name": "Gurudwara Bangla Sahib, Baba Kharak Singh Marg, Ashok Place, Connaught Place, New Delhi, Delhi, 110001, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5338584992"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 101,
+   "code": "101",
+   "name": "Jama Masjid (ii) Male",
+   "section": "porta-cabin",
+   "capacity": 50,
+   "point": {
+    "lat": 28.651,
+    "lon": 77.236
+   },
+   "confidence": "medium",
+   "reason": "One shelter on the same site (\"jama masjid\") has a DUSIB pin.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 99,
+      "name": "Jama Masjid-1",
+      "point": {
+       "lat": 28.651,
+       "lon": 77.236
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 104,
+   "code": "104",
+   "name": "Gurudwara Bangla Sahib",
+   "section": "porta-cabin",
+   "capacity": 50,
+   "method": "map-search",
+   "point": {
+    "lat": 28.629,
+    "lon": 77.21
+   },
+   "confidence": "medium",
+   "reason": "The result is the exact same landmark, Gurudwara Bangla Sahib, with the same address details.",
+   "evidence": {
+    "query": "Gurudwara Bangla Sahib",
+    "match": {
+     "name": "Gurudwara Bangla Sahib, Baba Kharak Singh Marg, Ashok Place, Connaught Place, New Delhi, Delhi, 110001, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5338584992"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 113,
+   "code": "113",
+   "name": "Jama Masjid ( iii ) Family",
+   "section": "porta-cabin",
+   "capacity": 50,
+   "point": {
+    "lat": 28.651,
+    "lon": 77.236
+   },
+   "confidence": "medium",
+   "reason": "One shelter on the same site (\"jama masjid\") has a DUSIB pin.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 99,
+      "name": "Jama Masjid-1",
+      "point": {
+       "lat": 28.651,
+       "lon": 77.236
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 160,
+   "code": "160",
+   "name": "Jama Masjid",
+   "section": "porta-cabin",
+   "capacity": 50,
+   "point": {
+    "lat": 28.651,
+    "lon": 77.236
+   },
+   "confidence": "medium",
+   "reason": "One shelter on the same site (\"jama masjid\") has a DUSIB pin.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 99,
+      "name": "Jama Masjid-1",
+      "point": {
+       "lat": 28.651,
+       "lon": 77.236
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 209,
+   "code": "209",
+   "name": "Jama Masjid-5",
+   "section": "porta-cabin",
+   "capacity": 50,
+   "point": {
+    "lat": 28.651,
+    "lon": 77.236
+   },
+   "confidence": "medium",
+   "reason": "One shelter on the same site (\"jama masjid\") has a DUSIB pin.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 99,
+      "name": "Jama Masjid-1",
+      "point": {
+       "lat": 28.651,
+       "lon": 77.236
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 236,
+   "code": "236",
+   "name": "Sarai Kale Khan Near Bus Terminal Pota Cabin No. 2 (Parking Side)",
+   "section": "porta-cabin",
+   "capacity": 180,
+   "method": "map-search",
+   "point": {
+    "lat": 28.585,
+    "lon": 77.259
+   },
+   "confidence": "medium",
+   "reason": "The result is Sarai Kale Khan ISBT, which matches the named bus terminal landmark at the shelter's location.",
+   "evidence": {
+    "query": "Sarai Kale Khan ISBT",
+    "match": {
+     "name": "Sarai Kale Khan ISBT, Mahatma Gandhi Marg, Vidyut Vihar, Lajpat Nagar, Central, Delhi, South East Delhi, Delhi, 110124, India",
+     "category": "amenity:bus_station",
+     "osm": "way/80439683"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 249,
+   "code": "249",
+   "name": "Sarai Kale Khan in Parking, Double Storey at Ground Floor (Recovery Shelter)",
+   "section": "porta-cabin",
+   "capacity": 50,
+   "method": "map-search",
+   "point": {
+    "lat": 28.585,
+    "lon": 77.259
+   },
+   "confidence": "medium",
+   "reason": "The shelter name refers to Sarai Kale Khan in Parking, and result 0 is the Sarai Kale Khan ISBT, which is the same landmark.",
+   "evidence": {
+    "query": "Sarai Kale Khan ISBT",
+    "match": {
+     "name": "Sarai Kale Khan ISBT, Mahatma Gandhi Marg, Vidyut Vihar, Lajpat Nagar, Central, Delhi, South East Delhi, Delhi, 110124, India",
+     "category": "amenity:bus_station",
+     "osm": "way/80439683"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 250,
+   "code": "250",
+   "name": "Sarai Kale Khan in Parking (Adjoining NS Code No. 236 & 249)",
+   "section": "porta-cabin",
+   "capacity": 150,
+   "method": "map-search",
+   "point": {
+    "lat": 28.589,
+    "lon": 77.258
+   },
+   "confidence": "medium",
+   "reason": "The result is the Sarai Kale Khan railway station area, which matches the shelter name's landmark location though it does not explicitly mention the parking.",
+   "evidence": {
+    "query": "Sarai Kale Khan",
+    "match": {
+     "name": "Sarai Kale Khan, Mahatma Gandhi Marg, Central, Delhi, South East Delhi, Delhi, 110013, India",
+     "category": "railway:station",
+     "osm": "node/10700089586"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 251,
+   "code": "251",
+   "name": "Sarai Kale Khan in Parking, Double Storey at 1st Floor",
+   "section": "porta-cabin",
+   "capacity": 50,
+   "method": "map-search",
+   "point": {
+    "lat": 28.585,
+    "lon": 77.259
+   },
+   "confidence": "medium",
+   "reason": "The shelter name refers to Sarai Kale Khan in Parking, and result 0 is the Sarai Kale Khan ISBT, which is the same landmark.",
+   "evidence": {
+    "query": "Sarai Kale Khan ISBT",
+    "match": {
+     "name": "Sarai Kale Khan ISBT, Mahatma Gandhi Marg, Vidyut Vihar, Lajpat Nagar, Central, Delhi, South East Delhi, Delhi, 110124, India",
+     "category": "amenity:bus_station",
+     "osm": "way/80439683"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 252,
+   "code": "252",
+   "name": "Porta Cabin-1, Dangal Maidan Parking near Town Hall Chandni Chowk. (Open on 28-10-2020)",
+   "section": "porta-cabin",
+   "capacity": 100,
+   "method": "map-search",
+   "point": {
+    "lat": 28.657,
+    "lon": 77.228
+   },
+   "confidence": "medium",
+   "reason": "The shelter name explicitly states it is near Town Hall Chandni Chowk, and result 0 is Delhi Town Hall.",
+   "evidence": {
+    "query": "Town Hall, Chandni Chowk",
+    "match": {
+     "name": "Delhi Town Hall, Rai Kedarnath Marg, Ballimaran, Sadar Bazar, Old Delhi, City & Sadar, Delhi, Old Delhi, Delhi, 110006, India",
+     "category": "amenity:townhall",
+     "osm": "way/265824673"
+    }
+   },
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 253,
+   "code": "253",
+   "name": "Porta Cabin-2, Dangal Maidan Parking near Town Hall Chandni Chowk. (Open on 28-10-2020)",
+   "section": "porta-cabin",
+   "capacity": 130,
+   "method": "map-search",
+   "point": {
+    "lat": 28.657,
+    "lon": 77.228
+   },
+   "confidence": "medium",
+   "reason": "The shelter name explicitly states it is near Town Hall Chandni Chowk, and result 0 is Delhi Town Hall.",
+   "evidence": {
+    "query": "Town Hall, Chandni Chowk",
+    "match": {
+     "name": "Delhi Town Hall, Rai Kedarnath Marg, Ballimaran, Sadar Bazar, Old Delhi, City & Sadar, Delhi, Old Delhi, Delhi, 110006, India",
+     "category": "amenity:townhall",
+     "osm": "way/265824673"
+    }
+   },
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 254,
+   "code": "254",
+   "name": "Sarai Kale Khan in Parking (Family) (New Open)",
+   "section": "porta-cabin",
+   "capacity": 50,
+   "method": "map-search",
+   "point": {
+    "lat": 28.589,
+    "lon": 77.258
+   },
+   "confidence": "medium",
+   "reason": "The result is the Sarai Kale Khan railway station area, which matches the shelter name's landmark location though it does not explicitly mention the parking.",
+   "evidence": {
+    "query": "Sarai Kale Khan",
+    "match": {
+     "name": "Sarai Kale Khan, Mahatma Gandhi Marg, Central, Delhi, South East Delhi, Delhi, 110013, India",
+     "category": "railway:station",
+     "osm": "node/10700089586"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 255,
+   "code": "255",
+   "name": "Sarai Kale Khan in Parking (Family) (New Open)",
+   "section": "porta-cabin",
+   "capacity": 100,
+   "method": "map-search",
+   "point": {
+    "lat": 28.589,
+    "lon": 77.258
+   },
+   "confidence": "medium",
+   "reason": "The result is the Sarai Kale Khan railway station area, which matches the shelter name's landmark location though it does not explicitly mention the parking.",
+   "evidence": {
+    "query": "Sarai Kale Khan",
+    "match": {
+     "name": "Sarai Kale Khan, Mahatma Gandhi Marg, Central, Delhi, South East Delhi, Delhi, 110013, India",
+     "category": "railway:station",
+     "osm": "node/10700089586"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 501,
+   "code": "501",
+   "name": "AIIMS near Footover Bridge Gate No.3, Opposite Side (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.567,
+    "lon": 77.208
+   },
+   "confidence": "medium",
+   "reason": "The result is the AIIMS institution on Aurobindo Marg, matching the shelter name's landmark.",
+   "evidence": {
+    "query": "AIIMS, New Delhi",
+    "match": {
+     "name": "A.I.I.M.S., Aurobindo Marg, Kidwai Nagar, New Delhi, Delhi, 110023, India",
+     "category": "railway:station",
+     "osm": "node/7018301883"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 502,
+   "code": "502",
+   "name": "Sarai Kale Khan Parking Side near NS 662 - 1 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.589,
+    "lon": 77.258
+   },
+   "confidence": "medium",
+   "reason": "The result is the Sarai Kale Khan railway station area, which matches the shelter's location at Sarai Kale Khan parking side.",
+   "evidence": {
+    "query": "Sarai Kale Khan",
+    "match": {
+     "name": "Sarai Kale Khan, Mahatma Gandhi Marg, Central, Delhi, South East Delhi, Delhi, 110013, India",
+     "category": "railway:station",
+     "osm": "node/10700089586"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 505,
+   "code": "505",
+   "name": "Raja Garden under flyover 1 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.652,
+    "lon": 77.124
+   },
+   "confidence": "medium",
+   "reason": "The result is the exact landmark named in the shelter title, 'Raja Garden Flyover'.",
+   "evidence": {
+    "query": "Raja Garden flyover 1, Delhi",
+    "match": {
+     "name": "Raja Garden Flyover, Rajouri Garden, West, Delhi, West Delhi, Delhi, 110027, India",
+     "category": "highway:primary",
+     "osm": "way/77860395"
+    }
+   },
+   "district": "west-delhi"
+  },
+  {
+   "nsid": 544,
+   "code": "544",
+   "name": "Britannia Chowk near NS 223 (1 Tent)",
+   "section": "tent",
+   "capacity": 10,
+   "method": "map-search",
+   "point": {
+    "lat": 28.684,
+    "lon": 77.133
+   },
+   "confidence": "medium",
+   "reason": "The result is explicitly named Britannia Chowk, matching the shelter name directly.",
+   "evidence": {
+    "query": "Britannia Chowk, Delhi",
+    "match": {
+     "name": "Britannia Chowk, Guru Harkishan Marg, Pitampura, Keshavpuram, Delhi, Central North Delhi, Delhi, 110034, India",
+     "category": "junction:yes",
+     "osm": "node/4472291593"
+    }
+   },
+   "district": "central-north-delhi"
+  },
+  {
+   "nsid": 546,
+   "code": "546",
+   "name": "Bangla Sahib Gurudwara 1 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.629,
+    "lon": 77.21
+   },
+   "confidence": "medium",
+   "reason": "Result 0 is the Gurudwara Bangla Sahib, matching the shelter name exactly.",
+   "evidence": {
+    "query": "Gurudwara Bangla Sahib",
+    "match": {
+     "name": "Gurudwara Bangla Sahib, Baba Kharak Singh Marg, Ashok Place, Connaught Place, New Delhi, Delhi, 110001, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5338584992"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 547,
+   "code": "547",
+   "name": "Bangla Sahib Gurudwara 2 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.629,
+    "lon": 77.21
+   },
+   "confidence": "medium",
+   "reason": "Both results are the same gurudwara, which matches the shelter name exactly.",
+   "evidence": {
+    "query": "Gurudwara Bangla Sahib",
+    "match": {
+     "name": "Gurudwara Bangla Sahib, Baba Kharak Singh Marg, Ashok Place, Connaught Place, New Delhi, Delhi, 110001, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5338584992"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 550,
+   "code": "550",
+   "name": "AIIMS near Footover Bridge, Gate No.3 (Opposite Side) (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.567,
+    "lon": 77.208
+   },
+   "confidence": "medium",
+   "reason": "The result is the AIIMS on Aurobindo Marg, matching the shelter name's primary location.",
+   "evidence": {
+    "query": "AIIMS, New Delhi",
+    "match": {
+     "name": "A.I.I.M.S., Aurobindo Marg, Kidwai Nagar, New Delhi, Delhi, 110023, India",
+     "category": "railway:station",
+     "osm": "node/7018301883"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 571,
+   "code": "571",
+   "name": "Bangla Sahib Gurudwara 7 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.629,
+    "lon": 77.21
+   },
+   "confidence": "medium",
+   "reason": "The result is the exact Gurudwara Bangla Sahib landmark referenced in the shelter name.",
+   "evidence": {
+    "query": "Gurudwara Bangla Sahib",
+    "match": {
+     "name": "Gurudwara Bangla Sahib, Baba Kharak Singh Marg, Ashok Place, Connaught Place, New Delhi, Delhi, 110001, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5338584992"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 572,
+   "code": "572",
+   "name": "Sarai Kale Khan Gate No 2 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.585,
+    "lon": 77.259
+   },
+   "confidence": "medium",
+   "reason": "The shelter name references Sarai Kale Khan, and result 0 is the Sarai Kale Khan ISBT bus station at the same location.",
+   "evidence": {
+    "query": "Sarai Kale Khan ISBT",
+    "match": {
+     "name": "Sarai Kale Khan ISBT, Mahatma Gandhi Marg, Vidyut Vihar, Lajpat Nagar, Central, Delhi, South East Delhi, Delhi, 110124, India",
+     "category": "amenity:bus_station",
+     "osm": "way/80439683"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 582,
+   "code": "582",
+   "name": "Sarai Kale Khan (Parking Side)-1 near NS 662 - 2 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.589,
+    "lon": 77.258
+   },
+   "confidence": "medium",
+   "reason": "The result is at Sarai Kale Khan, which matches the shelter name's location, though it does not explicitly mention the parking side.",
+   "evidence": {
+    "query": "Sarai Kale Khan",
+    "match": {
+     "name": "Sarai Kale Khan, Mahatma Gandhi Marg, Central, Delhi, South East Delhi, Delhi, 110013, India",
+     "category": "railway:station",
+     "osm": "node/10700089586"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 600,
+   "code": "600",
+   "name": "AIIMS near Footover Bridge, Gate No. 3 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.567,
+    "lon": 77.208
+   },
+   "confidence": "medium",
+   "reason": "The result is the AIIMS on Aurobindo Marg, matching the shelter name's primary location.",
+   "evidence": {
+    "query": "AIIMS, New Delhi",
+    "match": {
+     "name": "A.I.I.M.S., Aurobindo Marg, Kidwai Nagar, New Delhi, Delhi, 110023, India",
+     "category": "railway:station",
+     "osm": "node/7018301883"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 601,
+   "code": "601",
+   "name": "AIIMS near Footover Bridge, Gate No.3 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.567,
+    "lon": 77.208
+   },
+   "confidence": "medium",
+   "reason": "The result is the AIIMS on Aurobindo Marg, matching the shelter name's primary location.",
+   "evidence": {
+    "query": "AIIMS, New Delhi",
+    "match": {
+     "name": "A.I.I.M.S., Aurobindo Marg, Kidwai Nagar, New Delhi, Delhi, 110023, India",
+     "category": "railway:station",
+     "osm": "node/7018301883"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 605,
+   "code": "605",
+   "name": "Bangla Sahib Gurudwara 8 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.629,
+    "lon": 77.21
+   },
+   "confidence": "medium",
+   "reason": "Result 0 is the Gurudwara Bangla Sahib, matching the shelter name exactly.",
+   "evidence": {
+    "query": "Gurudwara Bangla Sahib",
+    "match": {
+     "name": "Gurudwara Bangla Sahib, Baba Kharak Singh Marg, Ashok Place, Connaught Place, New Delhi, Delhi, 110001, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5338584992"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 618,
+   "code": "618",
+   "name": "Delhi Police Apartment Noida Link Road (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.617,
+    "lon": 77.281
+   },
+   "confidence": "medium",
+   "reason": "The shelter name references Noida Link Road, which matches the highway/road in result 0.",
+   "evidence": {
+    "query": "Noida Link Road, Delhi",
+    "match": {
+     "name": "Noida Link Road, Pandav Nagar, Preet Vihar, Shakarpur, Shahdara South, Delhi, East Delhi, Delhi, 110092, India",
+     "category": "highway:trunk",
+     "osm": "way/211144689"
+    }
+   },
+   "district": "east-delhi"
+  },
+  {
+   "nsid": 622,
+   "code": "622",
+   "name": "AIIMS near Footover Bridge Gate No.3 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.567,
+    "lon": 77.208
+   },
+   "confidence": "medium",
+   "reason": "The result is the AIIMS on Aurobindo Marg, matching the shelter name's primary location.",
+   "evidence": {
+    "query": "AIIMS, New Delhi",
+    "match": {
+     "name": "A.I.I.M.S., Aurobindo Marg, Kidwai Nagar, New Delhi, Delhi, 110023, India",
+     "category": "railway:station",
+     "osm": "node/7018301883"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 639,
+   "code": "639",
+   "name": "IIT Flyover East (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.551,
+    "lon": 77.184
+   },
+   "confidence": "medium",
+   "reason": "The result name matches the shelter name exactly as the IIT Flyover landmark.",
+   "evidence": {
+    "query": "IIT Flyover",
+    "match": {
+     "name": "IIT Flyover, Hauz Khas, South, Delhi, South Delhi, Delhi, 110016, India",
+     "category": "highway:primary",
+     "osm": "way/532693131"
+    }
+   },
+   "district": "south-delhi"
+  },
+  {
+   "nsid": 642,
+   "code": "642",
+   "name": "Chand Cinema (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.613,
+    "lon": 77.313
+   },
+   "confidence": "medium",
+   "reason": "The result is for Chand Cinema on Kotla Road, which matches the shelter name exactly.",
+   "evidence": {
+    "query": "Chand Cinema, Delhi",
+    "match": {
+     "name": "Chand Cinema, Kotla Road, Trilok Puri, Trilokpuri, Shahdara South, Delhi, East Delhi, Delhi, 110091, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5743509401"
+    }
+   },
+   "district": "east-delhi"
+  },
+  {
+   "nsid": 644,
+   "code": "644",
+   "name": "Avantika Rohini (1 Tent)",
+   "section": "tent",
+   "capacity": 10,
+   "method": "map-search",
+   "point": {
+    "lat": 28.711,
+    "lon": 77.112
+   },
+   "confidence": "medium",
+   "reason": "The shelter name references 'Avantika' in Rohini, and result 0 is Avantika Road in Sector 6, Rohini, matching the location.",
+   "evidence": {
+    "query": "Avantika, Rohini",
+    "match": {
+     "name": "Avantika Road, Sector 6, Rohini, Delhi, North West Delhi, Delhi, 110085, India",
+     "category": "highway:residential",
+     "osm": "way/171510591"
+    }
+   },
+   "district": "north-west-delhi"
+  },
+  {
+   "nsid": 662,
+   "code": "662",
+   "name": "Sarai Kale Khan Parking Side Hanger. (6 Tents)",
+   "section": "tent",
+   "capacity": 60,
+   "method": "map-search",
+   "point": {
+    "lat": 28.585,
+    "lon": 77.259
+   },
+   "confidence": "medium",
+   "reason": "The shelter name references Sarai Kale Khan Parking, and result 0 is the Sarai Kale Khan ISBT, which is the main landmark and bus terminal at that location.",
+   "evidence": {
+    "query": "Sarai Kale Khan ISBT",
+    "match": {
+     "name": "Sarai Kale Khan ISBT, Mahatma Gandhi Marg, Vidyut Vihar, Lajpat Nagar, Central, Delhi, South East Delhi, Delhi, 110124, India",
+     "category": "amenity:bus_station",
+     "osm": "way/80439683"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 664,
+   "code": "664",
+   "name": "Raja Garden under flyover 2 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.652,
+    "lon": 77.124
+   },
+   "confidence": "medium",
+   "reason": "The shelter is named after Raja Garden Flyover, and result 0 is the flyover itself in the same area.",
+   "evidence": {
+    "query": "Raja Garden flyover",
+    "match": {
+     "name": "Raja Garden Flyover, Rajouri Garden, West, Delhi, West Delhi, Delhi, 110027, India",
+     "category": "highway:primary",
+     "osm": "way/77860395"
+    }
+   },
+   "district": "west-delhi"
+  },
+  {
+   "nsid": 667,
+   "code": "667",
+   "name": "Bangla Sahib Gurudwara 3 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.629,
+    "lon": 77.21
+   },
+   "confidence": "medium",
+   "reason": "Result 0 is the exact Gurudwara Bangla Sahib landmark mentioned in the shelter name.",
+   "evidence": {
+    "query": "Gurudwara Bangla Sahib",
+    "match": {
+     "name": "Gurudwara Bangla Sahib, Baba Kharak Singh Marg, Ashok Place, Connaught Place, New Delhi, Delhi, 110001, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5338584992"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 668,
+   "code": "668",
+   "name": "Bangla Sahib Gurudwara 4 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.629,
+    "lon": 77.21
+   },
+   "confidence": "medium",
+   "reason": "The shelter is named after Gurudwara Bangla Sahib and result 0 is the Gurudwara Bangla Sahib itself.",
+   "evidence": {
+    "query": "Gurudwara Bangla Sahib",
+    "match": {
+     "name": "Gurudwara Bangla Sahib, Baba Kharak Singh Marg, Ashok Place, Connaught Place, New Delhi, Delhi, 110001, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5338584992"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 675,
+   "code": "675",
+   "name": "Okhla Mandi-2 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.558,
+    "lon": 77.263
+   },
+   "confidence": "medium",
+   "reason": "The shelter name references Okhla Mandi, and result 0 is Okhla Sabzi Mandi on the same street, matching the landmark exactly.",
+   "evidence": {
+    "query": "Okhla Mandi",
+    "match": {
+     "name": "Okhla Sabzi Mandi, Captain Gaur Marg, Okhla, Central, Delhi, South East Delhi, Delhi, 110020, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5511370166"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 691,
+   "code": "691",
+   "name": "Anand Vihar, ISBT (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.649,
+    "lon": 77.318
+   },
+   "confidence": "medium",
+   "reason": "The result is Anand Vihar ISBT, which directly matches the ISBT landmark in the shelter name.",
+   "evidence": {
+    "query": "Anand Vihar ISBT",
+    "match": {
+     "name": "Anand Vihar ISBT, Ghazipur Road, Anand Vihar, Shahdara South, Delhi, East Delhi, Delhi, 110092, India",
+     "category": "highway:bus_stop",
+     "osm": "node/13421995364"
+    }
+   },
+   "district": "east-delhi"
+  },
+  {
+   "nsid": 695,
+   "code": "695",
+   "name": "Bangla Sahib Gurudwara 5 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.629,
+    "lon": 77.21
+   },
+   "confidence": "medium",
+   "reason": "Result 0 is Gurudwara Bangla Sahib on Baba Kharak Singh Marg, matching the shelter name's landmark exactly.",
+   "evidence": {
+    "query": "Gurudwara Bangla Sahib",
+    "match": {
+     "name": "Gurudwara Bangla Sahib, Baba Kharak Singh Marg, Ashok Place, Connaught Place, New Delhi, Delhi, 110001, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5338584992"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 696,
+   "code": "696",
+   "name": "Bangla Sahib Gurudwara 6 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.629,
+    "lon": 77.21
+   },
+   "confidence": "medium",
+   "reason": "Result 0 is explicitly named Gurudwara Bangla Sahib, matching the shelter name exactly.",
+   "evidence": {
+    "query": "Gurudwara Bangla Sahib",
+    "match": {
+     "name": "Gurudwara Bangla Sahib, Baba Kharak Singh Marg, Ashok Place, Connaught Place, New Delhi, Delhi, 110001, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5338584992"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 698,
+   "code": "698",
+   "name": "Nehru Place DDA Park (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.551,
+    "lon": 77.252
+   },
+   "confidence": "medium",
+   "reason": "The result is for Nehru Place, matching the park named in the shelter title.",
+   "evidence": {
+    "query": "Nehru Place",
+    "match": {
+     "name": "Nehru Place, Nehru Place Road, Nehru Place, South, Delhi, South Delhi, Delhi, 110019, India",
+     "category": "railway:station",
+     "osm": "node/7267374894"
+    }
+   },
+   "district": "south-delhi"
+  },
+  {
+   "nsid": 708,
+   "code": "708",
+   "name": "Pandav Nagar (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.62,
+    "lon": 77.283
+   },
+   "confidence": "medium",
+   "reason": "Result 0 is the Pandav Nagar neighbourhood itself, which is the named location of the shelter.",
+   "evidence": {
+    "query": "Pandav Nagar",
+    "match": {
+     "name": "Pandav Nagar, Preet Vihar, Shakarpur, Shahdara South, Delhi, East Delhi, Delhi, 110092, India",
+     "category": "place:neighbourhood",
+     "osm": "node/10815246203"
+    }
+   },
+   "district": "east-delhi"
+  },
+  {
+   "nsid": 710,
+   "code": "710",
+   "name": "IHBAS Mental Hospital-1 near GTB Hospital (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.686,
+    "lon": 77.307
+   },
+   "confidence": "medium",
+   "reason": "Result 0 is GTB Hospital, matching the 'near GTB Hospital' location in the shelter name.",
+   "evidence": {
+    "query": "GTB Hospital, Dilshad Garden",
+    "match": {
+     "name": "Guru Teg Bahadur Hospital, GTB Hospital, Tahirpur Road, Shahdara, Dilshad Garden, Shahdara North, Delhi, North East Delhi, Delhi, 110095, India",
+     "category": "healthcare:hospital",
+     "osm": "way/479716409"
+    }
+   },
+   "district": "north-east-delhi"
+  },
+  {
+   "nsid": 715,
+   "code": "715",
+   "name": "Mori Gate Gol Chakkar 3 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.664,
+    "lon": 77.224
+   },
+   "confidence": "medium",
+   "reason": "The shelter name references Mori Gate, and result 0 is the Mori Gate neighbourhood, which matches the landmark.",
+   "evidence": {
+    "query": "Mori Gate",
+    "match": {
+     "name": "Mori Gate, Sadar Bazar, Old Delhi, City & Sadar, Delhi, Old Delhi, Delhi, 110054, India",
+     "category": "place:neighbourhood",
+     "osm": "node/943749235"
+    }
+   },
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 720,
+   "code": "720",
+   "name": "Mori Gate Gol Chakkar 4 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.664,
+    "lon": 77.224
+   },
+   "confidence": "medium",
+   "reason": "The name references Mori Gate, which matches the neighbourhood in result 0.",
+   "evidence": {
+    "query": "Mori Gate",
+    "match": {
+     "name": "Mori Gate, Sadar Bazar, Old Delhi, City & Sadar, Delhi, Old Delhi, Delhi, 110054, India",
+     "category": "place:neighbourhood",
+     "osm": "node/943749235"
+    }
+   },
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 730,
+   "code": "730",
+   "name": "Rohini Avantika Sector 1 First Floor",
+   "section": "special-drive",
+   "capacity": 50,
+   "point": {
+    "lat": 28.703,
+    "lon": 77.1
+   },
+   "confidence": "medium",
+   "reason": "One shelter on the same site (\"rohini avantika sector 1\") has a DUSIB pin.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 179,
+      "name": "Rohini Avantika Sector 1 Ground Floor",
+      "point": {
+       "lat": 28.703,
+       "lon": 77.1
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "north-west-delhi"
+  },
+  {
+   "nsid": 731,
+   "code": "731",
+   "name": "Rohini Avantika Sector 1 Second Floor",
+   "section": "special-drive",
+   "capacity": 50,
+   "point": {
+    "lat": 28.703,
+    "lon": 77.1
+   },
+   "confidence": "medium",
+   "reason": "One shelter on the same site (\"rohini avantika sector 1\") has a DUSIB pin.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 179,
+      "name": "Rohini Avantika Sector 1 Ground Floor",
+      "point": {
+       "lat": 28.703,
+       "lon": 77.1
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "north-west-delhi"
+  },
+  {
+   "nsid": 732,
+   "code": "732",
+   "name": "Rohini Avantika Sector 1 Third Floor",
+   "section": "special-drive",
+   "capacity": 50,
+   "point": {
+    "lat": 28.703,
+    "lon": 77.1
+   },
+   "confidence": "medium",
+   "reason": "One shelter on the same site (\"rohini avantika sector 1\") has a DUSIB pin.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 179,
+      "name": "Rohini Avantika Sector 1 Ground Floor",
+      "point": {
+       "lat": 28.703,
+       "lon": 77.1
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "north-west-delhi"
+  },
+  {
+   "nsid": 733,
+   "code": "733",
+   "name": "Sector-22 Rohini First Floor",
+   "section": "special-drive",
+   "capacity": 50,
+   "point": {
+    "lat": 28.714,
+    "lon": 77.061
+   },
+   "confidence": "medium",
+   "reason": "One shelter on the same site (\"sector 22 rohini\") has a DUSIB pin.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 193,
+      "name": "Sector-22 Rohini Ground Floor",
+      "point": {
+       "lat": 28.714,
+       "lon": 77.061
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "outer-north-delhi"
+  },
+  {
+   "nsid": 734,
+   "code": "734",
+   "name": "Sector-22 Rohini Second Floor",
+   "section": "special-drive",
+   "capacity": 50,
+   "point": {
+    "lat": 28.714,
+    "lon": 77.061
+   },
+   "confidence": "medium",
+   "reason": "One shelter on the same site (\"sector 22 rohini\") has a DUSIB pin.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 193,
+      "name": "Sector-22 Rohini Ground Floor",
+      "point": {
+       "lat": 28.714,
+       "lon": 77.061
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "outer-north-delhi"
+  },
+  {
+   "nsid": 735,
+   "code": "735",
+   "name": "Sector-22 Rohini Third Floor",
+   "section": "special-drive",
+   "capacity": 50,
+   "point": {
+    "lat": 28.714,
+    "lon": 77.061
+   },
+   "confidence": "medium",
+   "reason": "One shelter on the same site (\"sector 22 rohini\") has a DUSIB pin.",
+   "evidence": {
+    "siblings": [
+     {
+      "nsid": 193,
+      "name": "Sector-22 Rohini Ground Floor",
+      "point": {
+       "lat": 28.714,
+       "lon": 77.061
+      }
+     }
+    ]
+   },
+   "method": "sibling",
+   "district": "outer-north-delhi"
+  },
+  {
+   "nsid": 740,
+   "code": "740",
+   "name": "Okhla Mandi-3 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.558,
+    "lon": 77.263
+   },
+   "confidence": "medium",
+   "reason": "The shelter name references Okhla Mandi, and result 0 is Okhla Sabzi Mandi on the same street, matching the landmark exactly.",
+   "evidence": {
+    "query": "Okhla Mandi",
+    "match": {
+     "name": "Okhla Sabzi Mandi, Captain Gaur Marg, Okhla, Central, Delhi, South East Delhi, Delhi, 110020, India",
+     "category": "highway:bus_stop",
+     "osm": "node/5511370166"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 748,
+   "code": "748",
+   "name": "IHBAS Mental Hospital-2 near GTB Hospital (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.686,
+    "lon": 77.307
+   },
+   "confidence": "medium",
+   "reason": "Result 0 is Guru Teg Bahadur Hospital, which is the same as GTB Hospital referenced in the shelter name.",
+   "evidence": {
+    "query": "GTB Hospital",
+    "match": {
+     "name": "Guru Teg Bahadur Hospital, GTB Hospital, G.T.B Road, Shahdara, Dilshad Garden, Shahdara North, Delhi, North East Delhi, Delhi, 110095, India",
+     "category": "healthcare:hospital",
+     "osm": "way/479716409"
+    }
+   },
+   "district": "north-east-delhi"
+  },
+  {
+   "nsid": 754,
+   "code": "754",
+   "name": "Keshav Puram near Britannia Chowk (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.684,
+    "lon": 77.133
+   },
+   "confidence": "medium",
+   "reason": "The result is Britannia Chowk, which is explicitly named in the shelter's location description.",
+   "evidence": {
+    "query": "Britannia Chowk",
+    "match": {
+     "name": "Britannia Chowk, Guru Harkishan Marg, Pitampura, Keshavpuram, Delhi, Central North Delhi, Delhi, 110034, India",
+     "category": "junction:yes",
+     "osm": "node/4472291593"
+    }
+   },
+   "district": "central-north-delhi"
+  },
+  {
+   "nsid": 755,
+   "code": "755",
+   "name": "Britannia Chowk near NS 226 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.684,
+    "lon": 77.133
+   },
+   "confidence": "medium",
+   "reason": "The result is Britannia Chowk itself, matching the shelter name exactly.",
+   "evidence": {
+    "query": "Britannia Chowk",
+    "match": {
+     "name": "Britannia Chowk, Guru Harkishan Marg, Pitampura, Keshavpuram, Delhi, Central North Delhi, Delhi, 110034, India",
+     "category": "junction:yes",
+     "osm": "node/4472291593"
+    }
+   },
+   "district": "central-north-delhi"
+  },
+  {
+   "nsid": 758,
+   "code": "758",
+   "name": "Sarai Basti Ground Floor",
+   "section": "temporary",
+   "capacity": 40,
+   "method": "map-search",
+   "point": {
+    "lat": 28.669,
+    "lon": 77.176
+   },
+   "confidence": "medium",
+   "reason": "The result is explicitly at Sarai Basti, matching the shelter's name.",
+   "evidence": {
+    "query": "Sarai Basti",
+    "match": {
+     "name": "Sarai Basti, Rohtak Road, Anand Parbat, City & Sadar, Delhi, Old Delhi, Delhi, 110005, India",
+     "category": "highway:bus_stop",
+     "osm": "node/13270043791"
+    }
+   },
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 761,
+   "code": "761",
+   "name": "Gulabi Bagh 1 near Pratap Nagar Metro Station (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.666,
+    "lon": 77.199
+   },
+   "confidence": "medium",
+   "reason": "Result 0 is the Pratap Nagar Metro Station mentioned in the shelter location.",
+   "evidence": {
+    "query": "Pratap Nagar Metro Station, Delhi",
+    "match": {
+     "name": "Pratap Nagar Metro Station, Vir Banda Bairagi Marg, Sadar Bazar, Sarai Rohilla, City & Sadar, Delhi, Old Delhi, Delhi, 110035, India",
+     "category": "building:transportation",
+     "osm": "way/637896301"
+    }
+   },
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 762,
+   "code": "762",
+   "name": "Gulabi Bagh 2 near Pratap Nagar Metro Station (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.666,
+    "lon": 77.199
+   },
+   "confidence": "medium",
+   "reason": "The result is explicitly Pratap Nagar Metro Station, matching the named landmark in the shelter name.",
+   "evidence": {
+    "query": "Pratap Nagar Metro Station, Delhi",
+    "match": {
+     "name": "Pratap Nagar Metro Station, Vir Banda Bairagi Marg, Sadar Bazar, Sarai Rohilla, City & Sadar, Delhi, Old Delhi, Delhi, 110035, India",
+     "category": "building:transportation",
+     "osm": "way/637896301"
+    }
+   },
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 763,
+   "code": "763",
+   "name": "Mori Gate Gole Chakar 5 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.664,
+    "lon": 77.224
+   },
+   "confidence": "medium",
+   "reason": "The shelter name contains 'Mori Gate' and result 0 is explicitly located at Mori Gate in Sadar Bazar.",
+   "evidence": {
+    "query": "Mori Gate",
+    "match": {
+     "name": "Mori Gate, Sadar Bazar, Old Delhi, City & Sadar, Delhi, Old Delhi, Delhi, 110054, India",
+     "category": "place:neighbourhood",
+     "osm": "node/943749235"
+    }
+   },
+   "district": "old-delhi"
+  },
+  {
+   "nsid": 775,
+   "code": "775",
+   "name": "IHBAS Mental Hospital-3 near GTB Hospital (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.686,
+    "lon": 77.307
+   },
+   "confidence": "medium",
+   "reason": "Result 0 is GTB Hospital, matching the named landmark in the shelter's title.",
+   "evidence": {
+    "query": "GTB Hospital, Dilshad Garden",
+    "match": {
+     "name": "Guru Teg Bahadur Hospital, GTB Hospital, Tahirpur Road, Shahdara, Dilshad Garden, Shahdara North, Delhi, North East Delhi, Delhi, 110095, India",
+     "category": "healthcare:hospital",
+     "osm": "way/479716409"
+    }
+   },
+   "district": "north-east-delhi"
+  },
+  {
+   "nsid": 779,
+   "code": "779",
+   "name": "Shivaji Park-2 near Metro Station (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.682,
+    "lon": 77.286
+   },
+   "confidence": "medium",
+   "reason": "Result 1 is explicitly a park named Shivaji Park, matching the shelter name exactly.",
+   "evidence": {
+    "query": "Shivaji Park",
+    "match": {
+     "name": "Shivaji Park, Shahdara, Babarpur, Shahdara North, Delhi, North East Delhi, Delhi, 110031, India",
+     "category": "leisure:park",
+     "osm": "way/675422001"
+    }
+   },
+   "district": "north-east-delhi"
+  },
+  {
+   "nsid": 783,
+   "code": "783",
+   "name": "Sarai Kale Khan Parking Side - 3 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.585,
+    "lon": 77.259
+   },
+   "confidence": "medium",
+   "reason": "The shelter name references Sarai Kale Khan Parking, and result 0 is the Sarai Kale Khan ISBT bus station, which is the landmark area at that location.",
+   "evidence": {
+    "query": "Sarai Kale Khan ISBT",
+    "match": {
+     "name": "Sarai Kale Khan ISBT, Mahatma Gandhi Marg, Vidyut Vihar, Lajpat Nagar, Central, Delhi, South East Delhi, Delhi, 110124, India",
+     "category": "amenity:bus_station",
+     "osm": "way/80439683"
+    }
+   },
+   "district": "south-east-delhi"
+  },
+  {
+   "nsid": 792,
+   "code": "792",
+   "name": "AIIMS Gate No.9 Opposite Safdarjung Hospital sports injury centre-10 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.567,
+    "lon": 77.205
+   },
+   "confidence": "medium",
+   "reason": "Result 0 is Safdarjung Hospital, the landmark explicitly named in the shelter name.",
+   "evidence": {
+    "query": "Safdarjung Hospital",
+    "match": {
+     "name": "Safdarjung Hospital, AIIMS Flyover, Kidwai Nagar, New Delhi, Delhi, 110029, India",
+     "category": "amenity:hospital",
+     "osm": "way/454523330"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 819,
+   "code": "819",
+   "name": "Lady Hardinge Hospital near Gate No.1 (Tent-1) (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.634,
+    "lon": 77.213
+   },
+   "confidence": "medium",
+   "reason": "The result is Lady Hardinge Medical College & Associated Hospitals, which corresponds to Lady Hardinge Hospital, a clearly matching landmark.",
+   "evidence": {
+    "query": "Lady Hardinge Hospital",
+    "match": {
+     "name": "Lady Hardinge Medical College & Associated Hospitals, Shaheed Bhagat Singh Marg, Palika Niketan, DIZ Area, New Delhi, Delhi, 110001, India",
+     "category": "amenity:hospital",
+     "osm": "node/7138534287"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 820,
+   "code": "820",
+   "name": "Lady Hardinge Hospital near Gate No.1 (Tent-2) (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.634,
+    "lon": 77.213
+   },
+   "confidence": "medium",
+   "reason": "The result is Lady Hardinge Medical College & Associated Hospitals, which corresponds to Lady Hardinge Hospital, a clearly matching landmark.",
+   "evidence": {
+    "query": "Lady Hardinge Hospital",
+    "match": {
+     "name": "Lady Hardinge Medical College & Associated Hospitals, Shaheed Bhagat Singh Marg, Palika Niketan, DIZ Area, New Delhi, Delhi, 110001, India",
+     "category": "amenity:hospital",
+     "osm": "node/7138534287"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 821,
+   "code": "821",
+   "name": "Lady Hardinge Hospital near Gate No.1 (Tent-3) (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.634,
+    "lon": 77.213
+   },
+   "confidence": "medium",
+   "reason": "The result is Lady Hardinge Medical College & Associated Hospitals, which corresponds to Lady Hardinge Hospital, a clearly matching landmark.",
+   "evidence": {
+    "query": "Lady Hardinge Hospital",
+    "match": {
+     "name": "Lady Hardinge Medical College & Associated Hospitals, Shaheed Bhagat Singh Marg, Palika Niketan, DIZ Area, New Delhi, Delhi, 110001, India",
+     "category": "amenity:hospital",
+     "osm": "node/7138534287"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 822,
+   "code": "822",
+   "name": "Lady Hardinge Hospital near Gate No.1 (Tent-4) (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.634,
+    "lon": 77.213
+   },
+   "confidence": "medium",
+   "reason": "The result is Lady Hardinge Medical College & Associated Hospitals, which corresponds to Lady Hardinge Hospital, a clearly matching landmark.",
+   "evidence": {
+    "query": "Lady Hardinge Hospital",
+    "match": {
+     "name": "Lady Hardinge Medical College & Associated Hospitals, Shaheed Bhagat Singh Marg, Palika Niketan, DIZ Area, New Delhi, Delhi, 110001, India",
+     "category": "amenity:hospital",
+     "osm": "node/7138534287"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 823,
+   "code": "823",
+   "name": "Lady Hardinge Hospital near Gate No.1 (Tent-5) (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.634,
+    "lon": 77.213
+   },
+   "confidence": "medium",
+   "reason": "The result is Lady Hardinge Medical College & Associated Hospitals, which corresponds to Lady Hardinge Hospital, a clearly matching landmark.",
+   "evidence": {
+    "query": "Lady Hardinge Hospital",
+    "match": {
+     "name": "Lady Hardinge Medical College & Associated Hospitals, Shaheed Bhagat Singh Marg, Palika Niketan, DIZ Area, New Delhi, Delhi, 110001, India",
+     "category": "amenity:hospital",
+     "osm": "node/7138534287"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 824,
+   "code": "824",
+   "name": "Lady Hardinge Hospital near Gate No.1 (Tent-6) (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.634,
+    "lon": 77.213
+   },
+   "confidence": "medium",
+   "reason": "The result is Lady Hardinge Medical College & Associated Hospitals, which corresponds to Lady Hardinge Hospital, a clearly matching landmark.",
+   "evidence": {
+    "query": "Lady Hardinge Hospital",
+    "match": {
+     "name": "Lady Hardinge Medical College & Associated Hospitals, Shaheed Bhagat Singh Marg, Palika Niketan, DIZ Area, New Delhi, Delhi, 110001, India",
+     "category": "amenity:hospital",
+     "osm": "node/7138534287"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 825,
+   "code": "825",
+   "name": "Lady Hardinge Hospital near Gate No.1 (Tent-7) (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.634,
+    "lon": 77.213
+   },
+   "confidence": "medium",
+   "reason": "The result is Lady Hardinge Medical College & Associated Hospitals, which corresponds to Lady Hardinge Hospital, a clearly matching landmark.",
+   "evidence": {
+    "query": "Lady Hardinge Hospital",
+    "match": {
+     "name": "Lady Hardinge Medical College & Associated Hospitals, Shaheed Bhagat Singh Marg, Palika Niketan, DIZ Area, New Delhi, Delhi, 110001, India",
+     "category": "amenity:hospital",
+     "osm": "node/7138534287"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 826,
+   "code": "826",
+   "name": "Lady Hardinge Hospital near Gate No.1 (Tent-8) (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.634,
+    "lon": 77.213
+   },
+   "confidence": "medium",
+   "reason": "The result is Lady Hardinge Medical College & Associated Hospitals, which corresponds to Lady Hardinge Hospital, a clearly matching landmark.",
+   "evidence": {
+    "query": "Lady Hardinge Hospital",
+    "match": {
+     "name": "Lady Hardinge Medical College & Associated Hospitals, Shaheed Bhagat Singh Marg, Palika Niketan, DIZ Area, New Delhi, Delhi, 110001, India",
+     "category": "amenity:hospital",
+     "osm": "node/7138534287"
+    }
+   },
+   "district": "new-delhi"
+  },
+  {
+   "nsid": 840,
+   "code": "840",
+   "name": "Green Park Community Hall MCD",
+   "section": "summer",
+   "capacity": 50,
+   "method": "map-search",
+   "point": {
+    "lat": 28.558,
+    "lon": 77.207
+   },
+   "confidence": "medium",
+   "reason": "The result is for Green Park, the area named in the shelter, but it is a railway station rather than the community hall or park itself.",
+   "evidence": {
+    "query": "Green Park, South Delhi",
+    "match": {
+     "name": "Green Park, Aurobindo Marg, Kidwai Nagar, South, Delhi, South Delhi, Delhi, 110023, India",
+     "category": "railway:station",
+     "osm": "node/7018316585"
+    }
+   },
+   "district": "south-delhi"
+  },
+  {
+   "nsid": 844,
+   "code": "844",
+   "name": "Primary Co. Ed School Humayunpur School MCD",
+   "section": "summer",
+   "capacity": 25,
+   "method": "map-search",
+   "point": {
+    "lat": 28.561,
+    "lon": 77.194
+   },
+   "confidence": "medium",
+   "reason": "The shelter name specifies Humayunpur, and the result is the Humayunpur neighbourhood.",
+   "evidence": {
+    "query": "Humayunpur, Delhi",
+    "match": {
+     "name": "Humayunpur, South, Delhi, South Delhi, Delhi, 110029, India",
+     "category": "place:neighbourhood",
+     "osm": "node/10815144106"
+    }
+   },
+   "district": "south-delhi"
+  },
+  {
+   "nsid": 863,
+   "code": "863",
+   "name": "AIIMS Sports Injury 1 (2 Tents)",
+   "section": "tent",
+   "capacity": 20,
+   "method": "map-search",
+   "point": {
+    "lat": 28.567,
+    "lon": 77.208
+   },
+   "confidence": "medium",
+   "reason": "Result 0 clearly matches the AIIMS landmark mentioned in the shelter name.",
+   "evidence": {
+    "query": "AIIMS",
+    "match": {
+     "name": "A.I.I.M.S., Aurobindo Marg, Kidwai Nagar, New Delhi, Delhi, 110023, India",
+     "category": "railway:station",
+     "osm": "node/7018301883"
+    }
+   },
+   "district": "new-delhi"
+  }
+ ],
+ "unresolved": [
+  {
+   "nsid": 194,
+   "code": "194",
+   "name": "Dwarka, Sector-3, Phase-III, Second Floor (Open on 16-03-2021)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 195,
+   "code": "195",
+   "name": "Dwarka, Sector-3, Phase-III, Third Floor (Family) (Open on 16-03-2021)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 196,
+   "code": "196",
+   "name": "Geeta Colony, Ground Floor (Open on 26-11-2020)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 197,
+   "code": "197",
+   "name": "Geeta Colony, Third Floor (Family) (Open on 26-11-2020)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 117,
+   "code": "117",
+   "name": "Raza Bazar, Bangla Sahib",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 258,
+   "code": "258",
+   "name": "Sector 9, Dwarka",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 701,
+   "code": "701",
+   "name": "Dwarka Sector-3 Phase-III Ground Floor",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 702,
+   "code": "702",
+   "name": "Dwarka Sector-3 Phase-III First Floor",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 703,
+   "code": "703",
+   "name": "Geeta Colony First Floor",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 704,
+   "code": "704",
+   "name": "Geeta Colony Second Floor",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 626,
+   "code": "626",
+   "name": "Haj Manzil, Asaf Ali Road (Basement & Ground Floor).",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 628,
+   "code": "628",
+   "name": "Community Hall at Parda Bagh (Ground Floor).",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 507,
+   "code": "507",
+   "name": "Nehru Place DDA Park near Flyover (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 509,
+   "code": "509",
+   "name": "Okhla Mandi-1 opposite Modi Flour Mill (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 539,
+   "code": "539",
+   "name": "Nizamuddin near Flyover Tikona Park-1 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 555,
+   "code": "555",
+   "name": "Old Yamuna Bridge (Iron Brigde) behind NS 98 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 557,
+   "code": "557",
+   "name": "Nizamuddin near Flyover Tikona Park-2 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 581,
+   "code": "581",
+   "name": "Lal Bahadur Shastri Hospital, Khichripur (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 591,
+   "code": "591",
+   "name": "Welcome-1 near Metro Station (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 608,
+   "code": "608",
+   "name": "AIIMS Safdarjung Road Side outside Raj Griha Vishram Sadan, Gate No. 5 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 613,
+   "code": "613",
+   "name": "Sarai Kale Khan Gate No 2 Parking (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 616,
+   "code": "616",
+   "name": "Lalita Park near Flyover DM Office East Pusta Road Geeta Colony (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 619,
+   "code": "619",
+   "name": "AIIMS near Gate No.3 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 620,
+   "code": "620",
+   "name": "AIIMS near Gate No.3 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 621,
+   "code": "621",
+   "name": "AIIMS HANGER 2 (4 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 635,
+   "code": "635",
+   "name": "Munirka Near R.K. Puram SEC.3 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 637,
+   "code": "637",
+   "name": "LNJP Hospital (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 638,
+   "code": "638",
+   "name": "Noida Link Road Mayur Vihar Phase-I (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 640,
+   "code": "640",
+   "name": "Geeta Colony, Shamshan Ghat (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 641,
+   "code": "641",
+   "name": "Ganesh Nagar (1 Tent)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 650,
+   "code": "650",
+   "name": "Parda Bagh (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 652,
+   "code": "652",
+   "name": "Kali Mandir Sector-3 Rohini. (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 653,
+   "code": "653",
+   "name": "Kali Mandir Sector-3 Rohini. (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 655,
+   "code": "655",
+   "name": "D-4 Sultanpuri BVK Courtyard NS-72 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 656,
+   "code": "656",
+   "name": "Ramleela Maidan Jalebi Chowk Sultanpuri Mazra. (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 657,
+   "code": "657",
+   "name": "A Block Sultanpuri Courtyard NS 181 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 661,
+   "code": "661",
+   "name": "Nizamuddin near Flyover Tikona Park-3 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 669,
+   "code": "669",
+   "name": "Nizamuddin near Flyover Tikona Park-4 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 671,
+   "code": "671",
+   "name": "Chatterpur NS 238 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 673,
+   "code": "673",
+   "name": "Kalkaji Mandir 2 near Kalkaji Metro Station (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 674,
+   "code": "674",
+   "name": "Modi Floor Mill-1 near T.C.S under flyover Mathura Road (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 676,
+   "code": "676",
+   "name": "Lodhi Road-1 Footover Bridge Sai Baba Temple (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 679,
+   "code": "679",
+   "name": "Mori Gate Terminal Khoa Mandi near NS 210 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 681,
+   "code": "681",
+   "name": "Asaf Ali Road Opposite Delhi Stock Exchange (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 682,
+   "code": "682",
+   "name": "Mori Gate Gol Chakkar 2 NS 136 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 687,
+   "code": "687",
+   "name": "A B & C Block Mangolpuri (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 693,
+   "code": "693",
+   "name": "Delhi Gate 1 Asaf Ali Road (Stock Exchange) (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 697,
+   "code": "697",
+   "name": "Sant Nagar (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 705,
+   "code": "705",
+   "name": "Bikaji Kama Place Opposite Hayat Hotel (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 706,
+   "code": "706",
+   "name": "R. K. Puram Near Hayat Hotel (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 707,
+   "code": "707",
+   "name": "Old Yamuna Bridge 2 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 709,
+   "code": "709",
+   "name": "Badarpur near Girl School (NTPC) (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 711,
+   "code": "711",
+   "name": "Mayur Vihar Phase-I near Metro Station (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 712,
+   "code": "712",
+   "name": "R.K. Puram Sector 12 near Vasant Vihar (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 713,
+   "code": "713",
+   "name": "Old Yamuna Bridge 3 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 714,
+   "code": "714",
+   "name": "Old Yamuna Bridge 4 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 717,
+   "code": "717",
+   "name": "Holiday Inn Hotel Mayur Vihar (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 722,
+   "code": "722",
+   "name": "Badarpur MCD Toll Plaza near NS 213 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 727,
+   "code": "727",
+   "name": "R.K. Puram Sector 12 near Auxilium Convent School (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 728,
+   "code": "728",
+   "name": "Lodhi Road-2 near Bus Stop Sai Baba Temple (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 739,
+   "code": "739",
+   "name": "Modi Floor Mill-2 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 741,
+   "code": "741",
+   "name": "AIIMS near Yusuf Sarai (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 742,
+   "code": "742",
+   "name": "Lodhi Road-3 near Sai Baba Mandir (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 743,
+   "code": "743",
+   "name": "Nizamuddin near Flyover Tikona Park-5 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 744,
+   "code": "744",
+   "name": "Welcome-4 (2 Tents)",
+   "reason": "The name names no place to search for."
+  },
+  {
+   "nsid": 745,
+   "code": "745",
+   "name": "Chacha Nehru Hospital near Geeta Colony Flyover (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 746,
+   "code": "746",
+   "name": "Chacha Nehru Hospital near Petrol Pump (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 747,
+   "code": "747",
+   "name": "Under DND Flyover Mayur Vihar (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 752,
+   "code": "752",
+   "name": "B Block Mangolpuri (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 759,
+   "code": "759",
+   "name": "Welcome-5 (2 Tents)",
+   "reason": "The name names no place to search for."
+  },
+  {
+   "nsid": 764,
+   "code": "764",
+   "name": "Rohini Sector 5 near Rithala Metro Station (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 765,
+   "code": "765",
+   "name": "Rohini Sector 22 near Amar Vihar Thana (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 771,
+   "code": "771",
+   "name": "Lodhi Road-4 near Sai Baba Mandir (1 Tent)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 773,
+   "code": "773",
+   "name": "AIIMS Gate No.3 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 776,
+   "code": "776",
+   "name": "Welcome-2 (2 Tents)",
+   "reason": "The name names no place to search for."
+  },
+  {
+   "nsid": 777,
+   "code": "777",
+   "name": "Welcome-3 (2 Tents)",
+   "reason": "The name names no place to search for."
+  },
+  {
+   "nsid": 778,
+   "code": "778",
+   "name": "Shivaji Park-1 Metro Station (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 780,
+   "code": "780",
+   "name": "Madipur-2 near Metro Station (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 781,
+   "code": "781",
+   "name": "Madipur-3 near Metro Station (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 785,
+   "code": "785",
+   "name": "Old Hanuman Mandir-1 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 786,
+   "code": "786",
+   "name": "Old Hanuman Mandir-2 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 787,
+   "code": "787",
+   "name": "Old Hanuman Mandir-3 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 788,
+   "code": "788",
+   "name": "GB Pant Hospital-1 near Gate No.9 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 789,
+   "code": "789",
+   "name": "GB Pant Hospital-2 near Gate No.9 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 790,
+   "code": "790",
+   "name": "GB Pant Hospital-3 near Gate No.9 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 791,
+   "code": "791",
+   "name": "GB Pant Hospital-4 near Gate No.9 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 793,
+   "code": "793",
+   "name": "Safdarjung Hospital Opposite Gate No.9 sports injury centre-1 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 794,
+   "code": "794",
+   "name": "Safdarjung Hospital Opposite Gate No.9 sports injury centre-2 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 795,
+   "code": "795",
+   "name": "Safdarjung Hospital Opposite Gate No.9 sports injury centre-3 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 796,
+   "code": "796",
+   "name": "Safdarjung Hospital Opposite Gate No.9 sports injury centre-4 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 797,
+   "code": "797",
+   "name": "Safdarjung Hospital Opposite Gate No.9 sports injury centre-5 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 798,
+   "code": "798",
+   "name": "Safdarjung Hospital Opposite Gate No.9 sports injury centre-6 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 799,
+   "code": "799",
+   "name": "Safdarjung Hospital Opposite Gate No.9 sports injury centre-7 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 800,
+   "code": "800",
+   "name": "Safdarjung Hospital Opposite Gate No.9 sports injury centre-8 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 812,
+   "code": "812",
+   "name": "Safdarjung Hospital Opposite Gate No.9 sports injury centre-9 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 813,
+   "code": "813",
+   "name": "RML Hospital near Gate No.6 (Tent-1) (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 814,
+   "code": "814",
+   "name": "RML Hospital near Gate No.6 (Tent-2) (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 815,
+   "code": "815",
+   "name": "RML Hospital near Gate No.6 (Tent-3) (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 816,
+   "code": "816",
+   "name": "RML Hospital near Gate No.6 (Tent-4) (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 817,
+   "code": "817",
+   "name": "RML Hospital near Gate No.6 (Tent-5) (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 818,
+   "code": "818",
+   "name": "RML Hospital near Gate No.6 (Tent-6) (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 827,
+   "code": "827",
+   "name": "Raja Garden under flyover 3 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 828,
+   "code": "828",
+   "name": "Nehru Place near Bus Stand-1 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 829,
+   "code": "829",
+   "name": "Nehru Place near Bus Stand-2 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 830,
+   "code": "830",
+   "name": "Nehru Place near Bus Stand-3 (1 Tent)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 831,
+   "code": "831",
+   "name": "Subway at AIIMS Safdarjung",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 845,
+   "code": "845",
+   "name": "Safdarjung Sports Injury Centre-11 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 846,
+   "code": "846",
+   "name": "Safdarjung Sports Injury Centre-12 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 847,
+   "code": "847",
+   "name": "Safdarjung Sports Injury Centre-13 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 848,
+   "code": "848",
+   "name": "Safdarjung Sports Injury Centre-14 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 849,
+   "code": "849",
+   "name": "Safdarjung Sports Injury Centre-15 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 850,
+   "code": "850",
+   "name": "Safdarjung Sports Injury Centre-16 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 857,
+   "code": "857",
+   "name": "Welcome - 6 (2 Tents)",
+   "reason": "The name names no place to search for."
+  },
+  {
+   "nsid": 858,
+   "code": "858",
+   "name": "RML Hospital - 7 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 859,
+   "code": "859",
+   "name": "RML Hospital - 8 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 860,
+   "code": "860",
+   "name": "RML Hospital - 9 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 864,
+   "code": "864",
+   "name": "AIIMS Sports Injury 2 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 865,
+   "code": "865",
+   "name": "AIIMS Sports Injury 3 (2 Tents)",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 832,
+   "code": "832",
+   "name": "Kidwai Nagar Community Hall NDMC",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 833,
+   "code": "833",
+   "name": "Laxmi Bai Nagar Community Hall NDMC",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 834,
+   "code": "834",
+   "name": "Moti Bagh Community Hall NDMC",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 835,
+   "code": "835",
+   "name": "Mandir Marg Community Hall NDMC",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 836,
+   "code": "836",
+   "name": "Kaka Nagar Community Hall NDMC",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 837,
+   "code": "837",
+   "name": "Bapu Dham Community Hall NDMC",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 838,
+   "code": "838",
+   "name": "Khan Market Community Hall NDMC",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 839,
+   "code": "839",
+   "name": "Lodhi Road Community Hall NDMC",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 841,
+   "code": "841",
+   "name": "Primary Co. Ed School Green Park School MCD",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 842,
+   "code": "842",
+   "name": "Primary Co. Ed School Arjun Nagar School MCD",
+   "reason": "No map result matched the name."
+  },
+  {
+   "nsid": 843,
+   "code": "843",
+   "name": "Primary Co. Ed School Gautam Nagar School MCD",
+   "reason": "No map result matched the name."
+  }
+ ]
+}

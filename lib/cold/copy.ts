@@ -37,7 +37,7 @@ export const HELPLINES = [
   { id: "emergency", name: "Emergency", phone: "112" },
 ] as const;
 
-const DISTRICT_HI: Record<string, string> = {
+export const DISTRICT_HI: Record<string, string> = {
   "central-delhi": "मध्य दिल्ली", "central-north-delhi": "मध्य उत्तरी दिल्ली", "east-delhi": "पूर्वी दिल्ली",
   "new-delhi": "नई दिल्ली", "north-delhi": "उत्तरी दिल्ली", "north-east-delhi": "उत्तर पूर्वी दिल्ली",
   "north-west-delhi": "उत्तर पश्चिमी दिल्ली", "old-delhi": "पुरानी दिल्ली", "outer-north-delhi": "बाहरी उत्तरी दिल्ली",

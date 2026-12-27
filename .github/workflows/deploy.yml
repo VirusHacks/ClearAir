@@ -1,0 +1,111 @@
+name: Deploy
+
+# Deploys ClearAir to AWS (Mumbai) after the checks pass, with no stored AWS keys:
+# GitHub's OIDC token is exchanged for a short-lived session on the deploy role
+# (infra/github-deploy). The job runs in the "production" environment, so it
+# waits for a required reviewer's approval in GitHub before touching AWS.
+#
+# Same steps as a manual deploy (cloud/README.md): plan every stack, then apply
+# Data → App → Web. A plan that would remove or replace a resource stops the run
+# unless "allow_replacements" is set on a manual run.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      allow_replacements:
+        description: Apply even if a change set removes or replaces a resource
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm ci
+        working-directory: cloud
+      - run: npm run typecheck
+        working-directory: cloud
+      - run: npm test
+        working-directory: cloud
+
+  deploy:
+    name: Deploy to production
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STAGE: prod
+      AWS_REGION: ap-south-1
+      # CloudFormation applies changes as this role; the deploy role may only hand it over.
+      CLEARAIR_CFN_ROLE_ARN: ${{ secrets.CLEARAIR_CFN_ROLE_ARN }}
+      AEROSCOPE_ALARM_EMAIL: ${{ secrets.AEROSCOPE_ALARM_EMAIL }}
+      CLEARAIR_ALERT_FROM_EMAIL: ${{ secrets.CLEARAIR_ALERT_FROM_EMAIL }}
+      ALLOW_REPLACEMENTS: ${{ inputs.allow_replacements && '1' || '' }}
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+          role-session-name: clearair-deploy-${{ github.run_id }}
+
+      - name: Plan (builds the website once, creates change sets)
+        run: bash scripts/deploy.sh 2>&1 | tee plan.log
+      - name: Stop on removals or replacements
+        run: |
+          if grep -q "REMOVE or REPLACE" plan.log && [ -z "$ALLOW_REPLACEMENTS" ]; then
+            echo "::error::A change set removes or replaces a resource. Review the plan, then rerun manually with allow_replacements."
+            exit 1
+          fi
+
+      # Each stack is applied only if its plan had changes; App and Web are re-planned
+      # after the stack before them so they see its new outputs.
+      - name: Apply Data
+        run: if [ -f cdk.out/.changesets/ClearAir-prod-Data ]; then bash scripts/deploy.sh --execute Data; else echo "Data unchanged"; fi
+      - name: Apply App
+        run: |
+          SKIP_WEB_BUILD=1 bash scripts/deploy.sh > /dev/null
+          if [ -f cdk.out/.changesets/ClearAir-prod-App ]; then bash scripts/deploy.sh --execute App; else echo "App unchanged"; fi
+      - name: Apply Web
+        run: |
+          SKIP_WEB_BUILD=1 bash scripts/deploy.sh > /dev/null
+          if [ -f cdk.out/.changesets/ClearAir-prod-Web ]; then bash scripts/deploy.sh --execute Web; else echo "Web unchanged"; fi
+
+      - name: Health check
+        run: |
+          API="$(aws cloudformation describe-stacks --stack-name ClearAir-prod-App --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)"
+          curl -fsS "${API%/}/v1/health" | head -c 400; echo
+      - name: Notification channels
+        run: bash scripts/notifications-check.sh || echo "::warning::A notification channel is not ready (see above)."

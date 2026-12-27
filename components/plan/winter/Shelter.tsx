@@ -23,6 +23,7 @@ import { roundPoint } from "@/lib/plan/places";
 import { useWinter } from "@/store/winter";
 import type { Controls } from "../TripControls";
 import { StreetPreview } from "../StreetPreview";
+import { Listen } from "../Listen";
 import { districtAt } from "@/lib/cold/districts";
 
 const WHATSAPP = `https://wa.me/${HELPLINES.find((h) => h.id === "dusib-whatsapp")!.whatsapp}`;
@@ -34,7 +35,7 @@ export function ShelterResults({ nav, unavailable = true }: { nav?: Controls["na
   const t = winterCopy(w.lang);
   const a = w.answer;
   if (!a) return null;
-  const kind = w.area?.kind === "location" ? "location" : "district";
+  const kind = w.area?.kind === "location" ? "location" : w.area?.kind === "place" ? "place" : "district";
   const missing = !a.shelters.length && a.sheltersAgeHours === null;
   return (
     <>
@@ -134,11 +135,12 @@ export function ShelterResults({ nav, unavailable = true }: { nav?: Controls["na
 type Locating = "idle" | "waiting" | "denied" | "timeout" | "outside";
 
 /** Find a shelter: the helpline first, then where to look, then places. Nothing is stored. */
-export function Shelter({ nav, unavailable, now }: Pick<Controls, "nav"> & { unavailable: boolean; now: string }) {
+/** `ask` is the Ask ClearAir panel, shown while the person is choosing where to look. */
+export function Shelter({ nav, unavailable, now, ask }: Pick<Controls, "nav"> & { unavailable: boolean; now: string; ask?: React.ReactNode }) {
   const w = useWinter();
   const t = winterCopy(w.lang);
   const e = t.entry;
-  const chosen = w.area?.kind === "location" || w.area?.kind === "district";
+  const chosen = w.area?.kind === "location" || w.area?.kind === "district" || w.area?.kind === "place";
   const [choosing, setChoosing] = useState(!chosen);
   const [locating, setLocating] = useState<Locating>("idle");
   const [query, setQuery] = useState("");
@@ -191,7 +193,15 @@ export function Shelter({ nav, unavailable, now }: Pick<Controls, "nav"> & { una
   const cold = chosen && !choosing && a?.cold;
   const age = cold ? forecastAge(cold.issuedAt, now || a!.generatedAt) : null;
   const title =
-    !chosen || choosing ? e.find : w.area?.kind === "location" ? t.nearYou : district ? t.districtName(district) : e.find;
+    !chosen || choosing
+      ? e.find
+      : w.area?.kind === "location"
+        ? t.nearYou
+        : w.area?.kind === "place"
+          ? e.around(w.area.name)
+          : district
+            ? t.districtName(district)
+            : e.find;
   const locationNote = {
     idle: t.locationNote,
     waiting: t.locationNote,
@@ -241,8 +251,10 @@ export function Shelter({ nav, unavailable, now }: Pick<Controls, "nav"> & { una
           {cold.feelsLikeC !== null && " · " + t.feels(cold.feelsLikeC)} · {t.forecastNote(age)}
         </p>
       )}
+      {cold && age !== null && district && <Listen request={{ kind: "cold", district: district.id }} lang={w.lang} fixture={a?.test?.fixture} />}
       {chosen && !choosing && a && (!cold || age === null) && <p className="ca-note">{COLD_TEXT.level("unknown", w.lang)}</p>}
 
+      {(!chosen || choosing) && ask}
       {(!chosen || choosing) && (
         <section className="ca-area-picker" aria-labelledby="ca-where">
           <h2 id="ca-where">{e.where}</h2>

@@ -1,6 +1,8 @@
 import type { GeoPoint } from "../../types/api";
 import type { CityPin } from "./city-places";
 import { distanceKm } from "../geo";
+import type { ExploreFilter } from "./directions";
+export { distanceLabel, relativeDirection, type ExploreFilter } from "./directions";
 
 export function nearby(at: GeoPoint, pins: readonly CityPin[]) {
   return pins.map(spot => ({
@@ -9,9 +11,6 @@ export function nearby(at: GeoPoint, pins: readonly CityPin[]) {
   })).sort((a,b) => a.metres - b.metres);
 }
 
-export function distanceLabel(m: number) {
-  return m < 25 ? "<25 m" : m < 995 ? Math.round(m / 10) * 10 + " m" : (m / 1000).toFixed(1) + " km";
-}
 
 export function departure(leaveAt: string | null, now: number) {
   if (!leaveAt) return null;
@@ -19,12 +18,6 @@ export function departure(leaveAt: string | null, now: number) {
   return delta > -60000 && delta <= 600000 ? Math.max(0, Math.ceil(delta / 60000)) : null;
 }
 
-export function relativeDirection(bearing: number, heading: number, lang: "en" | "hi") {
-  const sector = Math.round(((bearing - heading + 720) % 360) / 45) % 8;
-  return (lang === "hi"
-    ? ["आगे", "आगे दाएँ", "दाएँ", "पीछे दाएँ", "पीछे", "पीछे बाएँ", "बाएँ", "आगे बाएँ"]
-    : ["ahead", "ahead right", "right", "behind right", "behind", "behind left", "left", "ahead left"])[sector];
-}
 
 export function placeLabel(spot: CityPin, lang: "en" | "hi") {
   const names = {
@@ -36,7 +29,6 @@ export function placeLabel(spot: CityPin, lang: "en" | "hi") {
 }
 
 export type NearbyRow = ReturnType<typeof nearby>[number];
-export type ExploreFilter = "explore" | "parks" | "sights" | "transit" | "shelters";
 export function discoveryRows(rows: NearbyRow[], filter: ExploreFilter) {
   const seen = new Set<string>();
   const unique = rows.filter(({spot}) => {

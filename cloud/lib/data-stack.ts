@@ -74,7 +74,11 @@ export class DataStack extends Stack {
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
       // Keep the free-tier footprint tiny: ~48 small JSON files a day, kept 30 days.
-      lifecycleRules: [{ id: "expire-snapshots", prefix: "snapshots/", expiration: Duration.days(30) }],
+      lifecycleRules: [
+        { id: "expire-snapshots", prefix: "snapshots/", expiration: Duration.days(30) },
+        // Spoken warnings (recordings of ClearAir's own sentences): re-recorded after a week.
+        { id: "expire-speech", prefix: "speech/", expiration: Duration.days(7) },
+      ],
       removalPolicy: RemovalPolicy.RETAIN,
     });
 

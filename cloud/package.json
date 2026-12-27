@@ -12,9 +12,12 @@
     "synth": "cdk synth --quiet",
     "dev": "tsx scripts/dev-server.ts",
     "deploy:plan": "bash scripts/deploy.sh",
-    "deploy:execute": "bash scripts/deploy.sh --execute"
+    "deploy:execute": "bash scripts/deploy.sh --execute",
+    "notifications:check": "bash scripts/notifications-check.sh"
   },
   "dependencies": {
+    "@anthropic-ai/bedrock-sdk": "^1.4.2",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@aws-crypto/sha256-js": "^5.2.0",
     "@aws-sdk/client-dynamodb": "^3.1149.0",
     "@aws-sdk/client-eventbridge": "^3.1149.0",

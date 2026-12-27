@@ -18,6 +18,14 @@ Only manually chosen pins rounded to three decimals can be handed off. Watch loc
 
 Opening the app and watchOS background refreshes update a rolling four-week reminder schedule. When the answer will be under an hour old at delivery, the next notification includes the headline and first action. Otherwise the notification asks you to open the app for a fresh answer. Background refresh timing is controlled by watchOS. Open the app again within four weeks to replenish the schedule if background refresh is unavailable. There is no server push.
 
+## Ask ClearAir
+
+**Ask ClearAir** on the Home page opens a text field. Tapping it opens watchOS dictation (or Scribble), in Hindi or English. The watch sends the text to `POST /v1/ask`, the same service as the website, and shows the reply with a **Play answer** button; the spoken answer also plays once by itself. It works without signing in.
+
+- The watch never records audio. Apple's dictation turns speech into text before ClearAir sees it.
+- The location goes only when the watch has a fix inside Delhi, rounded to 3 decimals (about 100 m), and only for this question. The trip's saved pins are never used as "where you are".
+- Errors say what happened: a question the server couldn't use, AI unavailable (with **Call 14461**), too many questions, or no connection.
+
 ## Cold check-in
 
 The Home page shows the cold where you are, from `/v1/winter`. On a trip in the cold, the watch counts minutes outdoors and suggests warming up after 20 minutes, at most every 30 minutes.
@@ -34,7 +42,7 @@ The Home page shows the cold where you are, from `/v1/winter`. On a trip in the 
 - Motion and HealthKit are optional, and **Send help** works without them.
 - Fall detection is wired but off: set `ClearAirFallDetection` to true in `Config/AeroscopeWatch-Info.plist` only after Apple grants `com.apple.developer.health.fall-detection`.
 - The keychain needs a signed build. For the simulator, build with `CODE_SIGN_IDENTITY=-`, or the sign-in token is lost on relaunch.
-- Debug-only launch arguments for capture: `-ClearAirPage home|trip|settings`, `-ClearAirCheckIn still|manual|ok`, `-ClearAirNudge`.
+- Debug-only launch arguments for capture: `-ClearAirPage home|trip|settings`, `-ClearAirCheckIn still|manual|ok`, `-ClearAirNudge`, `-ClearAirAsk "question"`.
 
 ## Checks
 

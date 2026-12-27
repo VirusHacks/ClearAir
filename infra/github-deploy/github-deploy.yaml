@@ -1,0 +1,136 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  ClearAir: lets GitHub Actions deploy ClearAir without stored AWS keys. GitHub
+  proves which repository and environment is running (OIDC); AWS gives that run
+  short-lived credentials for the deploy role. Create once with
+  infra/github-deploy/setup.sh. Changes nothing in the ClearAir stacks themselves.
+
+Parameters:
+  Repository:
+    Type: String
+    Default: VirusHacks/ClearAir
+    Description: owner/name of the only GitHub repository that may deploy
+  Environment:
+    Type: String
+    Default: production
+    Description: GitHub environment the deploy job runs in (add required reviewers to it in GitHub)
+  Stage:
+    Type: String
+    Default: prod
+  CreateOidcProvider:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: false if the account already has the token.actions.githubusercontent.com provider
+
+Conditions:
+  MakeProvider: !Equals [!Ref CreateOidcProvider, "true"]
+
+Resources:
+  GitHubOidc:
+    Type: AWS::IAM::OIDCProvider
+    Condition: MakeProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  # What GitHub runs as. It can plan and execute change sets on ClearAir-<stage>-*
+  # stacks and upload their bundles, and nothing else: CloudFormation itself makes
+  # the changes, using the execution role below.
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub clearair-${Stage}-github-deploy
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # Only jobs in this repository's protected environment: not forks, not other branches' jobs.
+                token.actions.githubusercontent.com:sub: !Sub repo:${Repository}:environment:${Environment}
+      Policies:
+        - PolicyName: deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ChangeSetsOnClearAirStacks
+                Effect: Allow
+                Action:
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DeleteChangeSet
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:GetTemplateSummary
+                Resource: !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/ClearAir-${Stage}-*/*
+              - Sid: ReadOnlyCloudFormation
+                Effect: Allow
+                Action: [cloudformation:ValidateTemplate, cloudformation:ListStacks]
+                Resource: "*"
+              - Sid: HandChangesToCloudFormation
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt ExecutionRole.Arn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: cloudformation.amazonaws.com
+              - Sid: UploadBundlesAndWebAssets
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource:
+                  - !Sub arn:${AWS::Partition}:s3:::clearair-assets-${AWS::AccountId}-${AWS::Region}/*
+                  - !Sub arn:${AWS::Partition}:s3:::clearair-web-${Stage}-${AWS::AccountId}/*
+              - Sid: ListThoseBuckets
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource:
+                  - !Sub arn:${AWS::Partition}:s3:::clearair-assets-${AWS::AccountId}-${AWS::Region}
+                  - !Sub arn:${AWS::Partition}:s3:::clearair-web-${Stage}-${AWS::AccountId}
+              # Read-only checks deploy.sh prints (keys present? who gets notifications?). Never the key values.
+              - Sid: PreflightChecks
+                Effect: Allow
+                Action:
+                  - ssm:DescribeParameters
+                  - sesv2:GetAccount
+                  - sesv2:GetEmailIdentity
+                  - sns:GetTopicAttributes
+                  - sns:ListSubscriptionsByTopic
+                  - sns:GetPlatformApplicationAttributes
+                Resource: "*"
+
+  # What CloudFormation runs as while applying a reviewed change set: it creates
+  # the functions, tables, roles and APIs in the ClearAir templates. Only
+  # CloudFormation can assume it, and only the deploy role (or you) can hand it over.
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub clearair-${Stage}-cfn-exec
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudformation.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      # The same choice CDK bootstrap makes: the templates create IAM roles, Lambda,
+      # DynamoDB, Cognito, API Gateway, AppSync, EventBridge, SQS, SNS, S3, CloudWatch
+      # and Amazon Location resources. The guard is who may use the role, above.
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AdministratorAccess
+
+Outputs:
+  DeployRoleArn:
+    Description: Put this in the GitHub secret AWS_DEPLOY_ROLE_ARN
+    Value: !GetAtt DeployRole.Arn
+  ExecutionRoleArn:
+    Description: Put this in the GitHub secret CLEARAIR_CFN_ROLE_ARN
+    Value: !GetAtt ExecutionRole.Arn

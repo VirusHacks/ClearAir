@@ -19,6 +19,7 @@ import { DISTRICTS } from "@/lib/cold/districts";
 import { winterCopy } from "@/lib/cold/copy";
 import { useWinter } from "@/store/winter";
 import { Home, Me } from "./Home";
+import { Ask } from "./Ask";
 import { Brand, Start } from "./Start";
 import { Shelter } from "./winter/Shelter";
 import { CityOverview } from "./winter/CityOverview";
@@ -302,7 +303,7 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
               {tab === "start" ? (
                 <Start {...tools} />
               ) : tab === "shelter" ? (
-                <Shelter nav={nav} unavailable={unavailable} now={p.now} />
+                <Shelter nav={nav} unavailable={unavailable} now={p.now} ask={<Ask p={p} nav={nav} />} />
               ) : tab === "home" || tab === "trips" ? (
                 // "trips" survives only in old history entries; Trip now holds saved and recent places.
                 <Home {...tools} />

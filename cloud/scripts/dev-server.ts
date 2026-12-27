@@ -18,7 +18,7 @@ import { devFixture } from "../../lib/plan/dev-fixture";
 import { tripResponse } from "../../lib/plan/handler";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import sheltersFile from "../../data/delhi-shelter-locations.json";
+import { SHELTER_LOCATIONS } from "../../lib/cold/shelter-locations";
 import { createShelterLoader } from "../../lib/cold/shelter-loader";
 import { winterFixture } from "../../lib/cold/dev-fixture";
 import { cityWinterResponse, sheltersResponse, winterResponse } from "../../lib/cold/handler";
@@ -29,6 +29,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { alertRoutes } from "../functions/app/alerts";
+import { askRoutes } from "../functions/app/ask";
 import { type AppContext, configFromEnv, defaultIds } from "../functions/app/context";
 import { type ApiRequest, compile, dispatch } from "../functions/app/http";
 import { publicRoutes } from "../functions/app/public";
@@ -104,7 +105,7 @@ const sheltersLoader = createShelterLoader({
   read: async () => JSON.parse(await readFile(SHELTER_CACHE, "utf8")),
   write: async (d) => { await mkdir(dirname(SHELTER_CACHE), { recursive: true }); await writeFile(SHELTER_CACHE, JSON.stringify(d)); },
   fetchFn: fetch,
-  locations: sheltersFile.locations as unknown as Parameters<typeof createShelterLoader>[0]["locations"],
+  locations: SHELTER_LOCATIONS,
 });
 
 const watchSessions = new Map<string, string>();
@@ -130,7 +131,7 @@ const ctx: AppContext = {
   fallbackRouting: (city, aqi) => new ZoneGraphRoutingProvider(city, aqi),
   ...defaultIds,
 };
-const routes = compile([...publicRoutes, ...tripRoutes, ...alertRoutes, ...routeRoutes, ...settingsRoutes]);
+const routes = compile([...publicRoutes, ...askRoutes, ...tripRoutes, ...alertRoutes, ...routeRoutes, ...settingsRoutes]);
 
 function userFrom(token: string | undefined) {
   const raw = token?.replace(/^Bearer\s+/i, "") ?? "";

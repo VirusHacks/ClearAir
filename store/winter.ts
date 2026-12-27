@@ -12,8 +12,11 @@ import type { WinterAnswer } from "../lib/cold/handler";
 import { districtPoint, winterQuery } from "../lib/cold/winter-ui";
 import type { GeoPoint } from "../types/api";
 
-/** "location" is a fix the person shared; "trip" is a trip's start, which may be anywhere. */
-export type WinterArea = { kind: "location" } | { kind: "trip" } | { kind: "district"; id: string };
+/**
+ * "location" is a fix the person shared; "trip" is a trip's start, which may be anywhere;
+ * "place" is a named place Ask ClearAir found (a landmark, metro station or district).
+ */
+export type WinterArea = { kind: "location" } | { kind: "trip" } | { kind: "district"; id: string } | { kind: "place"; name: string };
 
 interface Winter {
   lang: Lang;
@@ -26,6 +29,7 @@ interface Winter {
   loadAt(point: GeoPoint): Promise<void>;
   loadTripStart(point: GeoPoint): Promise<void>;
   loadDistrict(id: string): Promise<void>;
+  loadPlace(point: GeoPoint, name: string): Promise<void>;
   retry(): Promise<void>;
   clear(): void;
 }
@@ -72,6 +76,10 @@ export const useWinter = create<Winter>()(
         loadDistrict: (id) => {
           lastPoint = districtPoint(id);
           return load(lastPoint, { kind: "district", id });
+        },
+        loadPlace: (point, name) => {
+          lastPoint = point;
+          return load(point, { kind: "place", name });
         },
         retry: async () => {
           const { area } = get();

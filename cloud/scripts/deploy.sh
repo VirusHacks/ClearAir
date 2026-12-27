@@ -82,9 +82,24 @@ fi
 
 sync_web_assets
 
+# Ask ClearAir reads its provider keys from SSM (cloud/README.md). Read-only check: without them every question is "unavailable".
+# Names only (describe-parameters never returns values).
+ASK_FOUND="$(aws_ ssm describe-parameters --parameter-filters "Key=Name,Values=/clearair/$STAGE/sarvam-api-key,/clearair/$STAGE/gemini-api-key" --query 'Parameters[].Name' --output text 2>/dev/null || echo "?")"
+ASK_MISSING=""
+for k in sarvam-api-key gemini-api-key; do [[ "$ASK_FOUND" == *"/clearair/$STAGE/$k"* ]] || ASK_MISSING+=" /clearair/$STAGE/$k"; done
+if [[ -n "$ASK_MISSING" ]]; then
+  echo "!! Ask ClearAir keys missing in SSM: $ASK_MISSING"
+  echo "!! Questions will be answered only by the providers whose keys exist. See cloud/README.md to add them."
+fi
+
+# Read-only: who would actually receive alarms, contact alerts and pushes after this deploy.
+echo "== Notification channels"
+bash scripts/notifications-check.sh || echo "!! A safety notification channel is not ready (see above). Deploying anyway; fix it before relying on 'Send help'."
+
 echo "== Synthesizing (local only; no AWS calls)"
 rm -rf cdk.out
-CDK_OUTDIR=cdk.out CDK_CONTEXT_JSON="$(node -p "JSON.stringify({...require('./cdk.json').context, stage: '$STAGE'})")" \
+# ASK_MODE=demo deploys Ask ClearAir with Claude on Bedrock first (for the demo video); unset means standard (Sarvam first).
+CDK_OUTDIR=cdk.out CDK_CONTEXT_JSON="$(ASK_MODE="${ASK_MODE:-}" node -p "JSON.stringify({...require('./cdk.json').context, stage: '$STAGE', ...(process.env.ASK_MODE ? { askMode: process.env.ASK_MODE } : {})})")" \
   npx tsx bin/clearair.ts >/dev/null
 mkdir -p "$STATE_DIR"
 
@@ -135,10 +150,13 @@ for STACK in "${STACKS[@]}"; do
     continue
   fi
   CS="clearair-$(date -u +%Y%m%d%H%M%S)"
+  # GitHub deploys hand the changes to CloudFormation's own execution role (infra/github-deploy).
+  ROLE_ARGS=()
+  [[ -n "${CLEARAIR_CFN_ROLE_ARN:-}" ]] && ROLE_ARGS=(--role-arn "$CLEARAIR_CFN_ROLE_ARN")
   echo "== $STACK: creating $TYPE change set $CS"
   aws_ cloudformation create-change-set \
     --stack-name "$STACK" --change-set-name "$CS" --change-set-type "$TYPE" \
-    --template-url "$TEMPLATE_URL" \
+    --template-url "$TEMPLATE_URL" ${ROLE_ARGS[@]+"${ROLE_ARGS[@]}"} \
     --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND \
     --tags "${TAGS[@]}" \
     --description "ClearAir $STAGE deploy" >/dev/null

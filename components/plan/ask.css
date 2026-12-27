@@ -1,0 +1,134 @@
+/* Ask ClearAir: one card, one input. The mic is the biggest target on it. */
+.ca-ask {
+  margin: 0 0 18px;
+  padding: 14px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+}
+.ca-ask-head { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; color: var(--ice); }
+.ca-ask-head svg { align-self: center; }
+.ca-ask-head h2 { font-size: 16px; font-weight: 650; color: var(--ink); }
+.ca-ask-row, .ca-ask-recording {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 52px; padding: 4px 4px 4px 14px;
+  border: 1.5px solid var(--line-strong); border-radius: 999px; background: var(--canvas);
+}
+.ca-ask-row:focus-within { border-color: var(--ice); }
+.ca-ask-row input {
+  flex: 1; min-width: 0; height: 44px; background: transparent; border: 0; outline: none;
+  font-size: 16px; color: var(--ink);
+}
+.ca-ask-row input::placeholder { color: var(--ink-2); font-size: 15px; }
+.ca-ask-mic {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 46px; height: 46px; border-radius: 50%;
+  background: var(--ice); color: var(--on-ice); cursor: pointer;
+}
+.ca-ask-mic:disabled { opacity: .5; cursor: default; }
+.ca-ask-mic:focus-visible, .ca-ask button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ca-ask-mic[data-on="true"] { animation: ca-ask-pulse 1.4s ease-in-out infinite; }
+.ca-ask-recording { font-size: 15px; font-weight: 560; color: var(--ink); }
+.ca-ask-meter {
+  width: 10px; height: 10px; border-radius: 50%; background: #d64545;
+  box-shadow: 0 0 0 calc(var(--level, 0) * 9px) color-mix(in srgb, #d64545 28%, transparent);
+  transition: box-shadow 80ms linear;
+}
+.ca-ask-status { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+.ca-spin { animation: ca-ask-spin 1s linear infinite; }
+.ca-ask-answer { margin-top: 12px; display: grid; gap: 8px; }
+.ca-ask-reply { font-size: 17px; line-height: 1.45; color: var(--ink); font-weight: 500; }
+.ca-ask-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ca-ask-actions .ca-primary { width: auto; flex: 1 1 180px; }
+.ca-ask-engines { font-size: 12px; }
+.ca-ask-examples { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+.ca-ask-examples .ca-chip { font-size: 13px; font-weight: 530; text-align: left; min-height: 38px; color: var(--ink); }
+.ca-ask-privacy { margin-top: 10px; font-size: 12px; }
+@keyframes ca-ask-pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--ice) 25%, transparent); } }
+@keyframes ca-ask-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ca-ask-mic[data-on="true"], .ca-spin { animation: none; }
+}
+/* On Start the card sits inside .ca-start-choice, whose list styles are for the task list. */
+.ca-start-choice .ca-ask-examples { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.ca-start-choice .ca-ask-examples li + li { border-top: 0; }
+
+/* ---------------------------------------------------------------- Map tab: the mic on the right of the 3D city */
+.ca-map-ask-fab {
+  position: absolute;
+  right: 12px;
+  bottom: 124px; /* above the zoom pad */
+  z-index: 19;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--ice);
+  color: var(--on-ice);
+  cursor: pointer;
+  box-shadow: 0 6px 20px #06202b40, 0 0 0 4px color-mix(in srgb, var(--ice) 22%, transparent);
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+  touch-action: manipulation;
+}
+.ca-map-ask-fab:hover { transform: translateY(-1px); box-shadow: 0 8px 24px #06202b55, 0 0 0 6px color-mix(in srgb, var(--ice) 26%, transparent); }
+.ca-map-ask-fab:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ca-map-ask-fab[data-state="recording"] {
+  background: #d64545;
+  color: #fff;
+  /* The ring follows the voice: a visible sign the microphone hears you. */
+  box-shadow: 0 6px 20px #06202b40, 0 0 0 calc(5px + var(--level, 0) * 16px) color-mix(in srgb, #d64545 30%, transparent);
+  transition: box-shadow 80ms linear;
+}
+.ca-map-ask-fab[data-state="sending"] { cursor: progress; }
+
+.ca-map-ask {
+  position: absolute;
+  right: 84px;
+  bottom: 124px;
+  z-index: 20;
+  width: min(390px, calc(100% - 108px));
+  max-height: calc(100% - 300px);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  background: var(--panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.ca-map-ask .ca-ask-head { align-items: center; margin-bottom: 8px; }
+.ca-map-ask .ca-ask-reply { font-size: 16px; }
+.ca-map-ask-tip { margin-top: 6px; }
+.ca-map-ask .ca-map-ask-place { color: var(--ink); font-weight: 560; justify-content: flex-start; text-align: left; }
+.ca-map-ask .ca-map-ask-place svg { color: var(--ice); }
+.ca-map-ask .ca-ask-actions .ca-primary { flex-basis: 100%; }
+.ca-streets.is-clean > :is(.ca-map-ask-fab, .ca-map-ask) { display: none; }
+
+@media (max-width: 899px) {
+  /* Phones: the move pad sits bottom-right (250 px up, about 100 px tall); the mic sits just above it. */
+  .ca-map-ask-fab { right: 10px; bottom: 362px; width: 56px; height: 56px; }
+  /* Open, the panel has its own mic and stop button, so the round one steps aside. */
+  .ca-map-ask-fab[aria-expanded="true"] { display: none; }
+  /* Tools and Weather cover this corner on phones, as they do the zoom pad. */
+  .ca-streets:has(.ca-weather, .ca-scene-tools) .ca-map-ask-fab { display: none; }
+  .ca-map-ask {
+    left: 10px;
+    right: 10px;
+    bottom: 244px;
+    width: auto;
+    max-height: calc(100% - 244px - max(env(safe-area-inset-top), 12px) - 8px);
+  }
+}
+@media (max-height: 660px) and (max-width: 899px) {
+  .ca-map-ask-fab { bottom: 226px; }
+  .ca-map-ask { bottom: 112px; max-height: calc(100% - 124px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ca-map-ask-fab { transition: none; }
+}
+/* "Listen": a ClearAir warning read aloud, with the spoken words as a caption. */
+.ca-listen { display: grid; gap: 6px; justify-items: start; margin-top: 8px; }
+.ca-listen .ca-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; }
+.ca-listen-caption { max-width: 60ch; }

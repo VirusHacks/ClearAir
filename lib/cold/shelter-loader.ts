@@ -7,7 +7,7 @@
 import type { GeoPoint } from "../../types/api";
 import type { FetchFn } from "../live-data/http";
 import { fetchShelterReport } from "./dusib";
-import { mergeShelters, type ShelterData } from "./shelters";
+import { mergeShelters, withLocations, type ShelterData } from "./shelters";
 
 export const SHELTER_REFRESH_MS = 24 * 3600_000;
 
@@ -21,7 +21,9 @@ export interface ShelterStore {
 export function createShelterLoader(store: ShelterStore) {
   let inFlight: Promise<ShelterData | null> | null = null;
   return async function load(now: Date): Promise<ShelterData | null> {
-    const stored = await store.read().catch(() => null);
+    // A stored copy also takes pins approved since it was saved.
+    const saved = await store.read().catch(() => null);
+    const stored = saved && withLocations(saved, store.locations);
     if (stored && now.getTime() - Date.parse(stored.fetchedAt) < SHELTER_REFRESH_MS) return stored;
     inFlight ??= (async () => {
       try {

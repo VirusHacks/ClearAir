@@ -13,7 +13,7 @@ import type {
   PairingStatusResponse,
   Scenario,
 } from "../../../types/api";
-import { tripResponse } from "../../../lib/plan/handler";
+import { type TripDeps, tripResponse } from "../../../lib/plan/handler";
 import { cityWinterResponse, sheltersResponse, winterResponse, type WinterDeps } from "../../../lib/cold/handler";
 import { WARM_PLACES } from "../../../lib/cold/warm";
 import { type City, airQualityZone, cityReading, readingsLabel, withLabel } from "../domain/city";
@@ -160,8 +160,9 @@ async function scenario(_req: ApiRequest, ctx: AppContext) {
  * stored, and nothing here logs them: failures are logged by step and error
  * name only.
  */
-async function trip(req: ApiRequest, ctx: AppContext) {
-  const res = await tripResponse(req.query, {
+/** The trip planner's loaders, shared with Ask ClearAir (app/ask.ts) so both give the same answer. */
+export function tripDeps(ctx: AppContext): TripDeps {
+  return {
     now: ctx.clock(),
     snapshot: async () => {
       const s = (await ctx.air?.latest()) ?? null;
@@ -172,7 +173,11 @@ async function trip(req: ApiRequest, ctx: AppContext) {
       ctx.log.warn(stage === "route" ? "Trip routing failed; using a straight line" : "Live snapshot unavailable for a trip", { error: (err as Error)?.name ?? "Error" });
       metric("TripFallbacks", 1, { Step: stage });
     },
-  });
+  };
+}
+
+async function trip(req: ApiRequest, ctx: AppContext) {
+  const res = await tripResponse(req.query, tripDeps(ctx));
   if (res.status === 400) throw new HttpError(400, res.body.error, "validation");
   metric("TripAnswers", 1, { Mode: res.body.trip.mode, Route: res.body.trip.route, Evidence: res.body.evidence.level });
   return ok(res.body);
@@ -180,8 +185,8 @@ async function trip(req: ApiRequest, ctx: AppContext) {
 
 // ---------------------------------------------------------------- Winter (lib/cold, shared with the website's /api/winter…)
 
-/** The point is the client's, rounded to 3 decimals; it is not stored or logged. Cold is the district's forecast. */
-function winterDeps(ctx: AppContext): WinterDeps {
+/** The point is the client's, rounded to 3 decimals; it is not stored or logged. Cold is the district's forecast. Shared with Ask ClearAir. */
+export function winterDeps(ctx: AppContext): WinterDeps {
   return {
     now: ctx.clock(),
     snapshot: async () => {

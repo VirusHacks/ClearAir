@@ -107,10 +107,10 @@ export async function dispatch(routes: CompiledRoute[], req: ApiRequest, ctx: Ap
   }
 }
 
-function parseBody(raw: string | undefined, isBase64: boolean | undefined): unknown {
+function parseBody(raw: string | undefined, isBase64: boolean | undefined, maxBytes = MAX_BODY_BYTES): unknown {
   if (!raw) return undefined;
   const text = isBase64 ? Buffer.from(raw, "base64").toString("utf8") : raw;
-  if (Buffer.byteLength(text) > MAX_BODY_BYTES) throw new HttpError(413, "Request body too large", "validation");
+  if (Buffer.byteLength(text) > maxBytes) throw new HttpError(413, "Request body too large", "validation");
   try {
     return JSON.parse(text);
   } catch {
@@ -118,8 +118,11 @@ function parseBody(raw: string | undefined, isBase64: boolean | undefined): unkn
   }
 }
 
-/** Builds the Lambda handler for a set of routes. Identity comes only from the verified JWT. */
-export function lambdaHandler(routes: Route[], makeContext: () => AppContext) {
+/**
+ * Builds the Lambda handler for a set of routes. Identity comes only from the verified JWT.
+ * `maxBodyBytes` raises the 16 KB body limit for one function (Ask ClearAir takes a short recording).
+ */
+export function lambdaHandler(routes: Route[], makeContext: () => AppContext, options: { maxBodyBytes?: number } = {}) {
   const compiled = compile(routes);
   let ctx: AppContext | null = null;
   return async (event: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGatewayProxyResultV2> => {
@@ -147,7 +150,7 @@ export function lambdaHandler(routes: Route[], makeContext: () => AppContext) {
           params: {},
           query: (event.queryStringParameters ?? {}) as Record<string, string>,
           headers,
-          body: parseBody(event.body, event.isBase64Encoded),
+          body: parseBody(event.body, event.isBase64Encoded, options.maxBodyBytes),
           user,
           correlationId,
           sourceIp: event.requestContext.http.sourceIp,

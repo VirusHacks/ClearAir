@@ -272,6 +272,57 @@ export class AppStack extends Stack {
       data.airSnapshots.grantReadData(f);
     }
 
+    // ---------------------------------------------------------------- Ask ClearAir (AI)
+    // Its own function: a longer timeout and a larger body for a short recording, and the only
+    // role that may call Bedrock. It answers from the same air snapshot and shelter copy as
+    // /v1/trip and /v1/winter. Gemini and Sarvam keys are SecureStrings like the live-data keys
+    // above (cloud/README.md); a missing key just leaves that provider out.
+    const askKeyParams = { gemini: keyParam("gemini-api-key"), sarvam: keyParam("sarvam-api-key") };
+    const askFn = makeFunction(this, "AskApi", {
+      entry: "ask-api",
+      description: "Ask ClearAir (a question → trip or shelter answer, phrased and spoken by AI) and spoken warnings",
+      environment: {
+        ...common,
+        AIR_TABLE: data.airSnapshots.tableName,
+        WINTER_BUCKET: data.airArchive.bucketName,
+        SPEECH_BUCKET: data.airArchive.bucketName,
+        ASK_MODE: config.askMode,
+        ASK_BEDROCK_MODEL: config.askBedrockModel,
+        ASK_GEMINI_KEY_PARAM: askKeyParams.gemini,
+        ASK_SARVAM_KEY_PARAM: askKeyParams.sarvam,
+      },
+      memorySize: 1024,
+      timeout: Duration.seconds(28),
+      logRetentionDays: config.logRetentionDays,
+      namespace,
+      serviceName: serviceName("ask-api"),
+    });
+    data.airSnapshots.grantReadData(askFn);
+    data.airArchive.grantRead(askFn, "winter/*");
+    // Spoken warnings are recorded once and kept 7 days under speech/ (data stack lifecycle rule).
+    data.airArchive.grantRead(askFn, "speech/*");
+    data.airArchive.grantPut(askFn, "speech/*");
+    if (config.routing === "amazon-location") askFn.addToRolePolicy(locationRoutes);
+    askFn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["ssm:GetParameters"],
+        resources: Object.values(askKeyParams).map((n) => `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter${n}`),
+      }),
+    );
+    // Claude through a cross-region inference profile: the profile here, and the model in the regions it routes to.
+    const askModel = config.askBedrockModel.replace(/^(in|global|us|eu|apac)\./, "");
+    askFn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["bedrock:InvokeModel"],
+        resources: [
+          `arn:${this.partition}:bedrock:${this.region}:${this.account}:inference-profile/${config.askBedrockModel}`,
+          `arn:${this.partition}:bedrock:*::foundation-model/${askModel}`,
+        ],
+      }),
+    );
+    new CfnOutput(this, "AskGeminiKeyParameter", { value: askKeyParams.gemini });
+    new CfnOutput(this, "AskSarvamKeyParameter", { value: askKeyParams.sarvam });
+
     const realtimeFn = fn("RealtimePublisher", "realtime-publisher", "Domain events → AppSync Events user channels", {}, 256);
     realtime.grantPublish(realtimeFn);
 
@@ -352,6 +403,10 @@ export class AppStack extends Stack {
     // public trip answer: each one can call Amazon Location, which is billed per request.
     (stage.node.defaultChild as apigw.CfnStage).addPropertyOverride("RouteSettings", {
       "POST /v1/pairing": { ThrottlingRateLimit: 1, ThrottlingBurstLimit: 5 },
+      // Each question can call paid AI services in demo mode.
+      "POST /v1/ask": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 5 },
+      // A spoken warning can call a paid voice once; repeats come from the speech cache.
+      "POST /v1/speak": { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
       "GET /v1/trip": { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
       "GET /v1/pairing/{pairingId}": { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
       // Each can send email: keep them tight (the alert also has a per-user limit).
@@ -378,6 +433,8 @@ export class AppStack extends Stack {
       route("GET", p, publicFn, false);
     }
     route("POST", "/v1/pairing", publicFn, false);
+    route("POST", "/v1/ask", askFn, false);
+    route("POST", "/v1/speak", askFn, false);
     route("GET", "/v1/contacts", settingsFn, true);
     route("POST", "/v1/contacts", settingsFn, true);
     route("DELETE", "/v1/contacts/{contactId}", settingsFn, true);
@@ -423,7 +480,7 @@ export class AppStack extends Stack {
       new cloudwatch.Metric({ namespace: "AWS/ApiGateway", metricName, dimensionsMap: { ApiId: api.apiId, Stage: "$default" }, statistic, period: fiveMin });
     const custom = (metricName: string, service: string, dims: Record<string, string> = {}) =>
       new cloudwatch.Metric({ namespace, metricName, dimensionsMap: { Service: service, ...dims }, statistic: "Sum", period: fiveMin });
-    const apiFns = [publicFn, tripsFn, alertsFn, routesFn, settingsFn];
+    const apiFns = [publicFn, tripsFn, alertsFn, routesFn, settingsFn, askFn];
     const allFns = [...apiFns, notifierFn, realtimeFn, ingestFn];
 
     alarm("Api5xx", apiMetric("5xx"), 5, "HTTP API returned 5xx responses");
@@ -431,6 +488,10 @@ export class AppStack extends Stack {
     alarm("RealtimeDlqMessages", realtimeDlq.metricApproximateNumberOfMessagesVisible({ period: fiveMin }), 1, "Real-time events failed after retries");
     alarm("NotifierDlqMessages", notifierDlq.metricApproximateNumberOfMessagesVisible({ period: fiveMin }), 1, "Alert notifications failed after retries");
     alarm("PushFailures", custom("PushFailures", serviceName("notifier")), 5, "APNs deliveries through SNS are failing");
+    // Ask ClearAir: unanswered questions, and questions sent to the backup provider (Google) because Sarvam failed.
+    alarm("AskUnavailable", custom("AskUnavailable", serviceName("ask-api")), 3, "Ask ClearAir could not answer questions: every provider failed or ran out of time");
+    alarm("SpeakUnavailable", custom("SpeakUnavailable", serviceName("ask-api")), 5, "Spoken warnings failed: every voice failed or ran out of time (the screens still show the text)");
+    alarm("AskBackupUsed", custom("AskBackupUsed", serviceName("ask-api")), 10, "Ask ClearAir questions are going to the backup provider (Google Gemini): check Sarvam's status and rate limits");
     alarm("RealtimeRuleFailures", new cloudwatch.Metric({ namespace: "AWS/Events", metricName: "FailedInvocations", dimensionsMap: { EventBusName: bus.eventBusName, RuleName: realtimeRule.ruleName }, statistic: "Sum", period: fiveMin }), 1, "EventBridge could not invoke the real-time publisher");
     alarm("AlertRuleFailures", new cloudwatch.Metric({ namespace: "AWS/Events", metricName: "FailedInvocations", dimensionsMap: { EventBusName: bus.eventBusName, RuleName: alertRule.ruleName }, statistic: "Sum", period: fiveMin }), 1, "EventBridge could not invoke the notifier");
 
@@ -479,6 +540,18 @@ export class AppStack extends Stack {
         title: "Notifications",
         left: [custom("PushAttempts", serviceName("notifier"), { Platform: "watchOS" }), custom("PushesSent", serviceName("notifier"), { Platform: "watchOS" }), custom("PushSkipped", serviceName("notifier"))],
         right: [custom("PushFailures", serviceName("notifier"), { Platform: "watchOS", Reason: "Error" })],
+        width: 12,
+      }),
+      new cloudwatch.GraphWidget({
+        title: "Ask ClearAir: answered / sent to the backup provider / unavailable",
+        left: [custom("AskServed", serviceName("ask-api"))],
+        right: [custom("AskBackupUsed", serviceName("ask-api")), custom("AskUnavailable", serviceName("ask-api"))],
+        width: 12,
+      }),
+      new cloudwatch.GraphWidget({
+        title: "Spoken warnings: served / from the cache / unavailable",
+        left: [custom("SpeakServed", serviceName("ask-api")), custom("SpeakCached", serviceName("ask-api"))],
+        right: [custom("SpeakUnavailable", serviceName("ask-api"))],
         width: 12,
       }),
       new cloudwatch.GraphWidget({
