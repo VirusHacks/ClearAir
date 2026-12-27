@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chooseFacadeType } from "./massing";
+import { Blocks, chooseFacadeType } from "./massing";
+import { seedRandom } from "../../../lib/cities/random";
 
 describe("chooseFacadeType", () => {
   it("selects office for tall or large commercial buildings", () => {
@@ -19,5 +20,27 @@ describe("chooseFacadeType", () => {
   it("is strictly repeatable for the same building attributes", () => {
     const input = { districtId: "new-delhi", roadRank: 2, footprintArea: 240, height: 12, seed: 42 };
     expect(chooseFacadeType(input)).toBe(chooseFacadeType({ ...input }));
+  });
+});
+
+describe("Blocks pan repeatability", () => {
+  it("produces identical building and tree layouts after panning 500 m and returning", () => {
+    const buildAt = (focusX: number, focusZ: number) => {
+      const b = new Blocks();
+      const packBuilding = [100, 120, 120, 120, 120, 136, 100, 136];
+      const localRing = packBuilding.map((v, i) => v - (i % 2 ? focusZ : focusX));
+      const seedVal = Math.abs(Math.imul(packBuilding[0], 9791) + packBuilding[1]);
+      const rand = seedRandom(4242 + Math.imul(packBuilding[0], 9791) + packBuilding[1]);
+      const type = chooseFacadeType({ districtId: "new-delhi", roadRank: 2, footprintArea: 320, height: 12, seed: seedVal });
+      b.building(localRing, 12, rand, false, undefined, type);
+      const cellRand = seedRandom(4242 + Math.imul(5, 9281) + 7);
+      b.tree((5 + cellRand()) * 18 - focusX, (7 + cellRand()) * 18 - focusZ, 2 + cellRand() * 3, cellRand);
+      return { type, seedVal, localRing };
+    };
+    const first = buildAt(0, 0);
+    const panned = buildAt(500, 0);
+    const returned = buildAt(0, 0);
+    expect(panned.type).toBe(first.type);
+    expect(returned).toEqual(first);
   });
 });

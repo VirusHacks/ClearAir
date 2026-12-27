@@ -43,7 +43,13 @@ export function StreetPreview({ district, at, title, open, defer = false }: Prop
   const fixture = useWinter((s) => s.fixture);
   const dev = useMemo(() => readBrowserDevParams(), []);
   const isIndiaGateStill = district === "new-delhi" && !at;
-  const night = delhiNight(new Date(), dev.hour);
+  const [now, setNow] = useState<Date | null>(null);
+  const night = now ? delhiNight(now, dev.hour) : false;
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setNow(new Date()), 0);
+    return () => clearTimeout(id);
+  }, []);
 
   const root = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -113,12 +119,11 @@ export function StreetPreview({ district, at, title, open, defer = false }: Prop
   }, [allowed, visible, pack, district, isIndiaGateStill]);
 
   const targetPoint = at ?? gatePoint;
-  const now = useMemo(() => new Date(), []);
-  const livePm25 = pointAir(targetPoint, snapshot, now).pm25;
-  const liveVis = cityVisibility(snapshot, now);
+  const livePm25 = now ? pointAir(targetPoint, snapshot, now).pm25 : null;
+  const liveVis = now ? cityVisibility(snapshot, now) : null;
   const liveWeather: SceneWeather = useMemo(() => {
     const w = snapshot?.weather;
-    const hour = snapshot?.fog?.hourly?.filter((h) => Date.parse(h.time) <= now.getTime()).at(-1);
+    const hour = now ? snapshot?.fog?.hourly?.filter((h) => Date.parse(h.time) <= now.getTime()).at(-1) : undefined;
     return {
       kind: weatherFromCode(hour?.weatherCode, w?.precipitation ?? 0),
       windFrom: w?.windFrom ?? 315,
