@@ -6,7 +6,7 @@ It’s 7 am in Delhi. The Metro ride is indoors. The walk to the station and the
 
 ClearAir puts those decisions on one map. Start with a street, compare a trip or look for a night shelter. You can do all three without an account.
 
-[Watch the demo](https://youtu.be/EueQzez6e9s) · [Open the published prototype](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/) · [Explore the city](#explore-delhi-in-3d) · [Try this version locally](#run-it-locally) · [Apple Watch](#apple-watch) · [AWS architecture](#how-aws-supports-clearair) · [Limits](#what-to-rely-on) · [Data and credits](#data-and-credits)
+[Watch the demo](https://youtu.be/EueQzez6e9s) · [Open the published prototype](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/) · [Explore the city](#explore-delhi-in-3d) · [Ask by voice](#ask-clearair-by-voice-or-text) · [Try this version locally](#run-it-locally) · [Apple Watch](#apple-watch) · [AWS architecture](#how-aws-supports-clearair) · [Limits](#what-to-rely-on) · [Data and credits](#data-and-credits)
 
 ## Demo video
 
@@ -62,9 +62,17 @@ In the [New Delhi example](docs/images/shelters.png), 11 of 50 beds were used on
 
 ## Ask ClearAir by voice or text
 
-Start and Shelter have an **Ask ClearAir** box. Speak or type a question in Hindi, Hinglish or English, such as "Kashmiri Gate ke paas rain basera" or "Rajiv Chowk to India Gate by metro now". ClearAir answers in text, and aloud when you asked by voice, then offers one button into the full trip, the shelter list or the help sheet.
+Ask in Hindi, Hinglish or English, by voice or by typing. AI helps in five places. In each one, ClearAir's own data and rules decide the answer.
 
-AI does two jobs only. It turns the question into a request ClearAir already understands, and, for trip answers in Hindi, it rewords ClearAir's answer as a short spoken reply. Shelter, cold and help answers use ClearAir's own English and Hindi sentences. The trip planner and the shelter data produce every AQI value, distance, bed count and temperature. ClearAir uses the AI's wording only when every number in it appears in that data, and it adds no claim the data doesn't make: bed counts describe a past night, so "free", "available" or "safe" are refused unless the data itself says so. Otherwise it reads a fixed sentence and marks it **Fixed wording**. Medical questions, emergencies and help for someone in the cold always use fixed wording, with 112 and the 14461 helpline.
+| Where | What you can do | What AI does |
+| --- | --- | --- |
+| **Start** and **Shelter** | Ask "Kashmiri Gate ke paas rain basera" or "Rajiv Chowk to India Gate by metro now". The answer comes in text, and aloud if you spoke, with one button into the full trip, the shelter list or the help sheet. | Turns the question into a request ClearAir understands. Words Hindi trip answers. |
+| **Map** tab, the mic on the right | "Take me to the nearest park", "show shelters", "street view", "what's around me?", "where's the cleanest air nearby?" or "is it okay to stay here?" | Picks one of the map's own actions. The answer is built from what the screen already shows. |
+| **Listen** on the Shelter cold note and the trip answer | Hear the warning in Hindi or English, with the words shown as a caption. | Provides the voice only. The words are ClearAir's fixed sentences. |
+| **Apple Watch** → Home → **Ask ClearAir** | Dictate a question, then read or play the answer. | Same as Start. The watch never records audio itself. |
+| Behind the scenes | Suggests map pins for the 222 DUSIB shelters that have none. | Reads shelter names and picks an OpenStreetMap match. A person approves every pin. |
+
+**The data decides, not the AI.** The trip planner and the shelter data produce every AQI value, distance, bed count and temperature. ClearAir uses AI wording only when every number in it appears in that data, and only when it adds no claim the data doesn't make. Bed counts describe a past night, so "free", "available" or "safe" are refused unless the data itself says so. Otherwise ClearAir uses its fixed sentence; an answer worded by AI says so under the reply. Shelter, cold and help answers always use ClearAir's own English and Hindi sentences. Medical questions, emergencies and help for someone in the cold always get fixed wording with 112 and the 14461 helpline.
 
 | Mode (`ASK_MODE`) | Understands the question | Listens and speaks | When |
 | --- | --- | --- | --- |
@@ -72,15 +80,17 @@ AI does two jobs only. It turns the question into a request ClearAir already und
 | `demo` | Claude on Amazon Bedrock, India inference profile | Sarvam Saaras v4 and Bulbul v3 | Recording the demo video |
 | `free` | Google Gemini (free tier) | Google Gemini | Local development at no cost |
 
-Sarvam comes first so questions stay with an Indian provider. Each step falls back to Gemini only if Sarvam fails. Every answer names the services that produced it. On the **Map** tab, the mic on the right answers about what you're looking at: "take me to the nearest park", "show shelters", "street view", "what's around me?", "where's the cleanest air nearby?" or "is it okay to stay here?". AI picks the request and the map's own controls carry it out; every answer is built from the places and readings already on screen.
+Sarvam comes first so questions stay with an Indian provider. Each step falls back to Gemini only if Sarvam fails. Every answer names the services that produced it.
 
-**Listen** on the Shelter screen's cold note and on the trip answer reads the warning aloud in Hindi or English. The server writes it from its own forecast and trip data with fixed sentences, so the voice never says anything the screen doesn't; recordings are reused, so each warning is paid for once. On the **Apple Watch**, **Ask ClearAir** on the Home page takes a dictated question and answers in text and speech.
+**Listen never reads text it was sent.** The screen names which warning it wants (a district, or the trip it is showing) and the language. The server writes the sentence from its own forecast and trip data, so the voice never says anything the screen doesn't. Each recording is kept for 7 days, so a warning is paid for once. If speech fails, the warning stays on screen.
 
-Place names are matched against ClearAir's own list of landmarks, metro stations and districts. A name outside that list is reported, never guessed. `npm run ask:review` checks about 95 test questions against these rules before a change ships. [AI policy](docs/AI_POLICY.md) · [How it works](lib/ask/handler.ts)
+Place names are matched against ClearAir's own list of landmarks, metro stations and districts. A name outside that list is reported, never guessed. `npm run ask:review` sends 117 test questions through the real providers before a change ships, and it runs weekly on GitHub. A release must pass 90% of rule checks and every safety case, with at most 2% of AI-worded replies judged misleading. [AI policy](docs/AI_POLICY.md) · [How Ask works](lib/ask/handler.ts) · [Spoken warnings](lib/speak/warnings.ts)
+
+> **Not on the published prototype yet.** The AI features run locally and are ready to deploy. The published site still shows the 20 December release. [What the next deploy adds](docs/RELEASE.md#next-release-not-deployed-yet)
 
 ## Apple Watch
 
-Plan on the web, then open **Settings → Connect your watch**. Choose a manual start and destination, enter the code shown on your watch and approve the transfer. The iPhone companion explains setup. On the watch, set a departure reminder and start the trip when you leave.
+Plan on the web, then open **Settings → Connect your watch**. Choose a manual start and destination, enter the code shown on your watch and approve the transfer. The iPhone companion explains setup. On the watch, set a departure reminder and start the trip when you leave. **Ask ClearAir** on the watch's Home page takes a dictated question in Hindi or English and answers in text and speech, without signing in.
 
 [![Three Apple Watch simulator screens showing a trip summary, a nearby place to warm up and a timed check-in after stillness in the cold](docs/images/wrist.png)](docs/images/wrist.png)
 
@@ -121,6 +131,13 @@ flowchart TD
   P --> L[Amazon Location Service · road routes]
   P --> T[(DynamoDB · air and weather)]
   P --> R[(Private S3 · shelter report)]
+  G --> K[Ask and Listen Lambda]
+  K --> T
+  K --> R
+  K --> V[(Private S3 · saved recordings)]
+  K --> M[Sarvam AI in India · Google Gemini as backup]
+  K -.->|demo mode| Q[Amazon Bedrock · Claude]
+  Z[AWS Systems Manager · encrypted keys] -.-> K
   E[Amazon EventBridge] -->|Every 30 minutes| I[Air and weather Lambda]
   E -->|Daily at 09:00 IST| H[Shelter Lambda]
   I --> T
@@ -128,7 +145,7 @@ flowchart TD
   H --> R
 ```
 
-*Arrows show requests, triggers and writes. Responses return to the caller. The report and snapshot archive use different prefixes in the same private bucket.* [Architecture diagram prompt](docs/architecture/clearair-diagram-prompt.md)
+*Arrows show requests, triggers and writes. Responses return to the caller. The shelter report, snapshot archive and saved recordings use different prefixes in the same private bucket.* [Architecture diagram prompt](docs/architecture/clearair-diagram-prompt.md)
 
 | What the user needs | AWS services | How ClearAir uses them |
 | --- | --- | --- |
@@ -137,12 +154,14 @@ flowchart TD
 | Estimate a route | **Amazon Location Service** | The planner requests road geometry and travel time for supported modes. It labels [fallback paths and Metro estimates](lib/plan/route.ts) when precise routing is unavailable. |
 | See recent conditions | **Amazon EventBridge** · **AWS Lambda** · **AWS Systems Manager Parameter Store** | A [scheduled function](cloud/functions/handlers/air-ingest.ts) reads encrypted provider keys and refreshes air and weather every 30 minutes. A [separate job](cloud/functions/handlers/shelter-ingest.ts) checks shelter reports daily at 09:00 IST. |
 | Check when data was last updated | **Amazon DynamoDB** · **Amazon S3** | DynamoDB holds the latest air snapshot and compact history. A private S3 bucket holds the snapshot archive and the latest shelter report. Provider timestamps can predate a refresh. |
+| Ask a question or hear a warning | **AWS Lambda** · **AWS Systems Manager Parameter Store** · **Amazon S3** · **Amazon Bedrock** | The [Ask function](cloud/functions/app/ask.ts) answers `/v1/ask` and `/v1/speak` from the same air and shelter data as the trip service, within 24 seconds. AI provider keys are encrypted parameters. Saved recordings expire after 7 days. Claude on Bedrock (India profile) is used only in demo mode. Separate throttles limit questions and warnings. |
 | Connect a watch privately | **Amazon Cognito** · **Amazon DynamoDB** · **AWS IAM** | Public lookups need no account. Cognito protects pairing approval and contact management. DynamoDB stores pairing and account records. IAM limits each function’s access. |
 | Keep account updates separate from public lookups | **Amazon EventBridge** · **Amazon SQS** · **AWS AppSync Events** | Signed-in trip and alert events go through queues to publishing and notification workers. Dead-letter queues retain failed work for investigation. |
 | Request help after a check-in | **Amazon SES** · **Amazon SNS** | The [authenticated check-in handler](cloud/functions/app/safety.ts) has a separate email and optional mobile push path for confirmed contacts. **Delivery is unconfigured in the last recorded deployment.** Local watch reminders work independently. |
-| Detect service failures | **Amazon CloudWatch** · **Amazon SNS** | The [operations dashboard and alarms](cloud/lib/app-stack.ts) track data age, source failures, API latency, errors and queue health. Operators must confirm alarm subscriptions. |
+| Ship changes safely | **AWS CloudFormation** · **AWS IAM** · **GitHub Actions** | Every change is a [change set](cloud/scripts/deploy.sh) that is printed before it is applied. Plans that remove or replace a resource are flagged. [GitHub deploys](.github/workflows/deploy.yml) after an approval, signing in to AWS with OIDC, so no AWS keys are stored. |
+| Detect service failures | **Amazon CloudWatch** · **Amazon SNS** | The [operations dashboard and alarms](cloud/lib/app-stack.ts) track data age, source failures, API latency, errors and queue health, and alert when questions go unanswered or go to the backup provider. Operators must confirm alarm subscriptions. `npm run notifications:check` reports whether alarm emails, contact alerts and push would actually reach a person. |
 
-**Cost and operations.** Scheduled refreshes run even with no visitors. Traffic adds API requests, Lambda execution, storage reads, asset delivery and route calculations. On-demand DynamoDB billing, API throttling, seven-day air history and a 30-day snapshot archive help bound some costs. Logs, provider plans and routing still need monitoring. No per-user cost or availability target has been validated.
+**Cost and operations.** Scheduled refreshes run even with no visitors. Traffic adds API requests, Lambda execution, storage reads, asset delivery and route calculations. On-demand DynamoDB billing, API throttling, seven-day air history and a 30-day snapshot archive help bound some costs. A spoken answer costs about ₹0.7 on Sarvam. A repeated warning is served from its saved recording. Logs, provider plans and routing still need monitoring. No per-user cost or availability target has been validated.
 
 The AWS CDK application targets Mumbai (`ap-south-1`). Inspect the [web stack](cloud/lib/web-stack.ts), [application stack](cloud/lib/app-stack.ts), [data stack](cloud/lib/data-stack.ts) and [stage configuration](cloud/cdk.json). [Last recorded deployment and checks](docs/PROGRESS.md)
 
@@ -154,7 +173,9 @@ The AWS CDK application targets Mumbai (`ap-south-1`). Inspect the [web stack](c
 | Plan a central Delhi trip | The planner covers a smaller area than the city map. Metro legs and fallback routes are estimates. Use a navigation service for directions. |
 | Check air, fog and cold | Measurements can be delayed or missing. A model estimate, a future forecast and a labelled sample have different meanings. No route is guaranteed safe. |
 | Find a shelter in English or Hindi | The last reported occupancy can change. Some shelters lack map pins. The wider trip planner still has English-only screens. |
-| Ask a question by voice or text | AI can mishear a place or a question. Check the place named in the answer. Free mode depends on Google's free tier, which is sometimes busy. |
+| Ask a question by voice or text | AI can mishear a place or a question. Check the place named in the answer. When every provider is busy, Ask says it can't answer; use the buttons instead. Free mode depends on Google's free tier. |
+| Hear a warning read aloud | The voice reads ClearAir's fixed sentences, and a missing forecast is read out as missing. Speech can be unavailable; the warning stays on screen. |
+| Ask from the watch | Apple's dictation can mishear Hindi or Hinglish place names. Check the place in the answer. Tested in the simulator only. |
 | Try Watch pairing and check-ins | Simulator coverage does not establish real-device reliability or successful emergency delivery. |
 
 ### Privacy
@@ -163,6 +184,7 @@ The AWS CDK application targets Mumbai (`ap-south-1`). Inspect the [web stack](c
 - The browser can remember manually selected places and recent trips. A GPS start is excluded from the saved plan. **Settings** lets you clear local data. That does not disconnect other devices or delete account contacts.
 - Pairing sends the approved travel mode and rounded pins. Watch location matching happens on-device. A help request can include location and optional health context. Review [what the watch uses](watch/README.md#permissions-and-flags) before enabling it.
 - Ask ClearAir sends your question, or your voice recording, to Sarvam AI in India. Google Gemini receives it only if Sarvam fails, or in the `free` development mode, and Google may use free-tier requests to improve its services. Demo mode also uses Claude on Amazon Bedrock in India. ClearAir doesn't store or log the question, the recording or the places in it. Your location is sent only if you already chose to share it for a trip.
+- **Listen** sends only which warning (the district, or the trip's rounded points and mode) and the language. On the watch, **Ask** sends the dictated text and, only inside Delhi, the watch's location rounded to about 100 m. The watch never records audio.
 - A link containing coordinates can reveal places to anyone who receives it. External directions and messaging open third-party services.
 
 ## Data and credits
@@ -223,6 +245,8 @@ Open [the landing page](http://localhost:3000/) or [the Delhi map](http://localh
 
 For the web app alone, omit `AEROSCOPE_API_URL` and use `npm run dev`. The server can fetch model data without station keys. For measurements, add `DATA_GOV_IN_API_KEY` or `OPENAQ_API_KEY` in a git-ignored `.env.local`. See [.env.example](.env.example). The local API uses in-memory accounts and a test outbox. Keep it private.
 
+For **Ask** and **Listen**, add `SARVAM_API_KEY` (and `GEMINI_API_KEY` as the backup) to `.env.local`. With only a Gemini key, set `ASK_MODE=free`. `npm run shelters:suggest` refreshes the shelter pin suggestions. Review them at [localhost:3000/dev/shelters](http://localhost:3000/dev/shelters), which exists only in development, then commit `data/shelter-location-reviews.json`.
+
 For Apple Watch, open `watch/AeroscopeWatch.xcodeproj` in Xcode 26 or newer and choose the `AeroscopeWatch` simulator scheme. [Detailed setup](watch/README.md#run-locally)
 
 ### Checks
@@ -232,6 +256,7 @@ npm run lint && npm run typecheck && npm test
 npm run build -- --webpack
 (cd cloud && npm run typecheck && npm test)
 (cd watch/AeroscopeKit && swift test)
+npm run ask:review   # optional: calls the real AI providers with the keys in .env.local
 ```
 
 With the local API running, include the Swift HTTP contract tests as well. They use a development identity and write a test trip to the local in-memory server.
@@ -243,7 +268,11 @@ AEROSCOPE_DEV_SERVER=http://localhost:8787 \
 AEROSCOPE_ACCESS_TOKEN=dev.clearair-local-test swift test
 ```
 
-On 20 December 2026, the local checks passed **434 web tests, 157 cloud tests and 124 Swift tests**, including the planner and winter HTTP contracts. The production web build also passed. These checks do not verify emergency delivery or physical devices.
+On 27 December 2026, the local checks passed **584 web tests, 166 cloud tests and 131 Swift tests** (2 live-server contract tests skipped). The production web bundle built for the deploy plan. The AI review understood all 116 answered questions, with every safety case correct; 1 of 117 went unanswered because both providers were busy at once. These checks do not verify emergency delivery or physical devices.
+
+### Deploy
+
+Deploy by hand with reviewed change sets ([deployment guide](cloud/README.md#deployment)), or from GitHub after an approval, with no stored AWS keys ([GitHub deploy](cloud/README.md#deploying-from-github-no-stored-aws-keys)). Before relying on contact alerts, run `cd cloud && npm run notifications:check`. [AWS setup](docs/AWS_SETUP.md)
 
 ### Find the code
 
@@ -251,7 +280,10 @@ On 20 December 2026, the local checks passed **434 web tests, 157 cloud tests an
 | --- | --- |
 | [app](app) · [components/landing](components/landing) · [components/plan](components/plan) | Landing page, map-first app, trip planner and shelter screens |
 | [lib/plan](lib/plan) · [lib/cold](lib/cold) · [lib/live-data](lib/live-data) | Decision rules, winter guidance and provider ingestion |
+| [lib/ask](lib/ask) · [lib/speak](lib/speak) · [scripts/ask-review.mts](scripts/ask-review.mts) | Ask ClearAir, spoken warnings and the offline AI review |
+| [scripts/shelters](scripts/shelters) · [app/dev/shelters](app/dev/shelters) | Shelter pin suggestions and the review page |
 | [components/world](components/world) · [public/geo](public/geo) · [scripts/geo](scripts/geo) | City rendering, prebuilt geography and build scripts |
 | [cloud](cloud) · [infra/web](infra/web) | Active AWS CDK application and website packaging. The older SAM API is separate. |
+| [.github/workflows](.github/workflows) · [infra/github-deploy](infra/github-deploy) | CI, the weekly AI review, the GitHub deploy and its AWS roles |
 | [watch](watch) | watchOS app, iPhone companion and shared Swift package |
-| [Documentation](docs/README.md) · [Usability review](docs/USABILITY.md) · [Release notes](docs/RELEASE.md) | Current guides, walkthrough findings and deployment limits |
+| [Documentation](docs/README.md) · [AI policy](docs/AI_POLICY.md) · [Usability review](docs/USABILITY.md) · [Release notes](docs/RELEASE.md) | Current guides, AI rules, walkthrough findings and deployment limits |
