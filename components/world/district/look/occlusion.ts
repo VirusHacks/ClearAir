@@ -41,15 +41,16 @@ void main() {
   vec3 t = viewPos(vUv + vec2(0.0, uTexel.y)) - p, b = p - viewPos(vUv - vec2(0.0, uTexel.y));
   vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b));
   float radiusPx = clamp(uScale * ${RADIUS_M.toFixed(2)} / -p.z, 3.0, 90.0);
-  float spin = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  // 16 rotations in a 4x4 tile, which the 4x4 blur below averages out exactly
+  vec2 cell = mod(floor(gl_FragCoord.xy), 4.0);
+  float spin = 6.2832 * fract((cell.x + cell.y * 4.0) * 0.4375 + cell.y * 0.0625);
   float sum = 0.0;
   for (int i = 0; i < 14; i++) {
     float k = (float(i) + 0.5) / 14.0;
     float a = spin + float(i) * 2.39996;
     vec3 v = viewPos(vUv + vec2(cos(a), sin(a)) * k * radiusPx * uTexel) - p;
     float d = length(v);
-    float bias = 0.03 + -p.z * 0.0006;
-    sum += max(0.0, dot(n, v) - bias) / (d + 0.05) * smoothstep(${(RADIUS_M * 1.6).toFixed(2)}, 0.0, d);
+    sum += max(0.0, dot(n, v) / (d + 0.02) - 0.14) * smoothstep(${(RADIUS_M * 1.6).toFixed(2)}, 0.0, d);
   }
   float shade = 1.0 - clamp(sum / 14.0 * 2.6, 0.0, 1.0) * ${STRENGTH};
   gl_FragColor = vec4(vec3(mix(shade, 1.0, smoothstep(${FADE_M[0].toFixed(1)}, ${FADE_M[1].toFixed(1)}, -p.z))), 1.0);
@@ -73,7 +74,7 @@ void main() {
   float z = viewPos(vUv).z, sum = 0.0, weight = 0.0;
   for (int x = -2; x <= 1; x++) for (int y = -2; y <= 1; y++) {
     vec2 uv = vUv + (vec2(x, y) + 0.5) * uTexel;
-    float w = 1.0 / (0.02 + abs(viewPos(uv).z - z));
+    float w = 1.0 / (0.15 + abs(viewPos(uv).z - z));
     sum += texture2D(tAo, uv).r * w;
     weight += w;
   }

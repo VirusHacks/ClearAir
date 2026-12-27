@@ -61,6 +61,11 @@ export function extractModelParts(root: T.Object3D): ModelParts {
     const geo = obj.geometry.clone();
     geo.applyMatrix4(obj.matrixWorld);
     if (!geo.getAttribute("normal")) geo.computeVertexNormals();
+    // Materials multiply by vertex colour, so parts without one must read as white
+    if (!geo.getAttribute("color")) {
+      const n = geo.getAttribute("position").count;
+      geo.setAttribute("color", new T.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    }
     parts[part] = geo;
   });
   return parts;

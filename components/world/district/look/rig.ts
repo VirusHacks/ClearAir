@@ -52,7 +52,7 @@ export function createLightRig(renderer: T.WebGLRenderer, scene: T.Scene, qualit
   Object.assign(sun.shadow.camera, { left: -155, right: 155, top: 155, bottom: -155, near: 0.1, far: 470 });
   sun.shadow.normalBias = 0.13;
   sun.shadow.bias = -0.0003;
-  sun.shadow.radius = 2;
+  sun.shadow.radius = 1.2;
 
   const hemi = new T.HemisphereLight(PALETTE.lights.daySkyFill, PALETTE.lights.dayGroundFill, DAY_HEMI_INTENSITY);
 

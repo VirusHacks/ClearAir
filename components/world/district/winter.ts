@@ -280,8 +280,22 @@ function person(): Part[][] {
   ];
 }
 
+/** A trouser leg and shoe hanging from the hip at the origin. */
+function legGeometry(segments: number) {
+  const tint = (g: T.BufferGeometry, colour: string) => {
+    const c = new T.Color(colour);
+    const n = g.getAttribute("position").count;
+    g.setAttribute("color", new T.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
+    return g;
+  };
+  const leg = tint(new T.CylinderGeometry(0.082, 0.058, 0.76, segments, 1), CL.trousers).translate(0, -0.36, 0);
+  const shoe = tint(new T.SphereGeometry(0.5, segments, 5), CL.shoes).scale(0.27, 0.11, 0.11).translate(0.05, -0.755, 0);
+  return mergeGeometries([leg, shoe]);
+}
+
 class Fleet {
-  meshes: T.InstancedMesh[] = [];
+  /** Each mesh draws the slots from `from` onwards. */
+  private meshes: { mesh: T.InstancedMesh; from: number }[] = [];
   private group: T.Group;
   private count: number;
   private matrices: T.Matrix4[] = [];
@@ -306,7 +320,7 @@ class Fleet {
       mesh.frustumCulled = false;
       mesh.count = count;
       group.add(mesh);
-      this.meshes.push(mesh);
+      this.meshes.push({ mesh, from: 0 });
     };
     add(paint, makeMat());
     add(fixed, makeMat());
@@ -315,13 +329,14 @@ class Fleet {
 
   set(i: number, m: T.Matrix4) {
     if (this.matrices[i]) this.matrices[i].copy(m);
-    for (const mesh of this.meshes) mesh.setMatrixAt(i, m);
+    for (const { mesh, from } of this.meshes)
+      if (i >= from && i < from + mesh.count) mesh.setMatrixAt(i - from, m);
   }
 
   colour(i: number, mesh: number, c: T.Color) {
     if (mesh === 0) this.tintA[i] = c.clone();
     else if (mesh === 2) this.tintB[i] = c.clone();
-    this.meshes[mesh]?.setColorAt(i, c);
+    this.meshes[mesh]?.mesh.setColorAt(i, c);
   }
 
   /**
@@ -330,7 +345,8 @@ class Fleet {
    * matrices and per-instance colours from palette.ts.
    */
   upgradeFromGlb(
-    parts: ModelParts,
+    /** Slots fill nearest streets first, so the first `detail` get the detailed model and the rest the light one. */
+    lods: { near: ModelParts; far?: ModelParts; detail?: number },
     mats: {
       paint: () => T.Material;
       fixed: () => T.Material;
@@ -342,32 +358,36 @@ class Fleet {
   ) {
     if (this.disposed || !this.count) return;
     const old = this.meshes;
-    const next: T.InstancedMesh[] = [];
-    const build = (geo: T.BufferGeometry | undefined, mat: T.Material, tintSource: "a" | "b" | "fixed", staticColor?: string) => {
-      if (!geo) return;
-      const mesh = new T.InstancedMesh(geo.clone(), mat, this.count);
+    const next: { mesh: T.InstancedMesh; from: number }[] = [];
+    const split = lods.far ? Math.min(this.count, lods.detail ?? this.count) : this.count;
+    const build = (part: keyof ModelParts, tintSource: "a" | "b" | "fixed", staticColor?: string) => {
+      if (split) buildRange(lods.near[part], mats[part](), 0, split, tintSource, staticColor);
+      if (split < this.count) buildRange(lods.far![part], mats[part](), split, this.count - split, tintSource, staticColor);
+    };
+    const buildRange = (geo: T.BufferGeometry | undefined, mat: T.Material, from: number, count: number, tintSource: "a" | "b" | "fixed", staticColor?: string) => {
+      if (!geo) return mat.dispose();
+      const mesh = new T.InstancedMesh(geo.clone(), mat, count);
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       mesh.frustumCulled = false;
-      mesh.count = this.count;
       const tmp = new T.Color();
-      for (let i = 0; i < this.count; i++) {
-        mesh.setMatrixAt(i, this.matrices[i]);
-        if (tintSource === "a" && this.tintA[i]) mesh.setColorAt(i, this.tintA[i]!);
-        else if (tintSource === "b" && this.tintB[i]) mesh.setColorAt(i, this.tintB[i]!);
+      for (let i = 0; i < count; i++) {
+        mesh.setMatrixAt(i, this.matrices[from + i]);
+        const tint = tintSource === "a" ? this.tintA[from + i] : tintSource === "b" ? this.tintB[from + i] : null;
+        if (tint) mesh.setColorAt(i, tint);
         else if (staticColor) mesh.setColorAt(i, tmp.set(staticColor));
       }
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       this.group.add(mesh);
-      next.push(mesh);
+      next.push({ mesh, from });
     };
-    build(parts.paint, mats.paint(), fixedTint?.paint ? "fixed" : "a", fixedTint?.paint);
-    build(parts.fixed, mats.fixed(), "fixed");
-    build(parts.glass, mats.glass(), "fixed");
-    build(parts.cloth, mats.cloth(), fixedTint?.cloth ? "fixed" : "b", fixedTint?.cloth);
-    build(parts.lights, mats.lights(), "fixed");
+    build("paint", fixedTint?.paint ? "fixed" : "a", fixedTint?.paint);
+    build("fixed", "fixed");
+    build("glass", "fixed");
+    build("cloth", fixedTint?.cloth ? "fixed" : "b", fixedTint?.cloth);
+    build("lights", "fixed");
     if (!next.length) return;
-    for (const m of old) {
+    for (const { mesh: m } of old) {
       this.group.remove(m);
       m.geometry.dispose();
       (m.material as T.Material).dispose();
@@ -381,7 +401,7 @@ class Fleet {
   }
 
   flush() {
-    for (const mesh of this.meshes) {
+    for (const { mesh } of this.meshes) {
       mesh.instanceMatrix.needsUpdate = true;
     }
   }
@@ -517,23 +537,22 @@ function shelterStructure(
             : "shelter-tent";
       const paintCol =
         modelName === "shelter-porta-cabin" ? S.portaWall : modelName === "shelter-building" ? S.buildingWall : S.tentRoof;
-      const fixedCol =
-        modelName === "shelter-porta-cabin" ? S.portaStripe : modelName === "shelter-building" ? S.buildingTrim : S.signPost;
       void loadModelParts(modelName, lodForQuality(quality)).then((parts) => {
         if (!group.parent || !parts) return;
         const glbGroup = new T.Group();
         glbGroup.position.set(spot.x, 0, spot.z);
         glbGroup.rotation.y = -spot.angle;
-        const mount = (geo: T.BufferGeometry | undefined, mat: T.Material) => {
+        const mount = (geo: T.BufferGeometry | undefined, mat: T.Material & { vertexColors: boolean }) => {
           if (!geo) return;
+          mat.vertexColors = true;
           const m = new T.Mesh(geo.clone(), mat);
           m.castShadow = m.receiveShadow = true;
           glbGroup.add(m);
         };
         mount(parts.paint, std(paintCol, modelName === "shelter-tent"));
-        mount(parts.fixed, std(fixedCol));
+        mount(parts.fixed, std(WHITE));
         mount(parts.cloth, std(S.tentWall, true));
-        mount(parts.lights, warm.clone());
+        mount(parts.lights, warm);
         if (glbGroup.children.length) {
           fallbackGroup.visible = false;
           group.add(glbGroup);
@@ -640,8 +659,10 @@ export function winterLife({
 
   // Headlight pools after dark
   const poolTex = softTexture([
-    [0, "rgba(255,222,168,0.2)"],
-    [0.4, "rgba(255,210,150,0.08)"],
+    // Full alpha range here and low opacity on the material: faint gradients band and dither
+    [0, "rgba(255,222,168,1)"],
+    [0.3, "rgba(255,214,155,0.6)"],
+    [0.65, "rgba(255,206,140,0.16)"],
     [1, "rgba(255,200,130,0)"],
   ]);
   disposables.push(poolTex);
@@ -650,8 +671,8 @@ export function winterLife({
       ? new T.InstancedMesh(
           new T.PlaneGeometry(5, 10),
           materials
-            ? materials.lamp({ map: poolTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, hazed: true })
-            : new T.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }),
+            ? materials.lamp({ map: poolTex, transparent: true, opacity: 0.11, depthWrite: false, blending: T.AdditiveBlending })
+            : new T.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.11, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }),
           movers.length,
         )
       : null;
@@ -693,6 +714,7 @@ export function winterLife({
     personMat,
     lightMat,
   );
+  legs.upgradeFromGlb({ near: { fixed: legGeometry(quality === "low" ? 4 : 6) } }, { paint: personMat, fixed: personMat, glass: personMat, lights: lightMat, cloth: personMat });
   const hip = new T.Matrix4();
   const swing = new T.Matrix4();
   walkers.forEach((w) => {
@@ -704,14 +726,14 @@ export function winterLife({
   const shadowCount = movers.length + walkers.length;
   const contactTex = softTexture([
     [0, PALETTE.shelters.contactShadow],
-    [0.55, "rgba(12,18,26,0.16)"],
-    [1, "rgba(12,18,26,0)"],
+    [0.55, "rgba(12,14,18,0.48)"],
+    [1, "rgba(12,14,18,0)"],
   ]);
   disposables.push(contactTex);
   const contactShadows = shadowCount
     ? new T.InstancedMesh(
         new T.PlaneGeometry(1, 1),
-        new T.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: night ? 0.55 : 0.85 }),
+        new T.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: night ? 0.3 : 0.42 }),
         shadowCount,
       )
     : null;
@@ -832,7 +854,7 @@ export function winterLife({
     flames.push(flame);
     const glow = new T.Mesh(
       new T.PlaneGeometry(9, 9),
-      new T.MeshBasicMaterial({ map: poolTex, color: S.flame, transparent: true, opacity: night ? 0.9 : 0.35, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }),
+      new T.MeshBasicMaterial({ map: poolTex, color: S.flame, transparent: true, opacity: night ? 0.3 : 0.1, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }),
     );
     glow.rotation.x = -Math.PI / 2;
     glow.position.set(fx, 0.05, fz);
@@ -916,7 +938,7 @@ export function winterLife({
       }
       for (let j = 0; j < 2; j++) {
         const side = j ? 1 : -1;
-        hip.makeTranslation(0, 0.82, side * 0.12).multiply(swing.makeRotationZ(side * stride * 0.42));
+        hip.makeTranslation(0, 0.82, side * 0.09).multiply(swing.makeRotationZ(side * stride * 0.42));
         legs.set(2 * i + j, hip.premultiply(m));
       }
     });
@@ -973,20 +995,25 @@ export function winterLife({
   let disposed = false;
   if (typeof window !== "undefined") {
     const lod = lodForQuality(quality);
+    /** The light model for everything, plus the detailed one for the nearest `detail` when quality allows. */
+    const loadLods = async (name: ModelName, detail: number) => {
+      const [near, far] = await Promise.all([loadModelParts(name, lod), lod === "near" ? loadModelParts(name, "far") : null]);
+      return near && { near, far: far ?? undefined, detail };
+    };
     const glbMats = {
-      vehiclePaint: () => (materials ? materials.vehicle({ vertexColors: false }) : new T.MeshStandardMaterial()),
-      vehicleFixed: () => (materials ? materials.vehicle({ vertexColors: false, color: V.tyre, roughness: 0.78, metalness: 0.1 }) : new T.MeshStandardMaterial({ color: V.tyre })),
-      vehicleGlass: () => (materials ? materials.vehicle({ vertexColors: false, color: V.glass, roughness: 0.2, metalness: 0.25 }) : new T.MeshStandardMaterial({ color: V.glass })),
-      vehicleLights: () => (materials ? materials.lamp({ color: V.headlight, hazed: true }) : new T.MeshBasicMaterial({ color: V.headlight, toneMapped: false })),
-      vehicleCloth: () => (materials ? materials.fabric({ vertexColors: false }) : new T.MeshStandardMaterial()),
-      personPaint: () => (materials ? materials.person({ vertexColors: false }) : new T.MeshStandardMaterial()),
-      personFixed: () => (materials ? materials.person({ vertexColors: false, color: CL.skin }) : new T.MeshStandardMaterial({ color: CL.skin })),
-      personCloth: () => (materials ? materials.fabric({ vertexColors: false }) : new T.MeshStandardMaterial()),
+      vehiclePaint: () => (materials ? materials.vehicle({ roughness: 0.38, metalness: 0.25 }) : new T.MeshStandardMaterial({ vertexColors: true })),
+      vehicleFixed: () => (materials ? materials.vehicle({ roughness: 0.75, metalness: 0.08 }) : new T.MeshStandardMaterial({ vertexColors: true })),
+      vehicleGlass: () => (materials ? materials.vehicle({ roughness: 0.12, metalness: 0.55 }) : new T.MeshStandardMaterial({ vertexColors: true })),
+      // Lamps are lenses by day and lit after dark
+      vehicleLights: () =>
+        night && materials ? materials.lamp({ vertexColors: true, hazed: true }) : materials ? materials.vehicle({ roughness: 0.25, metalness: 0.1 }) : new T.MeshBasicMaterial({ vertexColors: true }),
+      vehicleCloth: () => (materials ? materials.fabric({ vertexColors: true }) : new T.MeshStandardMaterial({ vertexColors: true })),
+      person: () => (materials ? materials.person() : new T.MeshStandardMaterial({ vertexColors: true })),
     };
     const vehicleNames: readonly ModelName[] = ["car", "bus", "auto-rickshaw", "two-wheeler", "e-rickshaw"];
     vehicleNames.forEach((name, idx) => {
       if (!counts[idx]) return;
-      void loadModelParts(name, lod).then((parts) => {
+      void loadLods(name, 14).then((parts) => {
         if (disposed || !parts) return;
         const fixedTint =
           name === "auto-rickshaw"
@@ -1009,14 +1036,14 @@ export function winterLife({
       });
     });
     if (stalls.length) {
-      void loadModelParts("cart", lod).then((parts) => {
+      void loadLods("cart", 10).then((parts) => {
         if (disposed || !parts) return;
         carts.upgradeFromGlb(parts, {
-          paint: glbMats.personCloth,
-          fixed: () => (materials ? materials.roof({ vertexColors: false, color: CL.cartTop, side: T.FrontSide }) : new T.MeshStandardMaterial({ color: CL.cartTop })),
+          paint: glbMats.vehicleCloth,
+          fixed: glbMats.person,
           glass: glbMats.vehicleGlass,
           lights: glbMats.vehicleLights,
-          cloth: glbMats.personPaint,
+          cloth: glbMats.person,
         });
         onModelReady?.();
       });
@@ -1024,14 +1051,14 @@ export function winterLife({
     const personModels: readonly ModelName[] = ["person-1", "person-2", "person-3", "person-4"];
     personModels.forEach((name, idx) => {
       if (!wCounts[idx]) return;
-      void loadModelParts(name, lod).then((parts) => {
+      void loadLods(name, 16).then((parts) => {
         if (disposed || !parts) return;
         peopleFleets[idx].upgradeFromGlb(parts, {
-          paint: glbMats.personPaint,
-          fixed: glbMats.personFixed,
+          paint: glbMats.person,
+          fixed: glbMats.person,
           glass: glbMats.vehicleGlass,
           lights: glbMats.vehicleLights,
-          cloth: glbMats.personCloth,
+          cloth: glbMats.person,
         });
         onModelReady?.();
       });

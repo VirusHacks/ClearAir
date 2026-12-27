@@ -1,7 +1,7 @@
 import * as T from "three";
 import { seedRandom } from "../../../lib/cities/random";
 import { PALETTE, type MaterialLibrary, type Quality } from "./look";
-import { loadModelParts, lodForQuality, type ModelName, type ModelParts } from "./models";
+import { loadModelParts, lodForQuality, type ModelLod, type ModelName, type ModelParts } from "./models";
 
 export type FacadeType = "oldResidential" | "plotted" | "shopfront" | "office";
 
@@ -336,6 +336,7 @@ export function addRoofItems(
 type Entry = [number, number, number, number, number, number, number, string];
 type TreeInstance = { x: number; z: number; r: number; yaw: number; color: string; variant: 0 | 1 | 2 | 3 };
 
+const TREE_DETAIL_M = 105;
 const TREE_MODELS: readonly ModelName[] = ["tree-1", "tree-2", "tree-3", "tree-4"];
 
 export class Blocks {
@@ -567,23 +568,33 @@ export class Blocks {
     // Asynchronously upgrade trees from dodecahedrons to instanced Blender tree GLBs.
     if (this.treeInstances.length && typeof window !== "undefined") {
       const lod = lodForQuality(quality);
-      const byVariant: TreeInstance[][] = [[], [], [], []];
-      for (const t of this.treeInstances) byVariant[t.variant].push(t);
-      void Promise.all(TREE_MODELS.map((name) => loadModelParts(name, lod))).then((loaded) => {
+      // Detailed trees around the view centre, light ones beyond
+      const lods: { lod: ModelLod; within: (t: TreeInstance) => boolean }[] =
+        lod === "far"
+          ? [{ lod: "far", within: () => true }]
+          : [
+              { lod: "near", within: (t) => Math.hypot(t.x, t.z) < TREE_DETAIL_M },
+              { lod: "far", within: (t) => Math.hypot(t.x, t.z) >= TREE_DETAIL_M },
+            ];
+      const sets = lods.flatMap(({ lod: level, within }) =>
+        TREE_MODELS.map((name, v) => ({ name, level, list: this.treeInstances.filter((t) => t.variant === v && within(t)) })),
+      );
+      void Promise.all(sets.map(({ name, level }) => loadModelParts(name, level))).then((loaded) => {
         if (!group.parent) return; // scene already disposed
         if (!loaded.every((p): p is ModelParts => Boolean(p && p.paint && p.fixed))) return;
         const m = new T.Matrix4();
         const s = new T.Vector3();
         const c = new T.Color();
-        byVariant.forEach((list, v) => {
+        sets.forEach(({ list }, k) => {
           if (!list.length) return;
-          const parts = loaded[v]!;
+          const parts = loaded[k]!;
           const trunkMat = materials
-            ? materials.foliage({ color: PALETTE.foliage.trunk, flatShading: false })
+            ? materials.foliage({ color: PALETTE.foliage.trunk, flatShading: false, vertexColors: true })
             : new T.MeshStandardMaterial({ color: PALETTE.foliage.trunk });
           const crownMat = materials
-            ? materials.foliage({ flatShading: true })
-            : new T.MeshStandardMaterial({ flatShading: true });
+            ? materials.foliage({ flatShading: false, vertexColors: true })
+            : new T.MeshStandardMaterial({ vertexColors: true });
+          crownMat.side = T.DoubleSide;
           const trunks = new T.InstancedMesh(parts.fixed!.clone(), trunkMat, list.length);
           const crowns = new T.InstancedMesh(parts.paint!.clone(), crownMat, list.length);
           list.forEach((tree, i) => {

@@ -59,7 +59,7 @@ export const PALETTE = {
 
   // LOOK: ground, roads, kerbs, markings, parks, water, rail, and monument lawns
   ground: {
-    base: "#a89d8a",
+    base: "#978c78",
     park: "#7f8560",
     parkPathEdge: "#8d8468",
     parkPath: "#b9a687",
@@ -176,7 +176,7 @@ export const PALETTE = {
     ember: "#ffb35c",
     smokeDay: "#b4afa6",
     smokeNight: "#838ea0",
-    contactShadow: "rgba(12,18,26,0.34)",
+    contactShadow: "rgba(12,14,18,1)",
   },
 
   // LOOK: weather particles

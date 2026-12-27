@@ -505,8 +505,8 @@ export function buildDistrict(
             const [xx, zz] = pos((from + to) / 2, k * (w / 2 - 0.35));
             blocks.box(xx, 0.018, zz, to - from, 0.028, 0.1, a, G.laneEdge);
             if (Math.hypot(ax, az) > 120) continue;
-            const [kx, kz] = pos((from + to) / 2, k * (w / 2 + 0.17));
-            blocks.box(kx, 0.07, kz, to - from, 0.14, 0.3, a, G.kerb);
+            const [kx, kz] = pos((from + to) / 2, k * (w / 2 + 0.21));
+            blocks.box(kx, 0.07, kz, to - from, 0.14, 0.42, a, G.kerb);
           }
       }
       if (w >= 7 && l > 22) {
