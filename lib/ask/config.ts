@@ -1,17 +1,20 @@
 /**
  * Ask ClearAir: settings shared by the website route, the Lambda and tests.
  *
- * Two modes, chosen by ASK_MODE:
- *   free (default): Gemini understands, listens and speaks (Google's free tier).
- *   demo:           Claude on Amazon Bedrock understands; Sarvam listens and
- *                   speaks. Each stage falls back to Gemini if it fails, and the
- *                   answer says which engine did the work.
+ * Three modes, chosen by ASK_MODE:
+ *   standard (default): Sarvam, an Indian provider, listens, understands, words
+ *                       and speaks. Gemini is behind each step, so a question
+ *                       reaches Google only when Sarvam fails.
+ *   demo:               Claude on Amazon Bedrock (India profile) understands
+ *                       and words, then Sarvam, then Gemini; Sarvam voices.
+ *   free:               Gemini only, at no cost, for local development.
+ * The answer says which engine did each step.
  *
  * The AI only turns a question into a request and turns ClearAir's answer into
  * a spoken sentence. Every number comes from the planner and the shelter data.
  */
 
-export type AskMode = "free" | "demo";
+export type AskMode = "free" | "standard" | "demo";
 
 /** A typed question: enough for "Rajiv Chowk se India Gate, ek ghante baad metro se". */
 export const ASK_MAX_TEXT_CHARS = 300;
@@ -34,14 +37,14 @@ export interface AskConfig {
   keys: { gemini?: string; sarvam?: string };
   /** Each list is tried in order: the free tier often answers 503 "high demand" for one model while another is fine. */
   gemini: { models: string[]; ttsModels: string[]; voice: string };
-  sarvam: { sttModel: string; ttsModel: string; speaker: string };
+  sarvam: { sttModel: string; llmModel: string; ttsModel: string; speaker: string };
   bedrock: { model: string; region: string };
 }
 
 export const ASK_DEFAULTS = {
   gemini: { models: ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"], ttsModels: ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"], voice: "Kore" },
   // The models Dubash measured on Indian speech (Saaras for Hinglish, Bulbul for Indian voices).
-  sarvam: { sttModel: "saaras:v4", ttsModel: "bulbul:v3", speaker: "shubh" },
+  sarvam: { sttModel: "saaras:v4", llmModel: "sarvam-105b", ttsModel: "bulbul:v3", speaker: "shubh" },
   // The India-only inference profile keeps questions inside India.
   bedrock: { model: "in.anthropic.claude-haiku-5-5", region: "ap-south-1" },
 } as const;
@@ -53,10 +56,13 @@ const list = (v: string | undefined, fallback: readonly string[]) => {
   return items.length ? items : [...fallback];
 };
 
+/** "demo" and "free" when asked for; otherwise the private default, "standard". */
+export const askMode = (v: string | undefined): AskMode => (clean(v) === "demo" ? "demo" : clean(v) === "free" ? "free" : "standard");
+
 /** Settings from the environment; keys are passed separately (env locally, SSM on AWS). */
 export function askConfigFromEnv(env: Readonly<Record<string, string | undefined>>, keys: AskConfig["keys"]): AskConfig {
   return {
-    mode: clean(env.ASK_MODE) === "demo" ? "demo" : "free",
+    mode: askMode(env.ASK_MODE),
     keys: { gemini: clean(keys.gemini), sarvam: clean(keys.sarvam) },
     gemini: {
       models: list(env.ASK_GEMINI_MODELS, ASK_DEFAULTS.gemini.models),
@@ -65,6 +71,7 @@ export function askConfigFromEnv(env: Readonly<Record<string, string | undefined
     },
     sarvam: {
       sttModel: clean(env.ASK_SARVAM_STT_MODEL) ?? ASK_DEFAULTS.sarvam.sttModel,
+      llmModel: clean(env.ASK_SARVAM_LLM_MODEL) ?? ASK_DEFAULTS.sarvam.llmModel,
       ttsModel: clean(env.ASK_SARVAM_TTS_MODEL) ?? ASK_DEFAULTS.sarvam.ttsModel,
       speaker: clean(env.ASK_SARVAM_SPEAKER) ?? ASK_DEFAULTS.sarvam.speaker,
     },

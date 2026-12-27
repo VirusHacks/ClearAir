@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ask:review": "tsx scripts/ask-review.mts"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.4.2",
@@ -34,6 +35,7 @@
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
     "tailwindcss": "^4",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.0.3"
   }

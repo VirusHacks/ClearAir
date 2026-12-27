@@ -24,7 +24,7 @@ describe("Ask ClearAir on Lambda", () => {
   });
 
   it("builds the free engine from local keys, and the demo engine with Bedrock first", async () => {
-    const free = await engineFromEnv({ GEMINI_API_KEY: "g" }, 0);
+    const free = await engineFromEnv({ GEMINI_API_KEY: "g", ASK_MODE: "free" }, 0);
     expect(free.mode).toBe("free");
     expect(free.think.map((p) => p.name)).toEqual(["Gemini (gemini-3.5-flash-lite)", "Gemini (gemini-flash-lite-latest)"]);
     // The cache holds for 15 minutes, so a later time rebuilds.

@@ -4,6 +4,8 @@ import type { TripMode } from "../plan/config";
 export type AskLang = "en" | "hi";
 export type AskIntentKind = "trip" | "shelter" | "cold" | "help" | "other";
 export type AskReason = "none" | "medical" | "emergency" | "out_of_scope" | "unclear";
+/** Who a shelter should be for, when the person says. */
+export type AskFor = "any" | "women" | "family" | "children" | "men";
 
 /** What the model extracted from one question. Empty strings and -1 mean "not said". */
 export interface AskIntent {
@@ -15,6 +17,7 @@ export interface AskIntent {
   mode: TripMode | "any";
   leaveInMinutes: number;
   reason: AskReason;
+  for: AskFor;
 }
 
 export type PlaceKind = "landmark" | "metro" | "district" | "you";
@@ -52,6 +55,6 @@ export interface AskAnswer {
   audio: { mimeType: "audio/wav"; data: string } | null;
   card: AskCard;
   engines: AskEngines;
-  mode: "free" | "demo";
+  mode: "free" | "standard" | "demo";
   test?: { fixture: string; label: string };
 }

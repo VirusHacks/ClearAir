@@ -27,5 +27,5 @@ export const PLACE_ALIASES: Readonly<Record<string, string[]>> = {
   "Barakhambha Road": ["Barakhamba Road"],
   "Ramakrishna Ashram Marg": ["RK Ashram Marg"],
   "Supreme Court": ["Pragati Maidan"],
-  "Sarai Kale Khan - Nizamuddin": ["Hazrat Nizamuddin", "NZM"],
+  "Sarai Kale Khan - Nizamuddin": ["Hazrat Nizamuddin", "Nizamuddin", "NZM"],
 };

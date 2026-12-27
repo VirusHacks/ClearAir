@@ -28,8 +28,8 @@ export function askCopy(lang: Lang) {
     failed: hi ? "अभी जवाब नहीं मिल सका। फिर कोशिश करें या नीचे के बटन इस्तेमाल करें।" : "Couldn't get an answer right now. Try again, or use the buttons below.",
     /** Who handles the question: said before the first question, not buried in settings. */
     privacy: hi
-      ? "आपका सवाल AI समझता है; हर संख्या ClearAir के डेटा से आती है। आवाज़ या सवाल सहेजे नहीं जाते।"
-      : "AI understands your question; every number comes from ClearAir's data. Your voice and words aren't stored.",
+      ? "आपका सवाल भारत की Sarvam AI समझती है (व्यस्त होने पर Google Gemini)। हर संख्या ClearAir के डेटा से आती है। आवाज़ या सवाल सहेजे नहीं जाते।"
+      : "Sarvam AI in India understands your question (Google Gemini if Sarvam is busy). Every number comes from ClearAir's data. Your voice and words aren't stored.",
     engines: (names: string[]) => (hi ? `जवाब: ${names.join(" · ")}` : `Answered with ${names.join(" · ")}`),
     fixedWording: hi ? "तय शब्दों में जवाब" : "Fixed wording",
   };

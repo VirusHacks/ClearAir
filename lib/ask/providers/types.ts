@@ -21,7 +21,7 @@ export interface Speaker {
 
 /** Providers in order of preference; the next one is tried when one fails. */
 export interface AskEngine {
-  mode: "free" | "demo";
+  mode: "free" | "standard" | "demo";
   listen: Listener[];
   think: Thinker[];
   speak: Speaker[];

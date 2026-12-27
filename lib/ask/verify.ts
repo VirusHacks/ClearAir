@@ -29,6 +29,8 @@ export function cleanReply(text: string): string {
     .replace(/[*_`#>|]/g, "")
     .replace(/^\s*[-•]\s*/gm, "")
     .replace(/[\p{Extended_Pictographic}]/gu, "")
+    // A field name sometimes leaks into the wording ("beforegoing:").
+    .replace(/\bbefore_?going\b:?/gi, "")
     .replace(/\s+/g, " ")
     .trim()
     .replace(/^["“]|["”]$/g, "");
@@ -38,6 +40,25 @@ export function cleanReply(text: string): string {
     t = end > 40 ? cut.slice(0, end + 1) : cut.trimEnd() + "…";
   }
   return t;
+}
+
+/**
+ * Words that change what a fact means. "23 of 280 beds used" must never become
+ * "23 beds free"; nothing ClearAir knows makes a place "safe" or a medicine
+ * right. Each is allowed in the AI's wording only when ClearAir's own facts use it.
+ */
+const CLAIMS: readonly RegExp[] = [
+  /\bfree\b/i, /\bavailab/i, /\bvacan/i, /\bempty\b/i, /\bunoccupied\b/i, /\bspare\b/i,
+  /\bsafe/i, /\bguarant/i, /\bassur/i, /\bconfirm/i, /\breserv/i, /\bbook/i,
+  /\bmedicin/i, /\bdiagnos/i, /\btreat/i, /\btablet/i, /\bparacetamol/i,
+  /खाली/, /उपलब्ध/, /मुफ़्त|मुफ्त/, /सुरक्षित/, /गारंटी/, /पक्का/, /बुक/, /दवा/, /इलाज/, /दवाई/,
+  /khaali|khali\b/i, /surakshit/i, /dawai|dawa\b/i,
+];
+
+/** The claim words in a reply that ClearAir's facts don't use; empty means the wording keeps the facts' meaning. */
+export function claimsNotInFacts(reply: string, facts: Facts): string[] {
+  const source = JSON.stringify(facts);
+  return CLAIMS.filter((w) => w.test(reply) && !w.test(source)).map((w) => w.source);
 }
 
 export const mentionsHelpline = (reply: string) => numbersIn(reply).includes("14461");

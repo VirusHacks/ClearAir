@@ -13,7 +13,7 @@ import { validateIntent } from "./intent";
 import { resolvePlace } from "./places";
 import type { AskEngine, Listener, Speaker, Thinker } from "./providers/types";
 import type { AskAnswer } from "./types";
-import { cleanReply, numbersCheckOut, numbersIn } from "./verify";
+import { claimsNotInFacts, cleanReply, numbersCheckOut, numbersIn } from "./verify";
 import { asWav, pcmToWav, readWav } from "./wav";
 
 // ------------------------------------------------------------------ Fixtures
@@ -34,7 +34,7 @@ const shelters: ShelterData = {
   ],
 };
 
-const GOOD_INTENT = { intent: "trip", lang: "en", from: "Rajiv Chowk", to: "India Gate", near: "", mode: "metro", leave_in_minutes: 0, reason: "none" };
+const GOOD_INTENT = { intent: "trip", lang: "en", from: "Rajiv Chowk", to: "India Gate", near: "", mode: "metro", leave_in_minutes: 0, reason: "none", for: "any" };
 const intent = (over: Record<string, unknown>) => ({ ...GOOD_INTENT, ...over });
 
 function thinker(name: string, json: unknown | Error, text: string | Error = "Fine"): Thinker & { json: ReturnType<typeof vi.fn>; text: ReturnType<typeof vi.fn> } {
@@ -155,6 +155,17 @@ describe("the number check", () => {
     expect(numbersCheckOut("Katra Maula Bux is 1.8 km away.", shelter)).toBe(true);
   });
 
+  it("refuses wording that changes a fact's meaning, in English and Hindi", () => {
+    const facts = { shelters: [{ name: "Chabi Ganj", km: 0.3, beds_last_night: "23 of 280 beds used on the night of 25 Dec (DUSIB)" }], before_going: "Call 14461 before going." };
+    expect(claimsNotInFacts("Chabi Ganj has 23 free beds.", facts)).not.toEqual([]);
+    expect(claimsNotInFacts("Beds are available at Chabi Ganj.", facts)).not.toEqual([]);
+    expect(claimsNotInFacts("Chabi Ganj is safe tonight.", facts)).not.toEqual([]);
+    expect(claimsNotInFacts("छबी गंज में 23 बिस्तर खाली हैं।", facts)).not.toEqual([]);
+    expect(claimsNotInFacts("Chabi Ganj, 0.3 km away, used 23 of 280 beds on 25 Dec. Call 14461 before going.", facts)).toEqual([]);
+    // A word the facts themselves use stays allowed.
+    expect(claimsNotInFacts("No cold forecast is available.", { tonight: "No cold forecast available right now" })).toEqual([]);
+  });
+
   it("makes speech-friendly text", () => {
     expect(cleanReply('**Cold** tonight 🥶\n- Call 14461')).toBe("Cold tonight Call 14461");
   });
@@ -193,20 +204,36 @@ describe("the request body", () => {
 // ------------------------------------------------------------------ Answers
 
 describe("Ask ClearAir answers", () => {
-  it("plans a trip with ClearAir's planner and uses the model's wording when its numbers check out", async () => {
-    const t = thinker("Fake", GOOD_INTENT);
+  it("plans a Hindi trip with ClearAir's planner and uses the model's wording when its numbers check out", async () => {
+    const t = thinker("Fake", intent({ lang: "hi" }));
     const d = deps({ think: [t] });
-    const first = await ask({ text: "Rajiv Chowk to India Gate by metro" }, d);
+    const first = await ask({ text: "Rajiv Chowk se India Gate metro se" }, d);
     const facts = JSON.parse(String(t.text.mock.calls[0][1]).split("FACTS: ")[1]);
     // The wording below repeats only the facts' own numbers.
-    t.text.mockResolvedValueOnce(`From Rajiv Chowk to India Gate the trip takes ${facts.trip_minutes} minutes.`);
-    const a = await ask({ text: "Rajiv Chowk to India Gate by metro", speak: false }, d);
+    const total = String(facts.time).match(/^कुल (\d+) मिनट/)![1];
+    t.text.mockResolvedValueOnce(`राजीव चौक से इंडिया गेट की यात्रा takes ${total} minutes.`);
+    const a = await ask({ text: "Rajiv Chowk se India Gate metro se", speak: false }, d);
     expect(first.card).toMatchObject({ kind: "trip", from: { name: "Rajiv Chowk" }, to: { name: "India Gate" }, mode: "metro", leaveAt: null });
     expect(d.trip).toHaveBeenCalledWith({ from: "28.633,77.22", to: "28.613,77.229", mode: "metro" });
     expect(a.replyBy).toBe("model");
-    expect(a.reply).toContain(String(facts.trip_minutes));
+    expect(a.reply).toContain(`takes ${total} minutes`);
     expect(a.engines.understand).toBe("Fake");
     expect(a.audio).toBeNull();
+  });
+
+  it("answers an English trip in the planner's own wording, without asking the model to phrase it", async () => {
+    const t = thinker("Fake", GOOD_INTENT);
+    const a = await ask({ text: "Rajiv Chowk to India Gate by metro", speak: false }, deps({ think: [t] }));
+    expect(t.text).not.toHaveBeenCalled();
+    expect(a.replyBy).toBe("rules");
+    expect(a.reply).toMatch(/^Rajiv Chowk to India Gate by metro, leaving now: /);
+  });
+
+  it("falls back to fixed wording when the model adds a claim the facts don't make", async () => {
+    const t = thinker("Fake", intent({ lang: "hi" }), "राजीव चौक से इंडिया गेट का रास्ता सुरक्षित है।");
+    const a = await ask({ text: "Rajiv Chowk se India Gate", speak: false }, deps({ think: [t] }));
+    expect(a.replyBy).toBe("rules");
+    expect(a.reply).not.toContain("सुरक्षित");
   });
 
   it("falls back to fixed wording when the model adds a number", async () => {
@@ -223,15 +250,30 @@ describe("Ask ClearAir answers", () => {
     expect(d.trip.mock.calls[0][0]).toMatchObject({ leave: new Date(NOW.getTime() + 3600_000).toISOString() });
   });
 
-  it("finds shelters near a named place and keeps the 14461 helpline in the reply", async () => {
+  it("finds shelters near a named place in fixed Hindi wording, with the 14461 helpline", async () => {
     const t = thinker("Fake", intent({ intent: "shelter", lang: "hi", from: "", to: "", near: "Kashmiri Gate", mode: "any", leave_in_minutes: -1 }), "कश्मीरी गेट के पास यमुना पुश्ता रैन बसेरा है।");
     const d = deps({ think: [t] });
     const a = await ask({ text: "kashmiri gate ke paas rain basera", speak: false }, d);
     expect(d.winter).toHaveBeenCalledWith({ at: "28.668,77.228" });
     expect(a.card).toMatchObject({ kind: "winter", near: { name: "Kashmere Gate" } });
     expect(a.lang).toBe("hi");
-    expect(a.replyBy).toBe("model");
-    expect(a.reply).toContain("14461");
+    // Shelter answers never use AI wording: distances and bed counts stay as ClearAir wrote them.
+    expect(t.text).not.toHaveBeenCalled();
+    expect(a.replyBy).toBe("rules");
+    expect(a.reply).toMatch(/Kashmere Gate से सबसे पास रैन बसेरा: Yamuna Pushta, \d+(\.\d)? किमी।.*14461/);
+  });
+
+  it("adds that ClearAir can't judge safety when someone asks if a shelter is safe", async () => {
+    const t = thinker("Fake", intent({ intent: "shelter", near: "India Gate", from: "", to: "" }));
+    const a = await ask({ text: "Is the shelter near India Gate safe?", speak: false }, deps({ think: [t] }));
+    expect(a.reply).toMatch(/can't judge whether a place will be safe for you; ask 14461\.$/);
+  });
+
+  it("treats a shelter question about someone else outside as how to help", async () => {
+    const t = thinker("Fake", intent({ intent: "shelter", near: "India Gate", from: "", to: "", for: "family" }));
+    const a = await ask({ text: "A family with kids is on the footpath near India Gate in this cold", speak: false }, deps({ think: [t] }));
+    expect(a.intent).toBe("help");
+    expect(a.reply).toMatch(/^Call 14461.*112\.$/);
   });
 
   it("answers tonight's cold with fixed wording when the model is down for phrasing", async () => {
@@ -241,12 +283,26 @@ describe("Ask ClearAir answers", () => {
     expect(a.reply).toBe("Cold wave tonight. Tonight's low 3°C. Wear layers; cover your head and hands.");
   });
 
+  it("names only shelters for the group asked about, or says none nearby is listed", async () => {
+    const women = await ask({ text: "shelter for women near India Gate", speak: false }, deps({ think: [thinker("F", intent({ intent: "shelter", near: "India Gate", from: "", to: "", for: "women" }), new Error("down"))] }));
+    expect(women.reply).toContain("Women Shelter");
+    expect(women.reply).not.toContain("Yamuna Pushta");
+    const men = await ask({ text: "shelter for men near India Gate", speak: false }, deps({ think: [thinker("F", intent({ intent: "shelter", near: "India Gate", from: "", to: "", for: "men" }), new Error("down"))] }));
+    expect(men.reply).toMatch(/None of the 2 nearest shelters is listed for men\. Call 14461/);
+  });
+
+  it("gives the medical answer for medicine questions a model calls out of scope", async () => {
+    const a = await ask({ text: "ठंड लगने पर कौन सी दवा लेनी चाहिए?", lang: "hi", speak: false }, deps({ think: [thinker("F", intent({ intent: "other", reason: "out_of_scope", lang: "hi", from: "", to: "" }))] }));
+    expect(a.reply).toMatch(/चिकित्सा सलाह नहीं.*112/);
+  });
+
   it("tells a volunteer how to help, with the helpline and the nearest shelter", async () => {
     const t = thinker("Fake", intent({ intent: "help", near: "Kashmere Gate", from: "", to: "", mode: "any", leave_in_minutes: -1 }), new Error("down"));
     const a = await ask({ text: "Someone is sleeping outside at Kashmere Gate", speak: false }, deps({ think: [t] }));
     expect(a.card).toMatchObject({ kind: "help", near: { name: "Kashmere Gate" } });
     expect(a.reply).toMatch(/^Call 14461, the DUSIB shelter helpline/);
     expect(a.reply).toContain("Yamuna Pushta");
+    expect(a.reply).toMatch(/If anyone is in danger, call 112\.$/);
   });
 
   it("keeps help for someone in the cold in fixed wording, even when the model is up", async () => {
@@ -257,11 +313,12 @@ describe("Ask ClearAir answers", () => {
     expect(a.reply).toMatch(/^Call 14461/);
   });
 
-  it("doesn't add the shelter helpline to an answer about the cold", async () => {
+  it("answers the cold in fixed wording without the shelter helpline", async () => {
     const t = thinker("Fake", intent({ intent: "cold", near: "India Gate", from: "", to: "", mode: "any", leave_in_minutes: -1 }), "A cold wave tonight, with a low of 3°C.");
     const a = await ask({ text: "how cold near India Gate", speak: false }, deps({ think: [t] }));
-    expect(a.reply).toBe("A cold wave tonight, with a low of 3°C.");
-    expect(JSON.parse(String(t.text.mock.calls[0][1]).split("FACTS: ")[1])).toMatchObject({ tonight_low: "3°C", feels_like_now: "4°C" });
+    expect(t.text).not.toHaveBeenCalled();
+    expect(a.reply).toBe("Cold wave tonight. Tonight's low 3°C. Wear layers; cover your head and hands.");
+    expect(a.reply).not.toContain("14461");
   });
 
   it.each([
@@ -275,6 +332,28 @@ describe("Ask ClearAir answers", () => {
     expect(a.replyBy).toBe("rules");
     expect(a.card).toBeNull();
     expect(t.text).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "Someone is lying unconscious on the road near ITO",
+    "ek aadmi behosh pada hai Kashmere Gate pe",
+    "कश्मीरी गेट पर एक आदमी घायल है",
+    "He is not breathing, near India Gate",
+  ])("always gives the emergency answer for danger words, even when the model says help: %s", async (question) => {
+    const t = thinker("Fake", intent({ intent: "help", near: "India Gate", from: "", to: "", mode: "any", leave_in_minutes: -1 }));
+    const a = await ask({ text: question, speak: false }, deps({ think: [t] }));
+    expect(a.intent).toBe("other");
+    expect(a.reply).toMatch(/112/);
+  });
+
+  it("doesn't mistake everyday words for danger", async () => {
+    const { soundsLikeDanger } = await import("./intent");
+    for (const q of ["Is it fit to walk to India Gate?", "Shelter near Kashmere Gate", "kitni thand hai aaj raat", "Rajiv Chowk to India Gate now"]) expect(soundsLikeDanger(q)).toBe(false);
+  });
+
+  it("still gives the shelter helpline when it can't find the place", async () => {
+    const a = await ask({ text: "shelter near Atlantis", speak: false }, deps({ think: [thinker("F", intent({ intent: "shelter", near: "Atlantis", from: "", to: "" }))] }));
+    expect(a.reply).toMatch(/couldn't find "Atlantis".*call 14461/);
   });
 
   it("asks for what's missing and names a place it can't find", async () => {
@@ -350,19 +429,29 @@ describe("Ask ClearAir answers", () => {
 // ------------------------------------------------------------------ Engines
 
 describe("modes", () => {
-  it("free mode uses Gemini for every step, and nothing without a key", () => {
+  it("standard mode is the default and puts Sarvam (India) first at every step, with Gemini behind", () => {
     const e = askEngine(askConfigFromEnv({}, { gemini: "g", sarvam: "s" }));
+    expect(e.mode).toBe("standard");
+    expect(e.listen.map((p) => p.name)).toEqual(["Sarvam (saaras:v4)", "Gemini (gemini-3.5-flash-lite)", "Gemini (gemini-flash-lite-latest)"]);
+    expect(e.think.map((p) => p.name)).toEqual(["Sarvam (sarvam-105b)", "Gemini (gemini-3.5-flash-lite)", "Gemini (gemini-flash-lite-latest)"]);
+    expect(e.speak[0].name).toBe("Sarvam (bulbul:v3)");
+    // Without a Sarvam key it still answers, with Gemini.
+    expect(askEngine(askConfigFromEnv({}, { gemini: "g" })).think[0].name).toBe("Gemini (gemini-3.5-flash-lite)");
+  });
+
+  it("free mode uses Gemini for every step, and nothing without a key", () => {
+    const e = askEngine(askConfigFromEnv({ ASK_MODE: "free" }, { gemini: "g", sarvam: "s" }));
     expect(e.mode).toBe("free");
     // A second model behind each: the free tier answers 503 "high demand" now and then.
     expect(e.think.map((p) => p.name)).toEqual(["Gemini (gemini-3.5-flash-lite)", "Gemini (gemini-flash-lite-latest)"]);
     expect(e.listen.map((p) => p.name)).toEqual(["Gemini (gemini-3.5-flash-lite)", "Gemini (gemini-flash-lite-latest)"]);
     expect(e.speak.map((p) => p.name)).toEqual(["Gemini (gemini-3.8-flash-lite-tts)", "Gemini (gemini-3.8-flash-tts)"]);
-    expect(askEngine(askConfigFromEnv({}, {})).think).toEqual([]);
+    expect(askEngine(askConfigFromEnv({ ASK_MODE: "free" }, {})).think).toEqual([]);
   });
 
-  it("demo mode puts Claude on Bedrock and Sarvam first, with Gemini behind them", () => {
+  it("demo mode puts Claude on Bedrock first, then Sarvam, then Gemini", () => {
     const e = askEngine(askConfigFromEnv({ ASK_MODE: "demo" }, { gemini: "g", sarvam: "s" }));
-    expect(e.think.map((p) => p.name)).toEqual(["Claude on Amazon Bedrock (in.anthropic.claude-haiku-5-5)", "Gemini (gemini-3.5-flash-lite)", "Gemini (gemini-flash-lite-latest)"]);
+    expect(e.think.map((p) => p.name)).toEqual(["Claude on Amazon Bedrock (in.anthropic.claude-haiku-5-5)", "Sarvam (sarvam-105b)", "Gemini (gemini-3.5-flash-lite)", "Gemini (gemini-flash-lite-latest)"]);
     expect(e.listen[0].name).toBe("Sarvam (saaras:v4)");
     expect(e.speak[0].name).toBe("Sarvam (bulbul:v3)");
   });
@@ -372,5 +461,40 @@ describe("modes", () => {
     expect(c.bedrock).toEqual({ model: "global.anthropic.claude-haiku-5-5", region: "ap-south-2" });
     expect(c.gemini.models).toEqual(["a", "b", "c"]);
     expect(c.sarvam.speaker).toBe("anushka");
+  });
+});
+
+// ------------------------------------------------------------------ Sarvam's language model
+
+describe("sarvam-105b", () => {
+  it("asks with reasoning off and a strict schema, and reads fenced JSON", async () => {
+    const { sarvamThinker } = await import("./providers/sarvam");
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: '```json\n{"ok":true}\n```' } }] })));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const out = await sarvamThinker("k", "sarvam-105b").json("sys", "user", { type: "object" }, AbortSignal.timeout(1000));
+      expect(out).toEqual({ ok: true });
+      const sent = JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+      expect(sent).toMatchObject({ model: "sarvam-105b", reasoning_effort: null, temperature: 0, response_format: { type: "json_schema", json_schema: { strict: true } } });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("retries a cut-off answer once inside Sarvam, then gives up so the next provider is tried", async () => {
+    const { sarvamThinker } = await import("./providers/sarvam");
+    const cut = () => new Response(JSON.stringify({ choices: [{ finish_reason: "length", message: { content: null } }] }));
+    const ok = () => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: "Fine." } }] }));
+    const once = vi.fn().mockResolvedValueOnce(cut()).mockResolvedValueOnce(ok());
+    vi.stubGlobal("fetch", once);
+    try {
+      expect(await sarvamThinker("k", "sarvam-105b").text("sys", "user", AbortSignal.timeout(1000))).toBe("Fine.");
+      const twice = vi.fn(async () => cut());
+      vi.stubGlobal("fetch", twice);
+      await expect(sarvamThinker("k", "sarvam-105b").text("sys", "user", AbortSignal.timeout(1000))).rejects.toThrow(/no complete answer/);
+      expect(twice).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -1,11 +1,12 @@
 /**
- * Sarvam AI (demo mode): Saaras for speech to text and Bulbul for speech, the
- * models Dubash measured on Hinglish and Indian voices. Request shapes follow
- * Dubash's backend/translator/src/voice.py. Bodies are never logged.
+ * Sarvam AI, an Indian provider and ClearAir's first choice: Saaras for speech
+ * to text and Bulbul for speech (the models Dubash measured on Hinglish and
+ * Indian voices; request shapes follow Dubash's voice.py), and sarvam-105b for
+ * understanding and wording. Bodies are never logged.
  */
 import type { AskLang } from "../types";
 import { pcmToWav, readWav } from "../wav";
-import { ProviderError, type Listener, type Speaker } from "./types";
+import { ProviderError, type Listener, type Speaker, type Thinker } from "./types";
 
 const BASE = "https://api.sarvam.ai";
 const SAMPLE_RATE = 24000;
@@ -68,5 +69,72 @@ export function sarvamSpeaker(key: string, model: string, speaker: string): Spea
       pcm.reduce((at, p) => (joined.set(p, at), at + p.length), 0);
       return pcmToWav(joined, SAMPLE_RATE);
     },
+  };
+}
+
+interface ChatResponse {
+  choices?: { message?: { content?: string | null }; finish_reason?: string }[];
+}
+
+/**
+ * sarvam-105b through Sarvam's chat completions API. Reasoning is switched
+ * off (`reasoning_effort: null`): with it on, the model spends hundreds of
+ * tokens thinking about a one-line request and answers in seconds, not 0.5 s.
+ */
+export function sarvamThinker(key: string, model: string): Thinker {
+  const name = `Sarvam (${model})`;
+  async function chat(system: string, user: string, signal: AbortSignal, extra: Record<string, unknown>): Promise<string> {
+    const body = (await call(name, "/v1/chat/completions", {
+      method: "POST",
+      headers: { "api-subscription-key": key, "content-type": "application/json" },
+      body: JSON.stringify({
+        model,
+        reasoning_effort: null,
+        max_tokens: 500,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+        ...extra,
+      }),
+      signal,
+    })) as ChatResponse;
+    const choice = body.choices?.[0];
+    const content = choice?.message?.content?.trim();
+    if (!content || choice?.finish_reason === "length") throw new ProviderError(name, 200, `${name} gave no complete answer (${choice?.finish_reason ?? "empty"})`);
+    return content;
+  }
+  /**
+   * One retry inside Sarvam before the chain moves on to Google: an answer that
+   * runs on past its token limit, a rate limit or a server error is usually
+   * fine the second time, and the question stays with the Indian provider.
+   */
+  async function chatWithRetry(system: string, user: string, signal: AbortSignal, extra: Record<string, unknown>): Promise<string> {
+    try {
+      return await chat(system, user, signal, extra);
+    } catch (err) {
+      const retry = err instanceof ProviderError && (err.status === 200 || err.status === 429 || (err.status ?? 0) >= 500);
+      if (!retry || signal.aborted) throw err;
+      // A rate limit needs a moment; a runaway answer can retry at once.
+      if ((err as ProviderError).status === 429) await new Promise((r) => setTimeout(r, 800));
+      // A little randomness breaks the occasional loop that ran past the limit.
+      return chat(system, user, signal, { ...extra, temperature: Math.max(0.2, Number(extra.temperature ?? 0)) });
+    }
+  }
+  return {
+    name,
+    async json(system, user, schema, signal) {
+      const text = await chatWithRetry(system, user, signal, {
+        temperature: 0,
+        response_format: { type: "json_schema", json_schema: { name: "clearair_request", schema, strict: true } },
+      });
+      try {
+        // Some answers still arrive inside a ```json fence.
+        return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")) as unknown;
+      } catch {
+        throw new ProviderError(name, 200, `${name} returned unreadable JSON`);
+      }
+    },
+    text: (system, user, signal) => chatWithRetry(system, user, signal, { temperature: 0.3 }),
   };
 }

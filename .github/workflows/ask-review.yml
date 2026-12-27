@@ -1,0 +1,44 @@
+name: Ask ClearAir review
+
+# The offline review of Ask ClearAir (scripts/ask-review.mts): invented test
+# questions through the real providers, graded by rules and a second model.
+# It calls paid APIs (about ₹5 a run on Sarvam), so it runs weekly and on
+# demand, not on every push. Never uses real users' questions.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * 1" # Mondays 09:00 IST
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Review answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      ASK_MODE: standard
+      # Claude reviews once the AWS account has Bedrock access; Gemini until then.
+      ASK_REVIEW_BEDROCK: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Skip without provider keys
+        id: keys
+        run: |
+          if [ -z "$SARVAM_API_KEY$GEMINI_API_KEY" ]; then echo "No SARVAM_API_KEY or GEMINI_API_KEY secret; skipping."; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.keys.outputs.skip != 'true'
+        run: npm ci
+      - if: steps.keys.outputs.skip != 'true'
+        run: npm run ask:review
+      - if: always() && steps.keys.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ask-review
+          path: .cache/ask-review/
