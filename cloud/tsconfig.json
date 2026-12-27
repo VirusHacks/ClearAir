@@ -1,7 +1,10 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2023", "DOM"],
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
     "module": "esnext",
     "moduleResolution": "bundler",
     "strict": true,
@@ -12,7 +15,26 @@
     "isolatedModules": true,
     "noUnusedLocals": true,
     "noFallthroughCasesInSwitch": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@anthropic-ai/sdk": [
+        "./node_modules/@anthropic-ai/sdk"
+      ],
+      "@anthropic-ai/sdk/*": [
+        "./node_modules/@anthropic-ai/sdk/*"
+      ],
+      "@anthropic-ai/bedrock-sdk": [
+        "./node_modules/@anthropic-ai/bedrock-sdk"
+      ]
+    }
   },
-  "include": ["bin/**/*.ts", "lib/**/*.ts", "functions/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
+  "include": [
+    "bin/**/*.ts",
+    "lib/**/*.ts",
+    "functions/**/*.ts",
+    "scripts/**/*.ts",
+    "test/**/*.ts"
+  ]
 }
