@@ -21,7 +21,9 @@ import {
   ASK_MAX_AUDIO_SECONDS,
   ASK_MAX_TEXT_CHARS,
   ASK_MIN_AUDIO_SECONDS,
+  ASK_MIN_ATTEMPT_MS,
   ASK_STEP_TIMEOUT_MS,
+  ASK_TOTAL_BUDGET_MS,
 } from "./config";
 import { ASK_TEXT, tripFacts, tripReply, winterFacts, winterReply, type Facts } from "./facts";
 import { INTENT_SCHEMA, INTENT_SYSTEM, intentUserMessage, MAP_INTENT_SCHEMA, mapIntentSystem, soundsLikeDanger, soundsLikeSomeoneOutside, soundsMedical, validateIntent } from "./intent";
@@ -48,6 +50,8 @@ export interface AskDeps {
    * The website and Lambda never pass it, so nothing here is logged in use.
    */
   inspect?: (trace: AskTrace) => void;
+  /** Total time for the answer (tests use a short one); default ASK_TOTAL_BUDGET_MS. */
+  budgetMs?: number;
 }
 
 export interface AskTrace {
@@ -110,6 +114,9 @@ export function parseAskBody(raw: unknown): { ok: true; value: AskInput } | { ok
 }
 
 /** Tries each provider in turn, each with its own time limit; null when all fail. */
+/** When this answer's time runs out (set per request in askResponse). */
+const deadlines = new WeakMap<AskDeps, number>();
+
 async function firstOf<P extends { name: string }, T>(
   step: Step,
   providers: P[],
@@ -117,9 +124,15 @@ async function firstOf<P extends { name: string }, T>(
   deps: AskDeps,
 ): Promise<{ value: T; by: string } | null> {
   const limit = ASK_STEP_TIMEOUT_MS[step as keyof typeof ASK_STEP_TIMEOUT_MS] ?? 9000;
+  const deadline = deadlines.get(deps) ?? Infinity;
   for (const p of providers) {
+    const left = deadline - Date.now();
+    if (left < ASK_MIN_ATTEMPT_MS) {
+      deps.onError?.(step, p.name, Object.assign(new Error("No time left for this provider"), { name: "OutOfTime" }));
+      return null;
+    }
     try {
-      return { value: await run(p, AbortSignal.timeout(limit)), by: p.name };
+      return { value: await run(p, AbortSignal.timeout(Math.min(limit, left))), by: p.name };
     } catch (err) {
       deps.onError?.(step, p.name, err);
     }
@@ -216,6 +229,7 @@ function winterHelpOnly(lang: AskLang): string {
 }
 
 export async function askResponse(raw: unknown, deps: AskDeps): Promise<AskResult> {
+  deadlines.set(deps, Date.now() + (deps.budgetMs ?? ASK_TOTAL_BUDGET_MS));
   const parsed = parseAskBody(raw);
   if (!parsed.ok) return { status: 400, body: { error: parsed.error } };
   const input = parsed.value;

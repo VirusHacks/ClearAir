@@ -6,7 +6,7 @@
  * run fails visibly. Personal contacts on DUSIB's page are never stored.
  */
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import locationsFile from "../../../data/delhi-shelter-locations.json";
+import { SHELTER_LOCATIONS } from "../../../lib/cold/shelter-locations";
 import { fetchShelterReport } from "../../../lib/cold/dusib";
 import { mergeShelters, type ShelterData } from "../../../lib/cold/shelters";
 import type { GeoPoint } from "../../../types/api";
@@ -28,7 +28,7 @@ export async function handler() {
   try {
     const data = await ingestShelters({
       fetchFn: fetch,
-      locations: locationsFile.locations as unknown as Record<number, GeoPoint | null>,
+      locations: SHELTER_LOCATIONS,
       now: new Date(),
       put: async (d) => {
         await s3.send(new PutObjectCommand({ Bucket: bucket, Key: SHELTERS_KEY, Body: JSON.stringify(d), ContentType: "application/json" }));

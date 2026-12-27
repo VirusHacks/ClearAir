@@ -18,7 +18,7 @@ import { devFixture } from "../../lib/plan/dev-fixture";
 import { tripResponse } from "../../lib/plan/handler";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import sheltersFile from "../../data/delhi-shelter-locations.json";
+import { SHELTER_LOCATIONS } from "../../lib/cold/shelter-locations";
 import { createShelterLoader } from "../../lib/cold/shelter-loader";
 import { winterFixture } from "../../lib/cold/dev-fixture";
 import { cityWinterResponse, sheltersResponse, winterResponse } from "../../lib/cold/handler";
@@ -105,7 +105,7 @@ const sheltersLoader = createShelterLoader({
   read: async () => JSON.parse(await readFile(SHELTER_CACHE, "utf8")),
   write: async (d) => { await mkdir(dirname(SHELTER_CACHE), { recursive: true }); await writeFile(SHELTER_CACHE, JSON.stringify(d)); },
   fetchFn: fetch,
-  locations: sheltersFile.locations as unknown as Parameters<typeof createShelterLoader>[0]["locations"],
+  locations: SHELTER_LOCATIONS,
 });
 
 const watchSessions = new Map<string, string>();

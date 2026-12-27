@@ -411,6 +411,24 @@ describe("Ask ClearAir answers", () => {
     expect((await askResponse({ audio: wavBase64(1) }, deps({ listen: [listener("E", new Error("down"))] }))).status).toBe(503);
   });
 
+  it("gives up on slow providers within its time budget instead of timing out", async () => {
+    const slow = (name: string): Thinker => ({ name, json: (_s, _u, _x, signal) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("aborted")))), text: async () => "" });
+    const onError = vi.fn();
+    const started = Date.now();
+    const res = await askResponse({ text: "x" }, deps({ think: [slow("A"), slow("B"), slow("C")] }, { budgetMs: 2500, onError }));
+    expect(res.status).toBe(503);
+    expect(Date.now() - started).toBeLessThan(2500 + 300); // the budget, plus timer overhead
+    // The first waits out the budget; then it stops, without starting the others.
+    expect(onError.mock.calls.map((c) => [c[1], (c[2] as Error).name])).toEqual([["A", "Error"], ["B", "OutOfTime"]]);
+  });
+
+  it("answers in text without speech when the budget runs out before speaking", async () => {
+    const slowVoice: Speaker = { name: "Voice", speak: (_t, _l, signal) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("aborted")))) };
+    const a = await ask({ text: "x" }, deps({ think: [thinker("F", GOOD_INTENT)], speak: [slowVoice] }, { budgetMs: 1800 }));
+    expect(a.reply).toBeTruthy();
+    expect(a.audio).toBeNull();
+  });
+
   it("still answers in text when speech fails", async () => {
     const broken: Speaker = { name: "Broken", speak: vi.fn(async () => Promise.reject(new Error("down"))) };
     const a = await ask({ text: "x" }, deps({ think: [thinker("F", GOOD_INTENT)], speak: [broken] }));

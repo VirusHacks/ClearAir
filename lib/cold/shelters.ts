@@ -61,6 +61,18 @@ export function mergeShelters(report: ShelterReport, locations: Record<number, G
   };
 }
 
+/** Fills shelters that have no point from `locations` (a pin approved after the copy was saved). Never moves a pin. */
+export function withLocations(data: ShelterData, locations: Record<number, GeoPoint | null>): ShelterData {
+  if (!data.shelters.some((s) => !s.location && locations[s.nsid])) return data;
+  return {
+    ...data,
+    shelters: data.shelters.map((s) => {
+      const point = !s.location ? locations[s.nsid] : null;
+      return point ? { ...s, location: point, district: districtAt(point).id } : s;
+    }),
+  };
+}
+
 export function distanceKm(a: GeoPoint, b: GeoPoint): number {
   const rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad;

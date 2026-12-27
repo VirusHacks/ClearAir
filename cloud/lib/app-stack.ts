@@ -481,6 +481,9 @@ export class AppStack extends Stack {
     alarm("RealtimeDlqMessages", realtimeDlq.metricApproximateNumberOfMessagesVisible({ period: fiveMin }), 1, "Real-time events failed after retries");
     alarm("NotifierDlqMessages", notifierDlq.metricApproximateNumberOfMessagesVisible({ period: fiveMin }), 1, "Alert notifications failed after retries");
     alarm("PushFailures", custom("PushFailures", serviceName("notifier")), 5, "APNs deliveries through SNS are failing");
+    // Ask ClearAir: unanswered questions, and questions sent to the backup provider (Google) because Sarvam failed.
+    alarm("AskUnavailable", custom("AskUnavailable", serviceName("ask-api")), 3, "Ask ClearAir could not answer questions: every provider failed or ran out of time");
+    alarm("AskBackupUsed", custom("AskBackupUsed", serviceName("ask-api")), 10, "Ask ClearAir questions are going to the backup provider (Google Gemini): check Sarvam's status and rate limits");
     alarm("RealtimeRuleFailures", new cloudwatch.Metric({ namespace: "AWS/Events", metricName: "FailedInvocations", dimensionsMap: { EventBusName: bus.eventBusName, RuleName: realtimeRule.ruleName }, statistic: "Sum", period: fiveMin }), 1, "EventBridge could not invoke the real-time publisher");
     alarm("AlertRuleFailures", new cloudwatch.Metric({ namespace: "AWS/Events", metricName: "FailedInvocations", dimensionsMap: { EventBusName: bus.eventBusName, RuleName: alertRule.ruleName }, statistic: "Sum", period: fiveMin }), 1, "EventBridge could not invoke the notifier");
 
@@ -529,6 +532,12 @@ export class AppStack extends Stack {
         title: "Notifications",
         left: [custom("PushAttempts", serviceName("notifier"), { Platform: "watchOS" }), custom("PushesSent", serviceName("notifier"), { Platform: "watchOS" }), custom("PushSkipped", serviceName("notifier"))],
         right: [custom("PushFailures", serviceName("notifier"), { Platform: "watchOS", Reason: "Error" })],
+        width: 12,
+      }),
+      new cloudwatch.GraphWidget({
+        title: "Ask ClearAir: answered / sent to the backup provider / unavailable",
+        left: [custom("AskServed", serviceName("ask-api"))],
+        right: [custom("AskBackupUsed", serviceName("ask-api")), custom("AskUnavailable", serviceName("ask-api"))],
         width: 12,
       }),
       new cloudwatch.GraphWidget({

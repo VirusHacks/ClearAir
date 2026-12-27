@@ -45,6 +45,11 @@ describe("map answers", () => {
     expect(mapGo(view, "Tikona Park", "any", "hi").reply).toBe("Tikona Park चल रहे हैं, 710 m आगे दाएँ।");
   });
 
+  it("never 'goes' to the place already in view: it picks the nearest other one of its kind", () => {
+    // "Go to the nearest park" read as the park in view.
+    expect(mapGo(view, "District Park Nanakpura", "park", "en")).toMatchObject({ action: { type: "visit", id: "p-smriti" }, reply: "Going to Smriti Vatika, 300 m ahead left." });
+  });
+
   it("opens a place elsewhere in Delhi in its own district", () => {
     expect(mapGo(view, "India Gate", "any", "en")).toMatchObject({ action: { type: "goto", name: "India Gate", district: "new-delhi" } });
   });

@@ -10,7 +10,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "ask:review": "tsx scripts/ask-review.mts"
+    "ask:review": "tsx scripts/ask-review.mts",
+    "shelters:suggest": "tsx scripts/shelters/suggest.mts"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.4.2",

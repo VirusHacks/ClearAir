@@ -65,9 +65,13 @@ async function ask(req: ApiRequest, ctx: AppContext) {
       metric("AskFallbacks", 1, { Step: step });
     },
   });
+  if (res.status === 503) metric("AskUnavailable");
   if (res.status !== 200) throw new HttpError(res.status, res.body.error, res.status === 400 ? "validation" : undefined);
   const a = res.body;
   metric("AskAnswers", 1, { Intent: a.intent, ReplyBy: a.replyBy, Mode: a.mode, Spoken: a.heard === null ? "no" : "yes" });
+  metric("AskServed");
+  // Outside the free development mode, Gemini answering means Sarvam failed: the question went to Google.
+  if (a.mode !== "free" && Object.values(a.engines).some((e) => e?.startsWith("Gemini"))) metric("AskBackupUsed");
   return ok(a);
 }
 

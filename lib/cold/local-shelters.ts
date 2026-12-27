@@ -4,13 +4,13 @@
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import locationsFile from "../../data/delhi-shelter-locations.json";
+import { SHELTER_LOCATIONS } from "./shelter-locations";
 import { createShelterLoader } from "./shelter-loader";
 import type { ShelterData } from "./shelters";
 
 const FILE = join(process.cwd(), ".cache/winter/shelters.json");
 
-export const SHELTER_LOCATIONS = locationsFile.locations as unknown as Record<number, { lat: number; lon: number } | null>;
+export { SHELTER_LOCATIONS };
 
 export const localShelters = createShelterLoader({
   read: async () => JSON.parse(await readFile(FILE, "utf8")) as ShelterData,

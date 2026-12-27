@@ -149,7 +149,9 @@ const asChip = (p: MapPlace) => ({ id: p.id, name: p.name });
 
 export function mapGo(view: MapView, target: string, kind: MapKind | "any", lang: AskLang): MapAnswer {
   const hi = lang === "hi";
-  const onMap = findOnMap(view, target, kind);
+  let onMap = findOnMap(view, target, kind);
+  // Already there ("the nearest park" read as the park in view): go to the nearest other one of its kind.
+  if (onMap && onMap.metres <= 35) onMap = findOnMap(view, "", onMap.kind) ?? onMap;
   if (onMap) {
     return {
       reply: hi ? `${onMap.name} चल रहे हैं, ${where(onMap, lang)}।` : `Going to ${onMap.name}, ${where(onMap, lang)}.`,

@@ -77,6 +77,10 @@ describe("Ask ClearAir in the app stack", () => {
     });
   });
 
+  it("raises an alarm when questions go unanswered or go to the backup provider", () => {
+    for (const name of ["AskUnavailable", "AskBackupUsed"]) template.hasResourceProperties("AWS::CloudWatch::Alarm", { MetricName: name });
+  });
+
   it("may call only the configured Claude model on Bedrock, and read only its own keys", () => {
     const policies = JSON.stringify(template.findResources("AWS::IAM::Policy"));
     expect(policies).toContain("inference-profile/in.anthropic.claude-haiku-5-5");

@@ -82,9 +82,16 @@ fi
 
 sync_web_assets
 
+# Ask ClearAir reads its provider keys from SSM (cloud/README.md). Read-only check: without them every question is "unavailable".
+ASK_MISSING="$(aws_ ssm get-parameters --names "/clearair/$STAGE/sarvam-api-key" "/clearair/$STAGE/gemini-api-key" --query 'InvalidParameters' --output text 2>/dev/null || echo "(could not check)")"
+if [[ -n "$ASK_MISSING" && "$ASK_MISSING" != "None" ]]; then
+  echo "!! Ask ClearAir keys missing in SSM: $ASK_MISSING"
+  echo "!! Questions will be answered only by the providers whose keys exist. See cloud/README.md to add them."
+fi
+
 echo "== Synthesizing (local only; no AWS calls)"
 rm -rf cdk.out
-# ASK_MODE=demo deploys Ask ClearAir with Claude on Bedrock and Sarvam first (for the demo video); unset means free.
+# ASK_MODE=demo deploys Ask ClearAir with Claude on Bedrock first (for the demo video); unset means standard (Sarvam first).
 CDK_OUTDIR=cdk.out CDK_CONTEXT_JSON="$(ASK_MODE="${ASK_MODE:-}" node -p "JSON.stringify({...require('./cdk.json').context, stage: '$STAGE', ...(process.env.ASK_MODE ? { askMode: process.env.ASK_MODE } : {})})")" \
   npx tsx bin/clearair.ts >/dev/null
 mkdir -p "$STATE_DIR"

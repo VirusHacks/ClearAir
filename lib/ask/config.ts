@@ -29,6 +29,16 @@ export const ASK_MAX_REPLY_CHARS = 420;
 /** Shelters named in a reply (the screen lists more). */
 export const ASK_SHELTERS_IN_REPLY = 3;
 
+/**
+ * The whole answer must fit in this, inside the Lambda's 28 s and API Gateway's
+ * 30 s: every provider attempt gets at most what is left, and with too little
+ * left the answer goes out without speech, or as "unavailable", instead of
+ * the function timing out.
+ */
+export const ASK_TOTAL_BUDGET_MS = 24_000;
+/** Too little time to be worth starting a provider call. */
+export const ASK_MIN_ATTEMPT_MS = 1_500;
+
 /** Each provider call gets this long before the next one in the chain is tried. */
 export const ASK_STEP_TIMEOUT_MS = { listen: 9000, understand: 9000, phrase: 7000, speak: 9000 } as const;
 
