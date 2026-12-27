@@ -12,7 +12,7 @@ ClearAir puts those decisions on one map. Start with a street, compare a trip or
 
 [![Watch the ClearAir demo on YouTube: the 3D map of Delhi, a winter trip, night shelters, the Apple Watch app and the AWS architecture](docs/images/demo-video.jpg)](https://youtu.be/EueQzez6e9s)
 
-**[▶ Watch the demo on YouTube](https://youtu.be/EueQzez6e9s)** (4 min). It walks through Delhi's 3D map, a winter trip that compares walking time, air quality, fog and cold, night shelters in Hindi, the Apple Watch app and the AWS services behind them. Built for Winter Hacks (WeMakeDevs × AWS).
+**[▶ Watch the demo on YouTube](https://youtu.be/EueQzez6e9s)** (4 min). It walks through Delhi's 3D map, a winter trip that compares walking time, air quality, fog and cold, night shelters in Hindi, the Apple Watch app and the AWS services behind them.
 
 [![ClearAir in Delhi. The India Gate map, a Metro trip and nearby night shelters.](docs/images/clearair.png)](docs/images/clearair.png)
 
