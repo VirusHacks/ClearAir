@@ -4,18 +4,28 @@
 
 Explore nearby parks, landmarks and night shelters. Compare travel options, check forecast visibility and see how long a trip keeps you outdoors. Trip planning covers a smaller area than the district map.
 
-## Next release (not deployed yet)
+## 27 December 2026 · AI release
 
-Built, tested and planned on branch `feature/ask-clearair`; the change sets were reviewed with no removals or replacements. It adds:
+Deployed from branch `feature/ask-clearair` after reviewing change sets with no removals or replacements. All three stacks reached `UPDATE_COMPLETE`.
+
+| Stack | Executed change set |
+| --- | --- |
+| ClearAir-prod-Data | `clearair-20261227083111` |
+| ClearAir-prod-App | `clearair-20261227083215` |
+| ClearAir-prod-Web | `clearair-20261227083438` |
+
+It adds:
 
 - **Ask ClearAir** on Start and Shelter: voice or text in Hindi, Hinglish or English, Sarvam first with Gemini as backup, every number checked against ClearAir's data.
 - **The Map assistant**: the mic on the Map tab moves the map and answers from what is on screen.
 - **Listen**: spoken cold and trip warnings from fixed sentences, cached for 7 days.
-- **Ask on the Apple Watch** through watchOS dictation.
+- **Ask on the Apple Watch** through watchOS dictation (in the source; needs a new watch build).
 - **Shelter pin suggestions** for 93 of the 222 unpinned shelters, waiting for a person's approval. None are approved yet.
-- **Operations**: the Ask function with its own throttles, the `AskUnavailable`, `AskBackupUsed` and `SpeakUnavailable` alarms, a deploy warning for missing AI keys, `npm run notifications:check` and an optional GitHub deploy with OIDC.
+- **Operations**: the Ask function with its own throttles, the `AskUnavailable`, `AskBackupUsed` and `SpeakUnavailable` alarms, AI keys in SSM, `npm run notifications:check` and a GitHub deploy with OIDC (roles created, `production` environment requires approval).
 
-Still open before relying on it: confirm the alarm email (the 20 December subscription expired unconfirmed), verify an SES sender and leave the SES sandbox for contact alerts, choose a Sarvam plan for real traffic, review the shelter pins, and test on physical devices.
+Live checks after the deploy: `/v1/health` OK; a Hinglish shelter question answered by Sarvam in 1.7 s; a Hindi cold warning spoken in 3.3 s and served from the cache on repeat in 0.9 s; a request with caller text refused with 400; the website's `/api/ask` and `/api/speak` answered through the API.
+
+Still open: alarm email subscriptions and both SES addresses await confirmation by click; the SES account is in the sandbox, so contact alerts reach only verified addresses; no alert sender is configured on the stack yet; push is not configured; shelter pins await review; physical devices untested.
 
 ## Deployment record
 

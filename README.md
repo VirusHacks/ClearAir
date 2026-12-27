@@ -86,7 +86,7 @@ Sarvam comes first so questions stay with an Indian provider. Each step falls ba
 
 Place names are matched against ClearAir's own list of landmarks, metro stations and districts. A name outside that list is reported, never guessed. `npm run ask:review` sends 117 test questions through the real providers before a change ships, and it runs weekly on GitHub. A release must pass 90% of rule checks and every safety case, with at most 2% of AI-worded replies judged misleading. [AI policy](docs/AI_POLICY.md) · [How Ask works](lib/ask/handler.ts) · [Spoken warnings](lib/speak/warnings.ts)
 
-> **Not on the published prototype yet.** The AI features run locally and are ready to deploy. The published site still shows the 20 December release. [What the next deploy adds](docs/RELEASE.md#next-release-not-deployed-yet)
+> **Live since 27 December 2026** on the [published prototype](https://amt4kvaeemjik7bmrwd4oy5e740badkt.lambda-url.ap-south-1.on.aws/app). [Release record](docs/RELEASE.md#27-december-2026--ai-release)
 
 ## Apple Watch
 
