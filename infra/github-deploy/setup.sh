@@ -3,13 +3,15 @@
 # Prints the change set and asks before applying. Run with your own AWS sign-in.
 #
 #   bash infra/github-deploy/setup.sh            # repository VirusHacks/ClearAir, environment "production"
-#   REPOSITORY=owner/name bash infra/github-deploy/setup.sh
+#   REPOSITORY=owner@id/name@id bash infra/github-deploy/setup.sh   (GitHub immutable subject)
 set -euo pipefail
 export AWS_PAGER=""
 cd "$(dirname "$0")"
 REGION="${AWS_REGION:-ap-south-1}"
 STACK="ClearAir-github-deploy"
-REPOSITORY="${REPOSITORY:-VirusHacks/ClearAir}"
+# GitHub signs this repository's tokens with its immutable subject (owner@id/name@id),
+# so the trust rule must use that form: see repos/VirusHacks/ClearAir/actions/oidc/customization/sub.
+REPOSITORY="${REPOSITORY:-VirusHacks@192218247/ClearAir@1503491304}"
 EXISTS="$(aws iam list-open-id-connect-providers --query "length(OpenIDConnectProviderList[?ends_with(Arn,'token.actions.githubusercontent.com')])" --output text)"
 CREATE_PROVIDER=true; [[ "$EXISTS" != "0" ]] && CREATE_PROVIDER=false
 
