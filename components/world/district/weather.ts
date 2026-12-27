@@ -1,5 +1,6 @@
 import * as T from "three";
 import { seedRandom } from "@/lib/cities/random";
+import { PALETTE, type MaterialLibrary } from "./look";
 
 /**
  * Weather over a district street scene: wind streaks blowing the way the
@@ -23,18 +24,18 @@ export function weatherFromCode(code: number | null | undefined, precipitation =
   return "clear";
 }
 
-const BOX = 110,
-  TOP = 55;
+const BOX = 110;
+const TOP = 55;
 const wrap = (d: number, half: number) => ((((d + half) % (2 * half)) + 2 * half) % (2 * half)) - half;
 
-export function weatherLayer(mobile: boolean, night: boolean) {
+export function weatherLayer(mobile: boolean, night: boolean, materials?: MaterialLibrary, maxPrecip?: number, maxStreaks?: number) {
   const group = new T.Group();
   const rand = seedRandom(2718);
-  const N = mobile ? 2600 : 6500;
-  const px = new Float32Array(N),
-    py = new Float32Array(N),
-    pz = new Float32Array(N),
-    sway = new Float32Array(N);
+  const N = maxPrecip ?? (mobile ? 2600 : 6500);
+  const px = new Float32Array(N);
+  const py = new Float32Array(N);
+  const pz = new Float32Array(N);
+  const sway = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     px[i] = (rand() - 0.5) * 2 * BOX;
     py[i] = rand() * TOP;
@@ -42,17 +43,20 @@ export function weatherLayer(mobile: boolean, night: boolean) {
     sway[i] = rand() * Math.PI * 2;
   }
 
-  // Rain: short streaks along the fall.
   const rainPos = new Float32Array(N * 6);
   const rainGeo = new T.BufferGeometry();
   rainGeo.setAttribute("position", new T.BufferAttribute(rainPos, 3));
   const rain = new T.LineSegments(
     rainGeo,
-    new T.LineBasicMaterial({ color: night ? "#b9cbe6" : "#7e93a6", transparent: true, opacity: night ? 0.6 : 0.7, depthWrite: false }),
+    new T.LineBasicMaterial({
+      color: night ? PALETTE.weather.rainNight : PALETTE.weather.rainDay,
+      transparent: true,
+      opacity: night ? 0.6 : 0.7,
+      depthWrite: false,
+    }),
   );
   rain.frustumCulled = false;
 
-  // Hail and snow: round particles; snow is soft and slow, hail small, hard and fast.
   const dot = document.createElement("canvas");
   dot.width = dot.height = 64;
   const c = dot.getContext("2d")!;
@@ -66,23 +70,29 @@ export function weatherLayer(mobile: boolean, night: boolean) {
   const flakePos = new Float32Array(N * 3);
   const flakeGeo = new T.BufferGeometry();
   flakeGeo.setAttribute("position", new T.BufferAttribute(flakePos, 3));
-  const flakeMat = new T.PointsMaterial({ map: dotTex, color: "#ffffff", size: 0.4, transparent: true, depthWrite: false, opacity: 0.95 });
+  const flakeMat = new T.PointsMaterial({
+    map: dotTex,
+    color: PALETTE.weather.flake,
+    size: 0.4,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.95,
+  });
   const flakes = new T.Points(flakeGeo, flakeMat);
   flakes.frustumCulled = false;
 
-  // Settled snow or hail: a white layer that builds up and melts away.
-  const cover = new T.Mesh(
-    new T.PlaneGeometry(800, 800),
-    new T.MeshLambertMaterial({ color: night ? "#dfe8f6" : "#ffffff", transparent: true, opacity: 0, depthWrite: false }),
-  );
+  const coverColor = night ? PALETTE.weather.snowCoverNight : PALETTE.weather.snowCoverDay;
+  const coverMat = materials
+    ? materials.ground({ color: coverColor, transparent: true, opacity: 0, depthWrite: false })
+    : new T.MeshStandardMaterial({ color: coverColor, transparent: true, opacity: 0, depthWrite: false });
+  const cover = new T.Mesh(new T.PlaneGeometry(800, 800), coverMat);
   cover.rotation.x = -Math.PI / 2;
   cover.position.y = 0.05;
   cover.receiveShadow = true;
   group.add(rain, flakes, cover);
 
-  // Wind: faint streaks carried along the wind, each a short wavy line that fades at the tail.
-  const S = mobile ? 70 : 150,
-    SEG = 7;
+  const S = maxStreaks ?? (mobile ? 70 : 150);
+  const SEG = 7;
   const streakPos = new Float32Array(S * SEG * 6);
   const streakCol = new Float32Array(S * SEG * 8);
   const streakGeo = new T.BufferGeometry();
@@ -109,31 +119,28 @@ export function weatherLayer(mobile: boolean, night: boolean) {
   let snowCover = 0;
 
   function update(dt: number, time: number, target: T.Vector3, wind: Wind, kind: WeatherKind, showWind: boolean, distance = 40) {
-    // Precipitation follows the view so it is always round you.
     const falling = kind !== "clear";
     rain.visible = kind === "rain";
     flakes.visible = kind === "hail" || kind === "snow";
-    const box = Math.min(BOX, Math.max(28, distance * 1.3)),
-      top = Math.min(TOP, Math.max(18, box * 0.75));
+    const box = Math.min(BOX, Math.max(28, distance * 1.3));
+    const top = Math.min(TOP, Math.max(18, box * 0.75));
     if (falling) {
       const fall = kind === "rain" ? 21 : kind === "hail" ? 15 : 1.3;
       const drift = (kind === "snow" ? 0.85 : kind === "rain" ? 0.5 : 0.25) * (0.6 + wind.speed);
-      const vx = wind.x * drift,
-        vz = wind.z * drift;
-      // Seen from high up, flakes grow so the fall still reads; at street level they are life-size.
+      const vx = wind.x * drift;
+      const vz = wind.z * drift;
       const scale = Math.max(1, distance / 45);
       flakeMat.size = (kind === "snow" ? 0.42 : 0.22) * scale;
       for (let i = 0; i < N; i++) {
-        let x = px[i] + vx * dt,
-          z = pz[i] + vz * dt;
+        let x = px[i] + vx * dt;
+        let z = pz[i] + vz * dt;
         if (kind === "snow") {
           x += Math.sin(time * 0.9 + sway[i]) * 0.35 * dt;
           z += Math.cos(time * 0.7 + sway[i]) * 0.35 * dt;
         }
-        let y = py[i] - fall * dt * (0.85 + 0.3 * ((i * 7919) % 100) / 100);
+        let y = py[i] - fall * dt * (0.85 + (0.3 * ((i * 7919) % 100)) / 100);
         if (y < 0) y += top;
         else if (y > top) y %= top;
-        // Keep every particle in a box round the target, tighter up close so the fall stays dense.
         x = target.x + wrap(x - target.x, box);
         z = target.z + wrap(z - target.z, box);
         px[i] = x;
@@ -156,15 +163,13 @@ export function weatherLayer(mobile: boolean, night: boolean) {
       if (kind === "rain") rainGeo.attributes.position.needsUpdate = true;
       else flakeGeo.attributes.position.needsUpdate = true;
     }
-    // Snow settles slowly; hail leaves a thin icy layer; anything else melts it.
     const goal = kind === "snow" ? 0.62 : kind === "hail" ? 0.3 : 0;
     snowCover += (goal - snowCover) * Math.min(1, dt * (goal > snowCover ? 0.06 : 0.25));
-    (cover.material as T.MeshLambertMaterial).opacity = snowCover;
+    coverMat.opacity = snowCover;
     cover.visible = snowCover > 0.01;
     cover.position.x = target.x;
     cover.position.z = target.z;
 
-    // Wind streaks
     streaks.visible = showWind;
     if (!showWind) return;
     if (!seeded) {
@@ -173,8 +178,8 @@ export function weatherLayer(mobile: boolean, night: boolean) {
     }
     const pace = 2.2 + wind.speed * 2.4;
     const len = 5 + wind.speed * 2.2;
-    const nx = -wind.z,
-      nz = wind.x;
+    const nx = -wind.z;
+    const nz = wind.x;
     const strength = Math.min(1, 0.35 + wind.speed / 6);
     heads.forEach((h, s) => {
       h.life += dt * h.rate;

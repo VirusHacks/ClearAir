@@ -12,7 +12,7 @@ import { useDelhiMapStore } from "@/store/delhi-map-store";
 import { departureSlider, usePlanStore } from "@/store/plan-store";
 import { AirLegend } from "@/components/app/AirLegend";
 import { AirSlider } from "@/components/app/AirSlider";
-import { HOME, JOURNEY, PHONE, PLACES } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import { DELHI_VIEW, delhiPackView } from "@/components/world/geo/city";
 import { PACKS } from "@/lib/cities/district-packs";
 import { DISTRICTS } from "@/lib/cold/districts";
@@ -31,12 +31,16 @@ import { useMapPicker, usePlanner } from "./usePlanner";
 // A consistent way home, even from Settings and the district scene.
 const tabs = { shelter: BedDouble, home: Route, explore: Compass, me: Settings } as const;
 
+const HOURLY = { en: "Hourly forecast unavailable.", hi: "घंटेवार पूर्वानुमान उपलब्ध नहीं।" };
+const FOLLOW = { en: "Follow route", hi: "रास्ते पर चलें" };
+
 function Credit() {
   return <p className="ca-credit">{DELHI_VIEW.attribution}</p>;
 }
 
 /** A district's 3D pack, opened from the overview: its streets, and the way back. */
 function DistrictExplore({ nav, packId }: Pick<Controls, "nav"> & { packId: string }) {
+  const { HOME } = usePlanCopy();
   const lang = useWinter((s) => s.lang);
   const t = winterCopy(lang);
   const ready = useDelhiMapStore((s) => s.assets.ready);
@@ -72,6 +76,7 @@ function DistrictExplore({ nav, packId }: Pick<Controls, "nav"> & { packId: stri
 }
 
 function Explore({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
+  const { PHONE, HOME, PLACES } = usePlanCopy();
   const { pick, panel } = nav.screen;
   const {outside,setOutside}=p;
   const end = pick ?? (p.trip.from ? "to" : "from");
@@ -182,8 +187,10 @@ function Explore({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
 }
 
 function Overlay({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
+  const { JOURNEY, PHONE, HOME } = usePlanCopy();
   const { view, hour, scenario } = nav.screen;
   const { answer } = p;
+  const lang = useWinter((s) => s.lang);
   const journey = useJourney((s) => s.status);
   useEffect(() => {
     if (!answer) return;
@@ -237,9 +244,9 @@ function Overlay({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
         {answer && view === "compare" && (
           <>
             {unavailable && <p className="ca-surface mb-2">{PHONE.noMap}</p>}
-            {answer.timeline.length ? <AirSlider /> : <p className="ca-surface p-3" role="status">Hourly forecast unavailable.</p>}
+            {answer.timeline.length ? <AirSlider /> : <p className="ca-surface p-3" role="status">{HOURLY[lang]}</p>}
             {!unavailable && <button id="ca-view-3d" className="ca-primary mt-2 w-full" onClick={enterJourney}>
-              <Play size={17} aria-hidden /> Follow route
+              <Play size={17} aria-hidden /> {FOLLOW[lang]}
             </button>}
           </>
         )}
@@ -250,6 +257,7 @@ function Overlay({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
 }
 
 export function Planner({ unavailable, children }: { unavailable: boolean; children: ReactNode }) {
+  const { HOME } = usePlanCopy();
   const p = usePlanner();
   const nav = useNavigation(p.cancelLocation);
   const { tab, view, pick } = nav.screen;
@@ -290,7 +298,7 @@ export function Planner({ unavailable, children }: { unavailable: boolean; child
   return (
     <>
       {onMap && !unavailable && children}
-      <div ref={root} id="ca-content" tabIndex={-1} className={onMap && (!unavailable || view) ? "ca-overlay" : "ca-shell"}>
+      <div ref={root} lang={lang} id="ca-content" tabIndex={-1} className={onMap && (!unavailable || view) ? "ca-overlay" : "ca-shell"}>
         {view ? (
           <Overlay {...tools} />
         ) : onMap ? (

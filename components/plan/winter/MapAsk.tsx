@@ -34,8 +34,8 @@ export interface MapControls {
   camera: (mode: MapCamera) => void;
 }
 
-export function MapAsk({ lang, nav, context, controls, fixture }: {
-  lang: Lang; nav: Navigation; context: () => MapView; controls: MapControls; fixture?: string | null;
+export function MapAsk({ lang, nav, context, controls, fixture, inline = false }: {
+  lang: Lang; nav: Navigation; context: () => MapView; controls: MapControls; fixture?: string | null; inline?: boolean;
 }) {
   const t = askCopy(lang);
   const [open, setOpen] = useState(false);
@@ -106,7 +106,7 @@ export function MapAsk({ lang, nav, context, controls, fixture }: {
         ref={fab}
         id="ca-map-ask"
         type="button"
-        className="ca-map-ask-fab"
+        className={inline ? "ca-map-bar-mic" : "ca-map-ask-fab"}
         data-state={recording ? "recording" : sending ? "sending" : "idle"}
         style={{ "--level": ask.level } as React.CSSProperties}
         onClick={onFab}
@@ -115,7 +115,7 @@ export function MapAsk({ lang, nav, context, controls, fixture }: {
         aria-expanded={open}
         aria-controls={open ? "ca-map-ask-panel" : undefined}
       >
-        {recording ? <Square size={19} fill="currentColor" aria-hidden /> : sending ? <Loader2 size={22} className="ca-spin" aria-hidden /> : <Mic size={23} aria-hidden />}
+        {recording ? <Square size={inline ? 17 : 19} fill="currentColor" aria-hidden /> : sending ? <Loader2 size={inline ? 19 : 22} className="ca-spin" aria-hidden /> : <Mic size={inline ? 20 : 23} aria-hidden />}
       </button>
       {open && (
         <section

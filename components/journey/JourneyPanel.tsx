@@ -7,7 +7,7 @@ import { UNKNOWN_SEGMENT } from "@/lib/journey/winter";
 import { getAqiCategory } from "@/lib/aqi";
 import { useShallow } from "zustand/react/shallow";
 import { AirSlider } from "@/components/app/AirSlider";
-import { JOURNEY as J, MAP_TEXT, MODE_NAMES, PHONE, fogValue, forecastSource, readingAge, viewBasis } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import { AqiValue } from "@/components/ui/Aqi";
 import { airView, usePlanStore } from "@/store/plan-store";
 import { useJourney } from "@/store/journey";
@@ -16,6 +16,7 @@ import { DELHI_VIEW } from "@/components/world/geo/city";
 const RouteInset = lazy(() => import("./RouteInset"));
 
 export function JourneyPanel({ exit }: { exit: () => void }) {
+  const { JOURNEY: J, MAP_TEXT, forecastSource, PHONE, readingAge, MODE_NAMES, viewBasis, fogValue, lang, aqiName } = usePlanCopy();
   const j = useJourney(
     useShallow(({ progress, street, rail, sample, playing, view, speed }) => ({
       street,
@@ -71,7 +72,7 @@ export function JourneyPanel({ exit }: { exit: () => void }) {
           <div className="flex flex-wrap items-center gap-1.5 font-semibold">
             {aqi != null ? (
               <>
-                {getAqiCategory(aqi)} · {PHONE.aq} <AqiValue aqi={aqi} />
+                {aqiName(getAqiCategory(aqi))} · {PHONE.aq} <AqiValue aqi={aqi} />
               </>
             ) : (
               J.noReading
@@ -159,11 +160,11 @@ export function JourneyPanel({ exit }: { exit: () => void }) {
               {layer === "aqi" ? (
                 <>
                   {AQI_BANDS.map((b) => (
-                    <i key={b.category} style={{ background: b.color }} title={b.category} />
+                    <i key={b.category} style={{ background: b.color }} title={aqiName(b.category)} />
                   ))}
                   <i className="jr-gap" style={{ background: UNKNOWN_SEGMENT }} />
                   <span>
-                    {J.aqiNote} {J.gap}: grey.
+                    {J.aqiNote} {J.gap}{lang === "hi" ? ": धूसर।" : ": grey."}
                   </span>
                 </>
               ) : (

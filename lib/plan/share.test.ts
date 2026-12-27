@@ -22,13 +22,13 @@ describe("share preview", () => {
   it("never names a device location or a private pin", () => {
     const text = shareText(plan({ from: LAJPAT }), { from: LAJPAT, to: CP, gps: true });
     expect(text).not.toMatch(/My location|Map pin|28\.|77\./);
-    expect(text).toContain("A start in central Delhi → Connaught Place");
+    expect(text).toContain("A start in Delhi → Connaught Place");
   });
 
   it("does not reveal where a saved place is, even when it sits on a public landmark", () => {
     const text = shareText(plan(), { from: gate, to: CP, gps: false, saved: [CP] });
     expect(text).not.toContain("Connaught Place");
-    expect(text).toContain("India Gate → A place in central Delhi");
+    expect(text).toContain("India Gate → A place in Delhi");
   });
 
   it("keeps school-hours guidance separate from the trip and says it is not an official notice", () => {

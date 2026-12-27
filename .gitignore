@@ -52,3 +52,6 @@ next-env.d.ts
 # private deploy settings (alarm email, account overrides)
 /cloud/.deploy.env
 .superpowers/
+.look-shots/
+__pycache__/
+*.pyc

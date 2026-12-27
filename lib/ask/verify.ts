@@ -4,6 +4,7 @@
  * and a shelter answer must still carry the 14461 helpline.
  */
 import { ASK_MAX_REPLY_CHARS } from "./config";
+import { AQI_NAMES } from "../plan/copy-hi";
 import type { Facts } from "./facts";
 
 const DEVANAGARI_DIGITS = "०१२३४५६७८९";
@@ -59,6 +60,23 @@ const CLAIMS: readonly RegExp[] = [
 export function claimsNotInFacts(reply: string, facts: Facts): string[] {
   const source = JSON.stringify(facts);
   return CLAIMS.filter((w) => w.test(reply) && !w.test(source)).map((w) => w.source);
+}
+
+const plain = (s: string) => s.normalize("NFKC").replace(/\u093c/g, "");
+/** Longest first, so "बहुत खराब" is never read as "खराब". */
+const CATEGORIES = Object.values(AQI_NAMES).map(plain).sort((a, b) => b.length - a.length);
+const categoryIn = (text: string) => CATEGORIES.find((c) => plain(text).includes(c)) ?? null;
+
+/**
+ * A Hindi trip answer must still say how bad the air is, the mask advice and,
+ * for a later trip, the hour. True when the AI's wording left one out or changed it.
+ */
+export function dropsTripAdvice(reply: string, facts: Facts): boolean {
+  const category = categoryIn(String(facts.air));
+  if (!category || categoryIn(reply) !== category) return true;
+  if ((facts.actions as string[]).some((a) => a.includes("N95")) && !numbersIn(reply).includes("95")) return true;
+  const hour = facts.leave === "now" ? undefined : numbersIn(String(facts.leave))[0];
+  return hour !== undefined && !numbersIn(reply).includes(hour);
 }
 
 export const mentionsHelpline = (reply: string) => numbersIn(reply).includes("14461");

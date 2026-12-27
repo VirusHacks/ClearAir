@@ -41,6 +41,21 @@ export function getAqiCategory(aqi: number): AqiCategory {
   return getAqiBand(aqi).category;
 }
 
+const CATEGORY_HI: Record<AqiCategory, string> = {
+  Good: "अच्छी",
+  Satisfactory: "संतोषजनक",
+  Moderate: "मध्यम",
+  Poor: "ख़राब",
+  "Very Poor": "बहुत ख़राब",
+  Severe: "गंभीर",
+};
+
+/** The category name as shown to people, in English or Hindi. */
+export function aqiCategoryLabel(aqi: number, lang: "en" | "hi"): string {
+  const category = getAqiCategory(aqi);
+  return lang === "hi" ? CATEGORY_HI[category] : category;
+}
+
 export function getAqiColor(aqi: number): string {
   return getAqiBand(aqi).color;
 }

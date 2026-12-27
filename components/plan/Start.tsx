@@ -96,7 +96,7 @@ export function Brand() {
   );
 }
 
-export function Start({ p, nav, unavailable }: Controls & { unavailable: boolean }) {
+export function Start({ p, nav }: Controls & { unavailable?: boolean }) {
   const w = useWinter();
   const t = winterCopy(w.lang);
   const e = t.entry;
@@ -160,14 +160,12 @@ export function Start({ p, nav, unavailable }: Controls & { unavailable: boolean
           </button>
         </section>
         <ColdNotice key={p.fixture} p={p} nav={nav} />
-        {!unavailable && (
-          <StreetPreview
-            district="new-delhi"
-            title={t.city.landmark}
-            defer
-            open={() => nav.go({ tab: "explore", district: "new-delhi" })}
-          />
-        )}
+        <StreetPreview
+          district="new-delhi"
+          title={t.city.landmark}
+          defer
+          open={() => nav.go({ tab: "explore", district: "new-delhi" })}
+        />
       </div>
     </div>
   );

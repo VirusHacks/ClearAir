@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getAqiCategory } from "@/lib/aqi";
-import { MAP_TEXT, readingAge, stationPinText } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import { usePlanStore } from "@/store/plan-store";
 import { labelBus } from "../world/geo/labels";
 
 /** The camera publishes positions only when the canvas draws. No separate animation loop. */
 export function MapLabels() {
+  const { MAP_TEXT, stationPinText, readingAge, aqiName } = usePlanCopy();
   const root = useRef<HTMLDivElement>(null);
   const answer = usePlanStore((s) => s.answer);
   const illustration = usePlanStore((s) => s.slider.kind === "clean" && s.slider.index === 1);
@@ -41,7 +42,7 @@ export function MapLabels() {
           <span data-key="pin:to" className={`${pin} bg-[var(--ink)] text-[var(--panel-solid)]`} style={{ display: "none" }}>{MAP_TEXT.to}</span>
           {!illustration && answer.stations.map((s) => {
             const name = s.name.replace(/, (New )?Delhi.*$/, "");
-            const category = getAqiCategory(s.aqi);
+            const category = aqiName(getAqiCategory(s.aqi));
             const reading = stationPinText(s.aqi, category, s.ageMin);
             const label = selected === s.id ? `${category} ${s.aqi}` : name;
             return (

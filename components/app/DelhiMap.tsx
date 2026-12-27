@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { Planner } from "@/components/plan/Planner";
 import { SMOG_COLOR, smogOpacity } from "@/lib/design/tokens";
-import { PHONE } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import { useJourney } from "@/store/journey";
 import { useDelhiMapStore } from "@/store/delhi-map-store";
 import { airView, usePlanStore } from "@/store/plan-store";
@@ -16,6 +16,7 @@ import { MapLabels } from "./MapLabels";
 const GeoCanvas = dynamic(() => import("../world/geo/GeoCanvas"), { ssr: false });
 
 export default function DelhiMap() {
+  const { PHONE } = usePlanCopy();
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const preview = useJourney((s) => !!s.track);
   const error = useDelhiMapStore((s) => s.assets.error);

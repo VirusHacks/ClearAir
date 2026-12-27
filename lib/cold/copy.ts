@@ -67,7 +67,7 @@ export function winterCopy(lang: Lang) {
       find: hi ? "रैन बसेरा खोजें" : "Find a shelter",
       findHint: hi ? "रैन बसेरे और गर्म जगहें" : "Find a bed for tonight",
       plan: hi ? "यात्रा की योजना बनाएँ" : "Plan a trip",
-      planHint: hi ? "मध्य दिल्ली में हवा और दृश्यता जाँचें" : "Check air, fog and cold in central Delhi",
+      planHint: hi ? "दिल्ली भर में हवा, कोहरा और ठंड जाँचें" : "Check air, fog and cold across Delhi",
       explore: hi ? "दिल्ली देखें" : "Explore Delhi",
       exploreHint: hi ? "पार्क और मेट्रो स्टेशन खोजें" : "Find parks, metro stops and more",
       helpline: hi ? "दिल्ली रैन बसेरा हेल्पलाइन" : "Delhi shelter helpline",

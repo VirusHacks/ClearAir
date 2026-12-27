@@ -10,7 +10,7 @@ ClearAir helps people decide how to travel and where to find warmth in Delhi's w
 | Transcribe and speak | `lib/ask/providers/` | Many users can't easily type or read forms |
 | **Read warnings aloud**: tonight's cold in a district, and the trip answer, in Hindi or English | `lib/speak/` | Some people can't read the warning; the voice is AI, the words are ClearAir's own |
 | Answer questions **on the Apple Watch** | `watch/AeroscopeKit/.../AskAPI.swift` | watchOS dictation gives the text; the same `/v1/ask` answers it |
-| Word a **Hindi trip answer** from ClearAir's facts | `lib/ask/handler.ts` (`aiWords`) | The trip screens' sentences exist only in English |
+| Word a **Hindi trip answer** from ClearAir's facts | `lib/ask/handler.ts` (`aiWords`) | Joined-up speech is easier to follow than separate lines. ClearAir's own Hindi sentences are the fallback, and are used whenever the wording drops the air category, the mask advice or the leaving time |
 | Choose a **Map tab action** from a fixed list: walk to a place, filter, camera, what's around, cleanest air, "can I stay here" | `lib/ask/map.ts` | Moving a 3D map by voice is far easier than its controls, especially on a phone |
 | Review answers offline, on test questions | `scripts/ask-review.mts` | Catches meaning errors no rule can see |
 | **Suggest** map pins for DUSIB shelters that have none | `scripts/shelters/suggest.mts`, `lib/cold/shelter-match.ts` | Names like "Porta Cabin-1, Dangal Maidan Parking near Town Hall Chandni Chowk" need reading, not matching |

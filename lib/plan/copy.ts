@@ -5,26 +5,32 @@
  */
 import { CLEAN_DAY_AQI } from "../design/tokens";
 import type { AqiCategory } from "../../types/air-quality";
+import type { Lang } from "../cold/copy";
+import * as HI from "./copy-hi";
+import { placeTitle } from "./place-names";
 import { DENSE_FOG_VISIBILITY_M, FOG_VISIBILITY_M, FORECAST_MAX_AGE_H, HIGH_EVIDENCE, LEAVE_LATER_HOURS, MEDIUM_EVIDENCE, METRO_NEAR_KM, SCHOOL_HOURS_IST, type TripMode } from "./config";
 import type { PlannedAction } from "./actions";
 import type { FogResult } from "./fog";
-import type { TripAnswer, AqiSummary, EvidenceLevel, RouteProvider, SchoolActivity } from "./types";
+import type { TripAnswer, TripText, AqiSummary, EvidenceLevel, RouteProvider, SchoolActivity } from "./types";
 import type { WhatIfVerdict } from "./whatif";
 
 const IST_OFFSET_MS = 5.5 * 3600_000;
 
 /** "9 am", "10:30 am", "12 pm" in India time. */
-export function clock(d: Date): string {
+export function clock(d: Date, lang: Lang = "en"): string {
   const ist = new Date(d.getTime() + IST_OFFSET_MS);
   const h24 = ist.getUTCHours();
   const m = ist.getUTCMinutes();
   const h = h24 % 12 === 0 ? 12 : h24 % 12;
-  return `${h}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h24 < 12 ? "am" : "pm"}`;
+  const time = `${h}${m ? `:${String(m).padStart(2, "0")}` : ""}`;
+  if (lang === "hi") return `${HI.partOfDay(h24)} ${time} बजे`;
+  return `${time} ${h24 < 12 ? "am" : "pm"}`;
 }
 
 /** "20 min", "1 h 40 min", "2 h". */
-export function duration(min: number): string {
+export function duration(min: number, lang: Lang = "en"): string {
   const m = Math.max(0, Math.round(min));
+  if (lang === "hi") return HI.duration(m);
   if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60);
   return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
@@ -34,14 +40,28 @@ const levels = (n: number) => (n === 1 ? "one level" : n === 2 ? "two levels" : 
 
 export const NO_RELIABLE_READING = "No reliable reading";
 
-export function headline(worst: AqiSummary | null, forecastFor: Date | null): string {
+/** An AQI category in the screen language (Hindi agrees with हवा). */
+export const aqiName = (category: AqiCategory, lang: Lang = "en"): string => (lang === "hi" ? HI.AQI_NAMES[category] : category);
+
+export function headline(worst: AqiSummary | null, forecastFor: Date | null, lang: Lang = "en"): string {
+  if (lang === "hi") return HI.headline(worst && HI.AQI_NAMES[worst.category], forecastFor && clock(forecastFor, "hi"));
   if (!worst) return NO_RELIABLE_READING;
   return forecastFor ? `${worst.category} on your trip (forecast for ${clock(forecastFor)})` : `${worst.category} on your trip`;
 }
 
 const RIDE: Record<TripMode, string> = { walk: "walk", metro: "metro ride", bus: "bus ride", auto: "auto ride", twowheeler: "two-wheeler ride", car: "car ride" };
 
-export function actionText(a: PlannedAction, ctx: { metroRide: boolean }): string {
+export function actionText(a: PlannedAction, ctx: { metroRide: boolean }, lang: Lang = "en"): string {
+  if (lang === "hi") {
+    switch (a.kind) {
+      case "mask":
+        return HI.mask(a.openMinutes, a.mode, ctx.metroRide);
+      case "enclosed":
+        return HI.enclosed(placeTitle(a.from.name, "hi"), placeTitle(a.to.name, "hi"), METRO_NEAR_KM);
+      case "leave-later":
+        return HI.leaveLater(clock(a.leaveAt, "hi"), a.levelsBetter);
+    }
+  }
   switch (a.kind) {
     case "mask": {
       const what = a.mode === "metro" ? (ctx.metroRide ? "walk to and from the metro" : "walk") : RIDE[a.mode];
@@ -54,7 +74,8 @@ export function actionText(a: PlannedAction, ctx: { metroRide: boolean }): strin
   }
 }
 
-export function fogText(f: FogResult): string {
+export function fogText(f: Pick<FogResult, "level" | "until">, lang: Lang = "en"): string {
+  if (lang === "hi") return HI.fog(f.level, f.until ? clock(new Date(f.until), "hi") : null);
   const until = f.until ? ` until ${clock(new Date(f.until))}` : "";
   switch (f.level) {
     case "dense":
@@ -68,7 +89,8 @@ export function fogText(f: FogResult): string {
   }
 }
 
-export function evidenceText(level: EvidenceLevel, stationCount: number, oldestReadingMin: number | null, dataUnavailable: boolean): string {
+export function evidenceText(level: EvidenceLevel, stationCount: number, oldestReadingMin: number | null, dataUnavailable: boolean, lang: Lang = "en"): string {
+  if (lang === "hi") return HI.evidence(level, stationCount, duration(oldestReadingMin ?? 0, "hi"), MEDIUM_EVIDENCE.radiusKm, dataUnavailable);
   if (level === "high" || level === "medium") {
     return `${stationCount} station${stationCount === 1 ? "" : "s"} on your route, read ${duration(oldestReadingMin ?? 0)} ago`;
   }
@@ -83,7 +105,8 @@ export const SCHOOL_TEXT: Readonly<Record<SchoolActivity, string>> = {
   "all-indoors": "Outdoor PE today: move indoors",
 };
 
-export function schoolText(activity: SchoolActivity | null): string {
+export function schoolText(activity: SchoolActivity | null, lang: Lang = "en"): string {
+  if (lang === "hi") return HI.schoolText(activity);
   return activity ? SCHOOL_TEXT[activity] : `Outdoor PE today: ${NO_RELIABLE_READING.toLowerCase()}`;
 }
 
@@ -98,9 +121,9 @@ export const reasons = {
     return `Worst on your route: AQI ${worst.aqi} (${worst.category}); average ${average.aqi} over ${duration(minutes)}, from ${basis}${when}.`;
   },
   open(openMinutes: number, totalMinutes: number): string {
-    if (openMinutes < 1) return "The whole trip is enclosed.";
+    if (openMinutes <= 0) return "The whole trip is enclosed.";
     if (Math.round(openMinutes) >= Math.round(totalMinutes)) return `All ${duration(totalMinutes)} are in the open air.`;
-    return `${duration(openMinutes)} of the ${duration(totalMinutes)} are in the open air.`;
+    return `${duration(Math.max(1, openMinutes))} of the ${duration(totalMinutes)} are in the open air.`;
   },
   maskGiven: "N95 mask: the air is Poor or worse and part of the trip is in the open.",
   maskEnclosed: "No mask advice: the whole trip is enclosed.",
@@ -187,21 +210,23 @@ export const MAP_TEXT = {
 };
 
 /** The smog line of the legend: the route's PM2.5 and its basis. */
-export function smogValue(pm25: number | null, basis: "now" | "forecast" | "clean"): string {
+export function smogValue(pm25: number | null, basis: "now" | "forecast" | "clean", lang: Lang = "en"): string {
+  if (lang === "hi") return pm25 === null ? HI.MAP_TEXT.noReading : HI.smog(Math.round(pm25), basis);
   if (pm25 === null) return MAP_TEXT.noReading;
   const v = `PM2.5 ${Math.round(pm25)} µg/m³ on your route`;
   return basis === "now" ? `${v} (stations)` : basis === "forecast" ? `${v} (forecast)` : `${v} (illustration)`;
 }
 
 /** The fog line of the legend: visibility is always a forecast. */
-export function fogValue(visibilityM: number | null): string {
+export function fogValue(visibilityM: number | null, lang: Lang = "en"): string {
+  if (lang === "hi") return visibilityM === null ? HI.MAP_TEXT.fogUnknown : HI.visibility(visibilityM);
   if (visibilityM === null) return MAP_TEXT.fogUnknown;
   return visibilityM >= 1000 ? `Visibility ${(visibilityM / 1000).toFixed(visibilityM >= 10_000 ? 0 : 1)} km (forecast)` : `Visibility ${visibilityM} m (forecast)`;
 }
 
-export function forecastSource(source: string, issuedAt: string | null, generatedAt: string): string {
+export function forecastSource(source: string, issuedAt: string | null, generatedAt: string, lang: Lang = "en"): string {
   const minutes = issuedAt ? (Date.parse(generatedAt) - Date.parse(issuedAt)) / 60000 : NaN;
-  return `${source} · ${Number.isFinite(minutes) ? readingAge(minutes) : MAP_TEXT.unknownAge}`;
+  return `${source} · ${Number.isFinite(minutes) ? readingAge(minutes, lang) : (lang === "hi" ? HI.MAP_TEXT : MAP_TEXT).unknownAge}`;
 }
 
 export function isTomorrow(time: string, now: string): boolean {
@@ -209,34 +234,41 @@ export function isTomorrow(time: string, now: string): boolean {
   return day(time) > day(now);
 }
 
-export function forecastClock(time: string, now: string) {
+export function forecastClock(time: string, now: string, lang: Lang = "en") {
+  if (lang === "hi") return `${isTomorrow(time, now) ? "कल " : ""}${clock(new Date(time), "hi")}`;
   return `${isTomorrow(time, now) ? "tomorrow " : ""}${clock(new Date(time))}`;
 }
 
 /** What the map is showing: now, a forecast hour or the clean-day illustration. */
-export function viewBasis(basis: "now" | "forecast" | "clean", time: string, now = time): string {
-  if (basis === "now") return MAP_TEXT.now;
+export function viewBasis(basis: "now" | "forecast" | "clean", time: string, now = time, lang: Lang = "en"): string {
+  const text = lang === "hi" ? HI.MAP_TEXT : MAP_TEXT;
+  if (basis === "now") return text.now;
+  if (basis === "forecast" && lang === "hi") return `पूर्वानुमान · ${forecastClock(time, now, "hi")}`;
   if (basis === "forecast") return `Forecast for ${forecastClock(time, now)}`;
-  return MAP_TEXT.cleanNote;
+  return text.cleanNote;
 }
 
 /** The worst air on the route, as a word and a number (colour is never alone). */
-export function routeWorst(worst: AqiSummary | null): string {
+export function routeWorst(worst: AqiSummary | null, lang: Lang = "en"): string {
+  if (lang === "hi") return worst ? `सबसे ज़्यादा ${HI.AQI_NAMES[worst.category]} · AQI ${worst.aqi}` : HI.PHONE.unknown;
   return worst ? `${worst.category} · AQI ${worst.aqi} at worst` : NO_RELIABLE_READING;
 }
 
 /** Slider position, read out: "Now", "7 pm (forecast)", "Today", "Clean day (AQI 50)". */
-export function sliderValue(kind: "later" | "clean", index: number, time: string, now = time): string {
-  if (kind === "clean") return index >= 1 ? MAP_TEXT.cleanValue : MAP_TEXT.today;
-  return index === 0 ? MAP_TEXT.now : `${forecastClock(time, now)} (forecast)`;
+export function sliderValue(kind: "later" | "clean", index: number, time: string, now = time, lang: Lang = "en"): string {
+  const text = lang === "hi" ? HI.MAP_TEXT : MAP_TEXT;
+  if (kind === "clean") return index >= 1 ? text.cleanValue : text.today;
+  return index === 0 ? text.now : `${forecastClock(time, now, lang)} (${lang === "hi" ? "पूर्वानुमान" : "forecast"})`;
 }
 
-export function readingAge(ageMin: number): string {
+export function readingAge(ageMin: number, lang: Lang = "en"): string {
+  if (lang === "hi") return ageMin < 0.5 ? "अभी" : `${duration(ageMin, "hi")} पहले`;
   return ageMin < 0.5 ? "Just now" : `${duration(ageMin)} ago`;
 }
 
 /** Under a station pin: its reading and how old it is. */
-export function stationPinText(aqi: number, category: string, ageMin: number): string {
+export function stationPinText(aqi: number, category: string, ageMin: number, lang: Lang = "en"): string {
+  if (lang === "hi") return `${category} ${aqi} · ${duration(ageMin, "hi")} पहले`;
   return `${category} ${aqi} · read ${duration(ageMin)} ago`;
 }
 
@@ -246,7 +278,7 @@ export const TEST_DATA_LABEL = "Test data, not a real reading";
 // ---------------------------------------------------------------- Phone
 export const PHONE = {
   title: "ClearAir — Delhi trip planner",
-  description: "See air quality and forecast visibility on your trip across central Delhi.",
+  description: "See air quality and forecast visibility on your trip across Delhi.",
   brand: "ClearAir", city: "Central Delhi", compare: "Compare", back: "Back to trip",
   office: "Office", school: "School", saveOffice: "Save Office", saveSchool: "Save School",
   saveAs: "Save this destination", saved: "Saved places", change: "Replace saved place",
@@ -288,24 +320,26 @@ export function nextDeparture(value: string, now: Date): string {
   return new Date(time <= now.getTime() ? time + day : time).toISOString();
 }
 
-export function leaveLabel(iso: string | null, now: string): string {
-  return iso ? forecastClock(iso, now) : PHONE.now;
+export function leaveLabel(iso: string | null, now: string, lang: Lang = "en"): string {
+  return iso ? forecastClock(iso, now, lang) : (lang === "hi" ? HI.PHONE : PHONE).now;
 }
 
-export function stationDistance(km: number) {
-  return `${km.toFixed(1)} km`;
+export function stationDistance(km: number, lang: Lang = "en") {
+  return `${km.toFixed(1)} ${lang === "hi" ? "किमी" : "km"}`;
 }
 
 function nextSchoolDay(now: string) {
   return new Date(Date.parse(now) + IST_OFFSET_MS).getUTCHours() >= SCHOOL_HOURS_IST.end;
 }
 
-export function schoolHeading(text: string, now: string) {
-  return nextSchoolDay(now) ? text.replace("today", "tomorrow") : text;
+export function schoolHeading(text: string, now: string, lang: Lang = "en") {
+  if (!nextSchoolDay(now)) return text;
+  return lang === "hi" ? text.replace("आज", "कल") : text.replace("today", "tomorrow");
 }
 
-export function schoolWindow(now: string) {
+export function schoolWindow(now: string, lang: Lang = "en") {
   const { start, end } = SCHOOL_HOURS_IST;
+  if (lang === "hi") return `${nextSchoolDay(now) ? "कल" : "आज"} · सुबह ${start} से दोपहर ${end - 12} बजे IST · पूर्वानुमान`;
   return `${nextSchoolDay(now) ? PHONE.tomorrow : PHONE.today} · ${start} am–${end - 12} pm IST · forecast`;
 }
 
@@ -328,6 +362,12 @@ export const JOURNEY = {
   back: "Back to forecast",
   note: "The route is an estimate. Where readings are missing, we show the worst air on your trip. Use a navigation app for directions.",
 };
+
+/** The answer's own sentences in the screen language; an answer without Hindi stays in English. */
+export function answerText(a: TripAnswer, lang: Lang): TripText {
+  if (lang === "hi" && a.hi) return a.hi;
+  return { headline: a.headline, actions: a.actions.map((x) => x.text), fog: a.fog.text, evidence: a.evidence.text, reasons: a.reasons, school: a.school && { text: a.school.text, note: a.school.note } };
+}
 
 export function glanceText(a: TripAnswer) {
   const forecast = !!a.school || a.air.basis === "forecast";
@@ -364,7 +404,7 @@ export const HOME = {
   navigation: "Main navigation", plan: "Plan a trip",
   privacy: "We round your location before sending it and never save it.",
   again: "Use your location again or choose a place.",
-  outside: "You’re outside central Delhi. Choose a starting point from the list.",
+  outside: "You’re outside Delhi. Choose a starting point from the list.",
   timeout: "Location took too long. Choose a starting point below or try again.",
   edit: "Edit trip",
   refresh: "Refresh", preview: "Preview", recenter: "Recenter", list: "Places",
@@ -384,11 +424,11 @@ export const HOME = {
   saveAs: "Save as",
 };
 
-export function delhiTime(iso: string) {
+export function delhiTime(iso: string, lang: Lang = "en") {
   if (!iso) return HOME.india;
   const date = new Date(iso);
-  const day = date.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short" });
-  return `${day} · ${clock(date)} IST`;
+  const day = date.toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", weekday: "short" });
+  return `${day} · ${clock(date, lang)} IST`;
 }
 
 export const PLACES = {
@@ -399,7 +439,7 @@ export const PLACES = {
   duplicate:"Use a different name for each place.", choose:"Which place?",
   landmark:"Landmark", metro:"Metro station", swap:"Swap places", clear:"Clear search",
   search:"Search places or metro stations", none:"No places found", try:"Try a landmark, a metro station or another spelling.",
-  pilot:"Only central Delhi is covered. Search stays on this device.",
+  pilot:"Covers Delhi and nearby metro stations. Search stays on this device.",
   outline:"Stay inside the dashed line.",
   privateSwap:"Your device location can’t become a destination. Choose a place for To.",
   show:"Show trip", chooseFrom:"Choose where to start", chooseTo:"Choose where to go",
@@ -436,7 +476,8 @@ export const WHATIF = {
 };
 
 /** One sentence for the what-if verdict. Never a percentage, never a health claim. */
-export function whatIfVerdictText(v: WhatIfVerdict, label: string, savedMinutes: number): string {
+export function whatIfVerdictText(v: WhatIfVerdict, label: string, savedMinutes: number, lang: Lang = "en"): string {
+  if (lang === "hi") return HI.whatIfVerdict(v, label, savedMinutes);
   switch (v.kind) {
     case "better":
       return v.reason === "open"
@@ -457,7 +498,7 @@ export function whatIfVerdictText(v: WhatIfVerdict, label: string, savedMinutes:
 
 /** The Trip screen's own labels (UX release 2). */
 export const TRIP = {
-  coverage: "Central Delhi", check: "Check my trip", onMap: "Choose on map", edit: "Edit",
+  coverage: "Delhi and nearby metro stations", check: "Check my trip", onMap: "Choose on map", edit: "Edit",
   compare: "Compare options", forecastMap: "View forecast on map",
 };
 
@@ -470,7 +511,7 @@ export const SHARE = {
   failed: "Couldn’t copy. Select the text and copy it instead.",
   intro: "Check what will be shared. Nothing is sent until you choose Share or Copy.",
   privacy: "Not included: your location, your saved places or where they are, map pins, coordinates or links.",
-  start: "A start in central Delhi", end: "A place in central Delhi",
+  start: "A start in Delhi", end: "A place in Delhi",
   heading: (when: string) => `ClearAir · ${when}`,
   trip: (from: string, to: string, mode: string, leave: string) => `${from} → ${to} · ${mode} · ${leave}`,
   onTheWay: "On the way:", atSchool: "At school",
@@ -493,3 +534,38 @@ export const FAILURE = {
   missing: "Page not found",
   missingBody: "This page doesn’t exist. Your trip planner is one tap away.",
 };
+
+// ---------------------------------------------------------------- The planner's words in one language
+
+const EN = {
+  NO_RELIABLE_READING, SCHOOL_NOTE, MAP_TEXT, PHONE, MODE_NAMES, TRUST, JOURNEY, WATCH, HOME, PLACES, COMPARE, WHATIF, TRIP,
+  HISTORY, SHARE, SCHOOL_CARD, reasons,
+};
+export type PlanWords = typeof EN;
+
+/** Every label and sentence helper the trip screens use, bound to one language. */
+export function planCopy(lang: Lang) {
+  const words: PlanWords = lang === "hi" ? HI : EN;
+  return {
+    ...words,
+    lang,
+    clock: (d: Date) => clock(d, lang),
+    aqiName: (c: AqiCategory) => aqiName(c, lang),
+    fogText: (f: Pick<FogResult, "level" | "until">) => fogText(f, lang),
+    smogValue: (pm25: number | null, basis: "now" | "forecast" | "clean") => smogValue(pm25, basis, lang),
+    fogValue: (m: number | null) => fogValue(m, lang),
+    forecastSource: (source: string, issuedAt: string | null, generatedAt: string) => forecastSource(source, issuedAt, generatedAt, lang),
+    viewBasis: (basis: "now" | "forecast" | "clean", time: string, now = time) => viewBasis(basis, time, now, lang),
+    routeWorst: (w: AqiSummary | null) => routeWorst(w, lang),
+    sliderValue: (kind: "later" | "clean", index: number, time: string, now = time) => sliderValue(kind, index, time, now, lang),
+    readingAge: (min: number) => readingAge(min, lang),
+    stationPinText: (aqi: number, category: string, ageMin: number) => stationPinText(aqi, category, ageMin, lang),
+    leaveLabel: (iso: string | null, now: string) => leaveLabel(iso, now, lang),
+    stationDistance: (km: number) => stationDistance(km, lang),
+    schoolWindow: (now: string) => schoolWindow(now, lang),
+    delhiTime: (iso: string) => delhiTime(iso, lang),
+    whatIfVerdictText: (v: WhatIfVerdict, label: string, saved: number) => whatIfVerdictText(v, label, saved, lang),
+    answerText: (a: TripAnswer) => answerText(a, lang),
+    placeTitle: (name: string) => placeTitle(name, lang),
+  };
+}

@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { ApiError, auth, LiveApi, loadConfig, type LiveConfig, type Session } from "@/lib/live/client";
-import { WATCH as W } from "@/lib/plan/copy";
+import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import { tripQuery, type TripInput } from "@/store/plan-store";
 
 export function WatchPairing({ trip, fixture, choose }: { trip: TripInput; fixture?: string; choose: () => void }) {
+  const { WATCH: W } = usePlanCopy();
   const [config, setConfig] = useState<LiveConfig>();
   const [session, setSession] = useState<Session | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "sending" | "done" | "failed" | "offline">("loading");

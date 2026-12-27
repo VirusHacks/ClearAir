@@ -124,6 +124,17 @@ export interface TimelineHour {
   fogLevel: FogLevel;
 }
 
+/** The planner's own sentences for one answer, in one language. */
+export interface TripText {
+  headline: string;
+  /** Same order as TripAnswer.actions. */
+  actions: string[];
+  fog: string;
+  evidence: string;
+  reasons: string[];
+  school: { text: string; note: string } | null;
+}
+
 /** Everything the card, the "Why?" sheet and the watch need for one trip. */
 export interface TripAnswer {
   glance?: { title: string; actions: string[]; fog: string; source: string };
@@ -178,6 +189,8 @@ export interface TripAnswer {
   timeline: TimelineHour[];
   stations: UsedStation[];
   sources: { label: string; attribution: string }[];
+  /** The same sentences in Hindi. Absent from older answers. */
+  hi?: TripText;
   /** Present only on development fixtures: this is not a real reading. */
   test?: { fixture: string; label: string };
 }
